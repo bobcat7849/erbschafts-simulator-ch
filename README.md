@@ -9,4 +9,4 @@ Vergleicht, wie ein Haus in der Schweiz auf ein Kind übertragen wird — **Erbf
 
 Der Simulator ersetzt keine Rechts-, Steuer- oder Sozialberatung; alle Ergebnisse sind unverbindliche Orientierung auf Basis vereinfachter Kantonsmodelle mit benanntem Stichtag.
 
-Deployment: statische, rein client-seitige Website auf GitHub Pages (kein Backend; Berechnungen laufen lokal im Browser).
+Deployment: statische, rein client-seitige Website auf GitHub Pages (kein Backend; Berechnungen laufen lokal im Browser). Künftige Site-URL: https://bobcat7849.github.io/erbschafts-simulator-ch/

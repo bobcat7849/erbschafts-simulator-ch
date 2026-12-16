@@ -1,0 +1,24 @@
+name: pages
+on:
+  push: { branches: [main] }
+  workflow_dispatch: {}          # Fleet-Fallstrick pages-workflow-no-push-trigger
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test tests/*.test.js     # Glob-Form (Fleet-Impediment node-test-directory-arg)
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }           # Fleet-Fallstrick new-repo-pages-not-enabled
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: public }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/deploy-pages@v4

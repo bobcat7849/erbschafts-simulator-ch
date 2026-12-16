@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light;
+  --farbe-text: #1a1a1a;
+  --farbe-hintergrund: #f7f7f5;
+  --farbe-rand: #c9c7c0;
+  --farbe-akzent: #1f4e79;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 52rem;
+  padding: 1.5rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--farbe-text);
+  background: var(--farbe-hintergrund);
+}
+
+.kopf {
+  border-bottom: 1px solid var(--farbe-rand);
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+.kopf h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+}
+
+.untertitel {
+  margin: 0 0 0.5rem;
+}
+
+a {
+  color: var(--farbe-akzent);
+}
+
+section {
+  margin-bottom: 2rem;
+}
+
+.platzhalter {
+  color: #555;
+}
+
+.disclaimer {
+  border: 1px solid var(--farbe-rand);
+  border-left: 4px solid var(--farbe-akzent);
+  background: #fff;
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+}
+
+.disclaimer p {
+  margin: 0;
+}
+
+.fuss {
+  border-top: 1px solid var(--farbe-rand);
+  margin-top: 2rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.glossar-eintrag {
+  border-bottom: 1px solid var(--farbe-rand);
+  padding: 0.75rem 0;
+}
+
+.glossar-eintrag h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.glossar-eintrag p {
+  margin: 0;
+}
