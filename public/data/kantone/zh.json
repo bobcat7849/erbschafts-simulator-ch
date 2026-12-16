@@ -1,0 +1,60 @@
+{
+  "kanton": "ZH",
+  "name": "Zürich",
+  "modellVersion": "2026-12-16",
+  "stichtag": "2026-01-01",
+  "parameter": {
+    "erbSchenkungsSteuer": {
+      "nachkommenBefreit": true,
+      "bemessung": "verkehrswert",
+      "quelle": "§ 11 ESchG ZH (LS 632.1); zh.ch «Erbschafts- und Schenkungssteuer»",
+      "stand": "2026-12-16"
+    },
+    "gemischteSchenkung": {
+      "bemessung": "differenz-verkehrswert",
+      "vermutungProzent": 25,
+      "quelle": "§ 11 ESchG ZH; BGE 2C_785/2020; Zürcher Richtschnur",
+      "stand": "2026-12-16"
+    },
+    "handaenderungssteuer": {
+      "erhoben": false,
+      "gebuehrenPromille": 1,
+      "gebuehrenMinimumChf": 100,
+      "quelle": "Abschaffung Handänderungssteuer per 1.1.2005 (zhlex 631.1); NotGebV ZH (je 1 ‰, min. CHF 100)",
+      "stand": "2026-12-16"
+    },
+    "grundstueckgewinnsteuer": {
+      "aufschub": "vollstaendig",
+      "quelle": "BGer 9C_271/2025 (BGE 152 II 437)",
+      "stand": "2026-12"
+    },
+    "liegenschaftssteuer": {
+      "status": "keine",
+      "quelle": "ESTV-Dossier Liegenschaftssteuer (ZH: keine)",
+      "stand": "2026-12-16"
+    },
+    "elTagestaxeHoechstbetrag": {
+      "art": "fix",
+      "wert": 268,
+      "quelle": "BSV-Mitteilungen Nr. 497 (2025)",
+      "stand": "2025"
+    },
+    "vermoegensverzehrImHeim": {
+      "faktor": "1/5",
+      "quelle": "Art. 11 ELG (Obergrenze im Heim)",
+      "stand": "2026-12-16"
+    },
+    "vermoegenssteuerGrenzsatz": {
+      "promille": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    },
+    "persoenlicheAuslagen": {
+      "chfMonat": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    }
+  }
+}

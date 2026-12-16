@@ -6,6 +6,7 @@ import {
   sichtbareFelder,
   rundeChf,
 } from './eingabe.js';
+import { ladeKantonsmodelle } from './kantone.js';
 
 const WEG_LABEL = {
   erbfall: 'Erbfall',
@@ -126,12 +127,33 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
   behaelter.append(ueberschrift, liste);
 }
 
+async function zeigeKantonsmodell(dokument) {
+  const kantonFeld = dokument.getElementById?.('kanton');
+  const info = dokument.getElementById?.('kantonmodell-info');
+  if (!kantonFeld || !info) return;
+  try {
+    const { kantonModelle } = await ladeKantonsmodelle();
+    const zeige = () => {
+      const modell = kantonModelle[kantonFeld.value];
+      info.textContent = modell
+        ? `Kantonsmodell ${modell.name}: Version ${modell.modellVersion}, Stichtag ${modell.stichtag}`
+        : '';
+    };
+    kantonFeld.addEventListener('change', zeige);
+    zeige();
+  } catch {
+    info.textContent = 'Kantonsmodell konnte nicht geladen werden.';
+  }
+}
+
 export function starteApp(dokument = globalThis.document) {
   if (!dokument || !dokument.documentElement) return;
   dokument.documentElement.dataset.app = 'bereit';
 
   const form = dokument.getElementById?.('eingabe-form');
   if (!form) return;
+
+  zeigeKantonsmodell(dokument);
 
   const wegFeld = dokument.getElementById('weg');
   const sichtbarkeit = () => aktualisiereSichtbareFelder(dokument, wegFeld?.value);

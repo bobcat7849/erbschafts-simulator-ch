@@ -1,0 +1,64 @@
+{
+  "kanton": "BE",
+  "name": "Bern",
+  "modellVersion": "2026-12-16",
+  "stichtag": "2026-01-01",
+  "parameter": {
+    "erbSchenkungsSteuer": {
+      "nachkommenBefreit": true,
+      "bemessung": "amtlicher-wert",
+      "quelle": "Art. 8/9/15 ESchG BE (belex 662.1); ESTV Steuermäppchen 2025",
+      "stand": "2026-12-16"
+    },
+    "gemischteSchenkung": {
+      "bemessung": "differenz-amtlicher-wert",
+      "vermutungProzent": 25,
+      "quelle": "TaxInfo BE zu Art. 8/15 ESchG (Schenkungssteuer)",
+      "stand": "2026-12-16"
+    },
+    "handaenderungssteuer": {
+      "erhoben": true,
+      "satzProzent": 1.8,
+      "nachkommenBefreit": true,
+      "erbgangBefreit": true,
+      "quelle": "HG BE (belex 215.326.2)",
+      "stand": "2026-12-16"
+    },
+    "grundstueckgewinnsteuer": {
+      "aufschub": "vollstaendig",
+      "quelle": "BGer 9C_271/2025 (BGE 152 II 437); TaxInfo BE 23.7.2026",
+      "stand": "2026-12"
+    },
+    "liegenschaftssteuer": {
+      "status": "fakultativ-gemeinde",
+      "maxPromille": 1.5,
+      "annahmePromille": null,
+      "offen": true,
+      "quelle": "ESTV Steuermäppchen 2025",
+      "stand": "2026-12-16"
+    },
+    "elTagestaxeHoechstbetrag": {
+      "art": "je-pflegestufe",
+      "werte": [180.55, 182.7, 196.6, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55],
+      "quelle": "BSV-Mitteilungen Nr. 497 (2025)",
+      "stand": "2025"
+    },
+    "vermoegensverzehrImHeim": {
+      "faktor": "1/5",
+      "quelle": "Art. 11 ELG (Obergrenze im Heim)",
+      "stand": "2026-12-16"
+    },
+    "vermoegenssteuerGrenzsatz": {
+      "promille": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    },
+    "persoenlicheAuslagen": {
+      "chfMonat": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    }
+  }
+}

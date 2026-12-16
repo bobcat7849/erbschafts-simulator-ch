@@ -1,0 +1,6 @@
+{
+  "modellVersion": "2026-12-16",
+  "kantone": [
+    { "kanton": "TST", "name": "Testkanton", "datei": "tst.json" }
+  ]
+}

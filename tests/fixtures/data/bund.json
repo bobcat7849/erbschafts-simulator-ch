@@ -1,0 +1,67 @@
+{
+  "bereich": "bund",
+  "modellVersion": "2026-12-16",
+  "stichtag": "2026-01-01",
+  "parameter": {
+    "okpPlateaus": {
+      "werteChfTag": [9.6, 19.2, 28.8, 38.4, 48, 57.6, 67.2, 76.8, 86.4, 96, 105.6, 115.2],
+      "quelle": "Testquelle OKP-Plateaus",
+      "stand": "2026-12-16"
+    },
+    "eigenanteilMaxChfTag": {
+      "chfTag": 23,
+      "quelle": "Testquelle Eigenanteil",
+      "stand": "2026-12-16"
+    },
+    "elFreibetragChf": {
+      "chf": 30000,
+      "quelle": "Testquelle EL-Freibetrag",
+      "stand": "2026-12-16"
+    },
+    "vermoegensschwelleChf": {
+      "chf": 100000,
+      "quelle": "Testquelle Vermögensschwelle",
+      "stand": "2026-12-16"
+    },
+    "vermoegensverzehrObergrenze": {
+      "faktor": "1/5",
+      "quelle": "Testquelle Vermögensverzehr",
+      "stand": "2026-12-16"
+    },
+    "elRueckerstattung": {
+      "jahre": 10,
+      "nachlassFreibetragChf": 40000,
+      "quelle": "Testquelle EL-Rückerstattung",
+      "stand": "2026-12-16"
+    },
+    "eigenmietwertEnde": {
+      "datum": "2029-01-01",
+      "quelle": "Testquelle Eigenmietwert-Ende",
+      "stand": "2026-12-16"
+    },
+    "kvgPraemieDefault": {
+      "chfMonat": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    },
+    "eigenmietwertProzentsatz": {
+      "prozent": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    },
+    "unterhaltsVersicherungsPauschale": {
+      "chfJahr": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    },
+    "anerkanntePflegekostenFaktor": {
+      "faktor": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    }
+  }
+}

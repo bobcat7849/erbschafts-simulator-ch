@@ -1,0 +1,63 @@
+{
+  "kanton": "TST",
+  "name": "Testkanton",
+  "modellVersion": "2026-12-16",
+  "stichtag": "2026-01-01",
+  "parameter": {
+    "erbSchenkungsSteuer": {
+      "nachkommenBefreit": true,
+      "bemessung": "verkehrswert",
+      "quelle": "Testquelle Erb- und Schenkungssteuer",
+      "stand": "2026-12-16"
+    },
+    "gemischteSchenkung": {
+      "bemessung": "differenz-verkehrswert",
+      "vermutungProzent": 25,
+      "quelle": "Testquelle gemischte Schenkung",
+      "stand": "2026-12-16"
+    },
+    "handaenderungssteuer": {
+      "erhoben": false,
+      "gebuehrenPromille": 1,
+      "gebuehrenMinimumChf": 100,
+      "quelle": "Testquelle Handänderungssteuer",
+      "stand": "2026-12-16"
+    },
+    "grundstueckgewinnsteuer": {
+      "aufschub": "vollstaendig",
+      "quelle": "Testquelle Grundstückgewinnsteuer",
+      "stand": "2026-12-16"
+    },
+    "liegenschaftssteuer": {
+      "status": "fakultativ-gemeinde",
+      "maxPromille": 1.2,
+      "annahmePromille": null,
+      "offen": true,
+      "quelle": "Testquelle Liegenschaftssteuer",
+      "stand": "2026-12-16"
+    },
+    "elTagestaxeHoechstbetrag": {
+      "art": "je-pflegestufe",
+      "werte": [180.55, 182.7, 196.6, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55],
+      "quelle": "Testquelle EL-Tagestaxe",
+      "stand": "2025"
+    },
+    "vermoegensverzehrImHeim": {
+      "faktor": "1/5",
+      "quelle": "Testquelle Vermögensverzehr",
+      "stand": "2026-12-16"
+    },
+    "vermoegenssteuerGrenzsatz": {
+      "promille": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    },
+    "persoenlicheAuslagen": {
+      "chfMonat": null,
+      "offen": true,
+      "quelle": null,
+      "stand": null
+    }
+  }
+}

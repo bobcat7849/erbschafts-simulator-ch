@@ -1,0 +1,7 @@
+{
+  "modellVersion": "2026-12-16",
+  "kantone": [
+    { "kanton": "BE", "name": "Bern", "datei": "be.json" },
+    { "kanton": "ZH", "name": "Zürich", "datei": "zh.json" }
+  ]
+}
