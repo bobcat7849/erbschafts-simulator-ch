@@ -46,10 +46,12 @@
       "stand": "2026-12-16"
     },
     "vermoegenssteuerGrenzsatz": {
-      "promille": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "promille": 2.0,
+      "basis": "steuerwert-minus-hypothek",
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme Grenzsatz 2.0 ‰: Grundtarif § 47 StG ZH (0.5–3 ‰ einfache Steuer), kantonaler Steuerfuss 2026 95 % (zh.ch) plus Gemeindesteuerfuss pauschal",
+      "stand": "2026-12-16"
     },
     "persoenlicheAuslagen": {
       "chfMonat": null,

@@ -7,6 +7,8 @@ import {
   rundeChf,
 } from './eingabe.js';
 import { ladeKantonsmodelle } from './kantone.js';
+import { berechneLaufendeKosten } from './engines/laufende-kosten.js';
+import { rendereAbschnittLaufendeKosten } from './ui/abschnitt-laufende-kosten.js';
 import { berechneTransfer } from './engines/transfer.js';
 import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
 
@@ -129,6 +131,31 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
   behaelter.append(ueberschrift, liste);
 }
 
+async function zeigeLaufendeKosten(dokument, eingabe) {
+  try {
+    const { kantonModelle, bund } = await ladeKantonsmodelle();
+    const kantonModell = kantonModelle[eingabe.kanton];
+    if (!kantonModell) return;
+    const ergebnis = berechneLaufendeKosten({
+      eingabe,
+      kantonModell,
+      bundModell: bund,
+    });
+    rendereAbschnittLaufendeKosten(
+      dokument,
+      dokument.getElementById('ergebnis'),
+      ergebnis,
+    );
+  } catch (fehler) {
+    const behaelter = dokument.getElementById('ergebnis');
+    if (!behaelter) return;
+    const meldung = dokument.createElement('p');
+    meldung.className = 'meldung-titel';
+    meldung.textContent = 'Laufende Kosten konnten nicht berechnet werden.';
+    behaelter.append(meldung);
+  }
+}
+
 async function zeigeTransfer(dokument, eingabe) {
   try {
     const { kantonModelle } = await ladeKantonsmodelle();
@@ -207,6 +234,7 @@ export function starteApp(dokument = globalThis.document) {
         dokument.getElementById('eingabe-zusammenfassung'),
         ergebnis.eingabe,
       );
+      await zeigeLaufendeKosten(dokument, ergebnis.eingabe);
       await zeigeTransfer(dokument, ergebnis.eingabe);
     } else {
       dokument.getElementById('eingabe-zusammenfassung')?.replaceChildren();

@@ -33,9 +33,11 @@
     "liegenschaftssteuer": {
       "status": "fakultativ-gemeinde",
       "maxPromille": 1.5,
-      "annahmePromille": null,
-      "offen": true,
-      "quelle": "ESTV Steuermäppchen 2025",
+      "annahmePromille": 1.0,
+      "basis": "verkehrswert",
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme 1.0 ‰ (Bandbreite 0–1.5 ‰; Art. 258 ff. StG BE; ESTV Steuermäppchen 2025); vereinfachte Basis Verkehrswert als voller Grundstückswert ohne Schuldenabzug (Glossar; gesetzlich amtlicher Wert, Art. 258 StG BE, C-001)",
       "stand": "2026-12-16"
     },
     "elTagestaxeHoechstbetrag": {
@@ -50,10 +52,12 @@
       "stand": "2026-12-16"
     },
     "vermoegenssteuerGrenzsatz": {
-      "promille": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "promille": 3.0,
+      "basis": "steuerwert-minus-hypothek",
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme Grenzsatz 3.0 ‰: einfacher Tarif bis 1.35 ‰ (Art. 65 StG BE) mit Steueranlage (Kanton 2.975, Gemeinden variabel); Vermögenssteuerbremse mind. 2.4 ‰ (Art. 66 StG BE)",
+      "stand": "2026-12-16"
     },
     "persoenlicheAuslagen": {
       "chfMonat": null,

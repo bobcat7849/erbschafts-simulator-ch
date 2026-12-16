@@ -46,16 +46,20 @@
       "stand": null
     },
     "eigenmietwertProzentsatz": {
-      "prozent": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "prozent": 3.0,
+      "grenzsteuersatzProzent": 20,
+      "basis": "verkehrswert",
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme: 3.0 % des Verkehrswerts als einheitlicher Eigenmietwert (kantonal unterschiedlich; ZH 2026 1.7–3.5 % des Steuerwerts je Lage, bisher 3.5 %, Weisung Liegenschaftenneubewertung 2026) und Grenzsteuersatz Einkommenssteuer 20 % pauschal (Bund/Kanton/Gemeinde)",
+      "stand": "2026-12-16"
     },
     "unterhaltsVersicherungsPauschale": {
-      "chfJahr": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "chfJahr": 6000,
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme: Pauschale Unterhalt/Versicherung CHF 6 000/Jahr (Faustregel rund 1 % des Gebäudewerts für Unterhalt zzgl. Versicherung; vgl. ESTV/DBG Art. 32 Abs. 2 und Verordnung Liegenschaftskosten)",
+      "stand": "2026-12-16"
     },
     "anerkanntePflegekostenFaktor": {
       "faktor": null,
