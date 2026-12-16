@@ -1,9 +1,171 @@
-// public/src/main.js — Orchestrierung (Stub für Ticket #2.1).
+// public/src/main.js — Orchestrierung der Eingabe (Ticket #2.2).
 // Zustandsloser Import in Node muss ohne DOM möglich bleiben.
+
+import {
+  validiereEingabe,
+  sichtbareFelder,
+  rundeChf,
+} from './eingabe.js';
+
+const WEG_LABEL = {
+  erbfall: 'Erbfall',
+  schenkung: 'Schenkung',
+  'gemischte-schenkung': 'Gemischte Schenkung',
+};
+
+function formWert(form, name) {
+  const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
+  if (!element) return undefined;
+  return element.value;
+}
+
+export function sammleRohEingabe(form) {
+  return {
+    kanton: formWert(form, 'kanton'),
+    liegenschaft: {
+      verkehrswertChf: formWert(form, 'verkehrswertChf'),
+      steuerwertChf: formWert(form, 'steuerwertChf'),
+      hypothekChf: formWert(form, 'hypothekChf'),
+    },
+    weg: formWert(form, 'weg'),
+    uebertragung: {
+      jahr: formWert(form, 'uebertragungJahr'),
+      gegenleistungChf: formWert(form, 'gegenleistungChf'),
+    },
+    heimEintritt: {
+      jahr: formWert(form, 'heimEintrittJahr'),
+      monatOptional: formWert(form, 'heimEintrittMonat'),
+    },
+    finanz: {
+      ahvIvRenteChfJahr: formWert(form, 'ahvIvRenteChfJahr'),
+      pkRenteChfJahr: formWert(form, 'pkRenteChfJahr'),
+      uebrigesReinvermoegenChf: formWert(form, 'uebrigesReinvermoegenChf'),
+    },
+    nutzung: {
+      wohnrecht: formWert(form, 'wohnrecht'),
+    },
+    annahmen: {
+      pflegestufe: formWert(form, 'pflegestufe'),
+      hotellerieBetreuungChfTag: formWert(form, 'hotellerieBetreuungChfTag'),
+      prognosejahre: formWert(form, 'prognosejahre'),
+      bemessungssatzModus: formWert(form, 'bemessungssatzModus'),
+    },
+  };
+}
+
+function aktualisiereSichtbareFelder(dokument, weg) {
+  const sichtbar = sichtbareFelder(weg);
+  const gegenleistung = dokument.getElementById('feld-gegenleistung');
+  if (gegenleistung) gegenleistung.hidden = !sichtbar.gegenleistung;
+  const wohnrecht = dokument.getElementById('feld-wohnrecht');
+  if (wohnrecht) wohnrecht.hidden = !sichtbar.wohnrecht;
+}
+
+function formatiereChf(wert) {
+  const gerundet = rundeChf(wert);
+  if (!Number.isFinite(gerundet)) return '—';
+  return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
+}
+
+function zeigeListe(dokument, behaelter, titel, eintraege, klasse) {
+  if (!behaelter) return;
+  behaelter.replaceChildren();
+  if (eintraege.length === 0) return;
+  const ueberschrift = dokument.createElement('p');
+  ueberschrift.textContent = titel;
+  ueberschrift.className = klasse;
+  const liste = dokument.createElement('ul');
+  for (const text of eintraege) {
+    const punkt = dokument.createElement('li');
+    punkt.textContent = text;
+    liste.append(punkt);
+  }
+  behaelter.append(ueberschrift, liste);
+}
+
+function zeigeZusammenfassung(dokument, behaelter, eingabe) {
+  if (!behaelter) return;
+  behaelter.replaceChildren();
+  const ueberschrift = dokument.createElement('p');
+  ueberschrift.textContent = 'Erkannte Eingaben:';
+  ueberschrift.className = 'zusammenfassung-titel';
+  const liste = dokument.createElement('ul');
+
+  const zeilen = [
+    `Kanton: ${eingabe.kanton}`,
+    `Liegenschaft: Verkehrswert ${formatiereChf(eingabe.liegenschaft.verkehrswertChf)}, ` +
+      `Steuerwert ${formatiereChf(eingabe.liegenschaft.steuerwertChf)}, ` +
+      `Hypothek ${formatiereChf(eingabe.liegenschaft.hypothekChf)}`,
+    `Weg: ${WEG_LABEL[eingabe.weg] ?? eingabe.weg}`,
+    `Übertragung: Jahr ${eingabe.uebertragung.jahr}` +
+      (eingabe.weg === 'gemischte-schenkung'
+        ? `, Gegenleistung ${formatiereChf(eingabe.uebertragung.gegenleistungChf)}`
+        : ''),
+    `Pflegeheim-Eintritt: Jahr ${eingabe.heimEintritt.jahr}` +
+      (eingabe.heimEintritt.monatOptional !== null
+        ? `, Monat ${eingabe.heimEintritt.monatOptional}`
+        : ''),
+    'Konstellation: direktes Kind, verwitwet',
+    `Finanzlage: AHV/IV ${formatiereChf(eingabe.finanz.ahvIvRenteChfJahr)}, ` +
+      `Pensionskasse ${formatiereChf(eingabe.finanz.pkRenteChfJahr)}, ` +
+      `übriges Reinvermögen ${formatiereChf(eingabe.finanz.uebrigesReinvermoegenChf)}`,
+    `Nutzung: selbstbewohnt, Wohnrecht: ${
+      eingabe.nutzung.wohnrecht === 'keins' ? 'keins' : 'Wohnrecht/Niessbrauch'
+    }`,
+    `Annahmen: Pflegestufe ${eingabe.annahmen.pflegestufe}, ` +
+      `Hotellerie-/Betreuungstaxe ${formatiereChf(eingabe.annahmen.hotellerieBetreuungChfTag)}/Tag, ` +
+      `Prognosejahre ${eingabe.annahmen.prognosejahre}, ` +
+      `Bemessungssatz ${eingabe.annahmen.bemessungssatzModus}`,
+  ];
+
+  for (const zeile of zeilen) {
+    const punkt = dokument.createElement('li');
+    punkt.textContent = zeile;
+    liste.append(punkt);
+  }
+  behaelter.append(ueberschrift, liste);
+}
 
 export function starteApp(dokument = globalThis.document) {
   if (!dokument || !dokument.documentElement) return;
   dokument.documentElement.dataset.app = 'bereit';
+
+  const form = dokument.getElementById?.('eingabe-form');
+  if (!form) return;
+
+  const wegFeld = dokument.getElementById('weg');
+  const sichtbarkeit = () => aktualisiereSichtbareFelder(dokument, wegFeld?.value);
+  sichtbarkeit();
+  wegFeld?.addEventListener('change', sichtbarkeit);
+
+  form.addEventListener('submit', (ereignis) => {
+    ereignis.preventDefault();
+    const ergebnis = validiereEingabe(sammleRohEingabe(form));
+
+    zeigeListe(
+      dokument,
+      dokument.getElementById('eingabe-meldungen'),
+      'Bitte Eingaben korrigieren:',
+      ergebnis.meldungen.map((meldung) => meldung.text),
+      'meldung-titel',
+    );
+    zeigeListe(
+      dokument,
+      dokument.getElementById('eingabe-hinweise'),
+      'Hinweise (ohne Block):',
+      ergebnis.hinweise.map((hinweis) => hinweis.text),
+      'hinweis-titel',
+    );
+    if (ergebnis.gueltig) {
+      zeigeZusammenfassung(
+        dokument,
+        dokument.getElementById('eingabe-zusammenfassung'),
+        ergebnis.eingabe,
+      );
+    } else {
+      dokument.getElementById('eingabe-zusammenfassung')?.replaceChildren();
+    }
+  });
 }
 
 if (typeof document !== 'undefined' && document.documentElement) {

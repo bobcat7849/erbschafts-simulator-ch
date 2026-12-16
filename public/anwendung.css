@@ -79,3 +79,91 @@ section {
 .glossar-eintrag p {
   margin: 0;
 }
+
+[hidden] {
+  display: none !important;
+}
+
+#eingabe-form fieldset {
+  border: 1px solid var(--farbe-rand);
+  border-radius: 4px;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+}
+
+#eingabe-form legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.feld {
+  margin-bottom: 0.75rem;
+}
+
+.feld label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+}
+
+.feld input,
+.feld select {
+  width: 100%;
+  max-width: 24rem;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  border: 1px solid var(--farbe-rand);
+  border-radius: 3px;
+  background: #fff;
+}
+
+.feld input[readonly] {
+  background: #efeee9;
+}
+
+.feldhilfe {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+#eingabe-form button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--farbe-akzent);
+  border-radius: 3px;
+  background: var(--farbe-akzent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.meldungen,
+.hinweise,
+.zusammenfassung {
+  margin-top: 1rem;
+}
+
+.meldung-titel {
+  color: #9b1c1c;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.hinweis-titel {
+  color: #7a4b00;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.zusammenfassung-titel {
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.meldungen ul,
+.hinweise ul,
+.zusammenfassung ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}

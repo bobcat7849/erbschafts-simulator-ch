@@ -1,0 +1,268 @@
+// Tests für Eingabe-Datenmodell und Formular (Ticket #2.2).
+// Orakel: Akzeptanzkriterien #2.2, docs/design.md §4.1, Testdesign QA (T2.1–T2.8).
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import {
+  AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR,
+  rundeChf,
+  sichtbareFelder,
+  validiereEingabe,
+} from '../public/src/eingabe.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+function fixture(anpassung = {}) {
+  const basis = {
+    kanton: 'BE',
+    liegenschaft: {
+      verkehrswertChf: 800000,
+      steuerwertChf: 500000,
+      hypothekChf: 200000,
+    },
+    weg: 'gemischte-schenkung',
+    uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
+    heimEintritt: { jahr: 2028 },
+    finanz: {
+      ahvIvRenteChfJahr: 25000,
+      pkRenteChfJahr: 20000,
+      uebrigesReinvermoegenChf: 10000,
+    },
+    annahmen: { pflegestufe: 6, prognosejahre: 5 },
+  };
+  return { ...basis, ...anpassung };
+}
+
+// T2.1 — Eingabe-Objekt entspricht docs/design.md §4.1.
+test('T2.1: Fixture ergibt ein gueltiges §4.1-Eingabeobjekt mit allen Schluesseln und Enums', () => {
+  const ergebnis = validiereEingabe(fixture());
+  assert.equal(ergebnis.gueltig, true);
+  assert.deepEqual(ergebnis.meldungen, []);
+  assert.deepEqual(ergebnis.eingabe, {
+    kanton: 'BE',
+    liegenschaft: {
+      verkehrswertChf: 800000,
+      steuerwertChf: 500000,
+      hypothekChf: 200000,
+    },
+    weg: 'gemischte-schenkung',
+    uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
+    heimEintritt: { jahr: 2028, monatOptional: null },
+    konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
+    finanz: {
+      ahvIvRenteChfJahr: 25000,
+      pkRenteChfJahr: 20000,
+      uebrigesReinvermoegenChf: 10000,
+    },
+    nutzung: { form: 'selbstbewohnt', wohnrecht: 'keins' },
+    annahmen: {
+      pflegestufe: 6,
+      hotellerieBetreuungChfTag: 100,
+      prognosejahre: 5,
+      bemessungssatzModus: 'kanton',
+    },
+  });
+  assert.equal(ergebnis.eingabe.konstellation.beziehung, 'direktes-kind');
+  assert.equal(ergebnis.eingabe.konstellation.zivilstand, 'verwitwet');
+  assert.equal(ergebnis.eingabe.nutzung.form, 'selbstbewohnt');
+});
+
+// T2.2 — Blockende Validierung mit deutschen Meldungen.
+test('T2.2: unbrauchbare Eingaben blockieren mit deutschen Meldungen', () => {
+  const faelle = [
+    {
+      name: 'Pflegestufe 0',
+      eingabe: fixture({ annahmen: { pflegestufe: 0, prognosejahre: 5 } }),
+      stichwort: /Pflegestufe/,
+    },
+    {
+      name: 'Pflegestufe 13',
+      eingabe: fixture({ annahmen: { pflegestufe: 13, prognosejahre: 5 } }),
+      stichwort: /Pflegestufe/,
+    },
+    {
+      name: 'Prognosejahre 0',
+      eingabe: fixture({ annahmen: { pflegestufe: 6, prognosejahre: 0 } }),
+      stichwort: /Prognosejahre/,
+    },
+    {
+      name: 'fehlendes Uebertragungsjahr',
+      eingabe: fixture({ uebertragung: { gegenleistungChf: 600000 } }),
+      stichwort: /Übertragungsjahr/,
+    },
+    {
+      name: 'negativer Verkehrswert',
+      eingabe: fixture({
+        liegenschaft: {
+          verkehrswertChf: -1,
+          steuerwertChf: 500000,
+          hypothekChf: 200000,
+        },
+      }),
+      stichwort: /Verkehrswert/,
+    },
+    {
+      name: 'negative Gegenleistung',
+      eingabe: fixture({
+        uebertragung: { jahr: 2027, gegenleistungChf: -1 },
+      }),
+      stichwort: /Gegenleistung/,
+    },
+  ];
+
+  for (const fall of faelle) {
+    const ergebnis = validiereEingabe(fall.eingabe);
+    assert.equal(ergebnis.gueltig, false, `${fall.name} muss blockieren`);
+    assert.ok(ergebnis.meldungen.length > 0, `${fall.name}: Meldung erwartet`);
+    for (const meldung of ergebnis.meldungen) {
+      assert.ok(meldung.text.trim().length > 0, `${fall.name}: leere Meldung`);
+      assert.doesNotMatch(
+        meldung.text,
+        /\b(?:must|required|invalid|error)\b/i,
+        `${fall.name}: Meldung nicht deutsch`,
+      );
+    }
+    assert.ok(
+      ergebnis.meldungen.some((meldung) => fall.stichwort.test(meldung.text)),
+      `${fall.name}: deutsche Meldung mit ${fall.stichwort} erwartet`,
+    );
+  }
+
+  // Grenzwerte Pflegestufe 1 und 12 sind zulaessig.
+  for (const stufe of [1, 12]) {
+    const ergebnis = validiereEingabe(
+      fixture({ annahmen: { pflegestufe: stufe, prognosejahre: 5 } }),
+    );
+    assert.equal(ergebnis.gueltig, true, `Pflegestufe ${stufe} muss gueltig sein`);
+  }
+});
+
+// T2.3 — Plausibilitaetshinweise ohne Block (E5).
+test('T2.3: unplausible Werte zeigen je einen Hinweis und bleiben gueltig', () => {
+  const basis = validiereEingabe(fixture());
+  assert.equal(basis.gueltig, true);
+  assert.deepEqual(basis.hinweise, []);
+
+  const faelle = [
+    {
+      name: 'Steuerwert über Verkehrswert',
+      eingabe: fixture({
+        liegenschaft: {
+          verkehrswertChf: 800000,
+          steuerwertChf: 900000,
+          hypothekChf: 200000,
+        },
+      }),
+      feld: 'liegenschaft.steuerwertChf',
+    },
+    {
+      name: 'AHV-Rente über Plausibilitaetsgrenze',
+      eingabe: fixture({
+        finanz: {
+          ahvIvRenteChfJahr: 200000,
+          pkRenteChfJahr: 20000,
+          uebrigesReinvermoegenChf: 10000,
+        },
+      }),
+      feld: 'finanz.ahvIvRenteChfJahr',
+    },
+    {
+      name: 'Gegenleistung gleich Verkehrswert',
+      eingabe: fixture({
+        uebertragung: { jahr: 2027, gegenleistungChf: 800000 },
+      }),
+      feld: 'uebertragung.gegenleistungChf',
+    },
+  ];
+
+  for (const fall of faelle) {
+    const ergebnis = validiereEingabe(fall.eingabe);
+    assert.equal(ergebnis.gueltig, true, `${fall.name} darf nicht blockieren`);
+    assert.equal(ergebnis.hinweise.length, 1, `${fall.name}: genau ein Hinweis`);
+    assert.equal(ergebnis.hinweise[0].feld, fall.feld);
+    assert.ok(ergebnis.hinweise[0].text.trim().length > 0);
+  }
+
+  assert.ok(AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR > 25000);
+  assert.ok(AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR < 200000);
+});
+
+// T2.4 — Bedingte Felder als pure Funktion.
+test('T2.4: sichtbareFelder steuert Gegenleistung und Wohnrecht je Weg', () => {
+  assert.deepEqual(sichtbareFelder('erbfall'), {
+    gegenleistung: false,
+    wohnrecht: false,
+  });
+  assert.deepEqual(sichtbareFelder('schenkung'), {
+    gegenleistung: false,
+    wohnrecht: true,
+  });
+  assert.deepEqual(sichtbareFelder('gemischte-schenkung'), {
+    gegenleistung: true,
+    wohnrecht: true,
+  });
+});
+
+// T2.5 — Statisches Markup enthaelt alle FR-Felder.
+test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async () => {
+  const html = await readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const erwartet = [
+    /Verkehrswert/,
+    /Steuerwert/,
+    /Hypothek/,
+    /Kanton am Liegenschaftsort/,
+    /value="BE"/,
+    /value="ZH"/,
+    /Weg der Übertragung/,
+    /Erbfall/,
+    /Schenkung/,
+    /Gemischte Schenkung/,
+    /Jahr der Übertragung/,
+    /Jahr des Pflegeheim-Eintritts/,
+    /Monat des Pflegeheim-Eintritts \(optional\)/,
+    /Direktes Kind/,
+    /Verwitwet/,
+    /Selbstbewohnt/,
+    /AHV\/IV-Rente/,
+    /Pensionskassenrente/,
+    /Übriges Reinvermögen/,
+    /Wohnrecht\/Niessbrauch/,
+    /Pflegestufe \(1–12\)/,
+    /value="1"/,
+    /value="12"/,
+    /Hotellerie-\/Betreuungstaxe/,
+    /Prognosejahre/,
+    /Bemessungssatz/,
+  ];
+  for (const muster of erwartet) {
+    assert.match(html, muster, `Feldmuster ${muster} fehlt in index.html`);
+  }
+});
+
+// T2.6 — Default Prognosejahre (E4).
+test('T2.6: Prognosejahre haben ohne Eingabe den Default 5', () => {
+  const ergebnis = validiereEingabe({});
+  assert.equal(ergebnis.eingabe.annahmen.prognosejahre, 5);
+});
+
+// T2.7 — Rundungs-Helfer (C-004, kaufmaennische Rundung auf ganze Franken).
+test('T2.7: rundeChf rundet kaufmaennisch auf ganze Franken', () => {
+  assert.equal(rundeChf(123.45), 123);
+  assert.equal(rundeChf(123.5), 124);
+  assert.equal(rundeChf(124.5), 125);
+  assert.equal(rundeChf(-123.5), -124);
+  assert.equal(rundeChf(0), 0);
+});
+
+// T2.8 — Node-Importierbarkeit ohne DOM.
+test('T2.8: eingabe.js laesst sich in Node ohne DOM importieren', async () => {
+  const url = pathToFileURL(path.join(ROOT, 'public', 'src', 'eingabe.js')).href;
+  const modul = await import(url);
+  assert.equal(typeof modul.validiereEingabe, 'function');
+  assert.equal(typeof modul.sichtbareFelder, 'function');
+  assert.equal(typeof modul.rundeChf, 'function');
+});

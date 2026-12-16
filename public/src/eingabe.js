@@ -1,0 +1,277 @@
+// public/src/eingabe.js — Eingabe-Datenmodell, Validierung und Plausibilitätshinweise
+// (§4.1, FR-001–007, FR-016, E5, C-004/005). DOM-frei und in Node importierbar.
+//
+// C-004 Rundungsmodus (festgelegt in #2.2): Die Anzeige rundet auf ganze Franken
+// **kaufmännisch** (halbe Franken werden von null weg aufgerundet, 0.5 → 1).
+// Engines rechnen ungerundet in CHF; diese Datei rundet nur über `rundeChf`
+// für Anzeigezwecke, nie für Rechenwerte.
+//
+// E5 AHV-Plausibilitätsgrenze (festgelegt in #2.2): Annahme `annahme: true`.
+// Die AHV/IV-Höchstrente einer Einzelperson beträgt 2026 rund CHF 2 520/Monat
+// (BSV; mit 13. Monatsrente ca. CHF 32 760/Jahr). Als grosszügige
+// Plausibilitätsgrenze für AHV/IV-Renten (inkl. Sonderfälle) gilt
+// CHF 60 000/Jahr. Überschreitungen sind nur ein Hinweis, kein Block (E5).
+
+export const STANDARD_PROGNOSEJAHRE = 5;
+
+export const AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR = 60000;
+
+export const AHV_IV_PLAUSIBILITAETSQUELLE = {
+  annahme: true,
+  grenzeChfJahr: AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR,
+  begruendung:
+    'Modellannahme E5: grosszügige Obergrenze über der AHV/IV-Höchstrente ' +
+    'einer Einzelperson 2026 (BSV; ca. CHF 2 520/Monat, mit 13. Rente ca. CHF 32 760/Jahr).',
+};
+
+// Formular-Defaults, die nicht ausdrücklich in der Spezifikation stehen,
+// sind als Modellannahmen dokumentiert (C-001).
+const STANDARD_PFLEGESTUFE = 6;
+const STANDARD_HOTELLERIE_BETREUUNG_CHF_TAG = 100;
+
+export const KANTONE = ['BE', 'ZH'];
+export const WEGE = ['erbfall', 'schenkung', 'gemischte-schenkung'];
+export const WOHNRECHT_VARIANTEN = ['keins', 'wohnrecht-oder-niessbrauch'];
+
+export function sichtbareFelder(weg) {
+  const lebzeitig = weg === 'schenkung' || weg === 'gemischte-schenkung';
+  return {
+    gegenleistung: weg === 'gemischte-schenkung',
+    wohnrecht: lebzeitig,
+  };
+}
+
+// Kaufmännische Rundung auf ganze Franken, nur für die Anzeige (C-004).
+export function rundeChf(betrag) {
+  const zahl = Number(betrag);
+  if (!Number.isFinite(zahl)) return NaN;
+  const vorzeichen = zahl < 0 ? -1 : 1;
+  return vorzeichen * Math.round(Math.abs(zahl));
+}
+
+function zuZahl(wert, fallback = 0) {
+  if (wert === undefined || wert === null || wert === '') return fallback;
+  if (typeof wert === 'number') return wert;
+  const zahl = Number(String(wert).trim().replace(/['\s]/g, ''));
+  return Number.isNaN(zahl) ? Number.NaN : zahl;
+}
+
+function jahrOderNull(wert) {
+  if (wert === undefined || wert === null || wert === '') return null;
+  const zahl = Number(wert);
+  return Number.isFinite(zahl) ? zahl : Number.NaN;
+}
+
+function monatOderNull(wert) {
+  if (wert === undefined || wert === null || wert === '') return null;
+  const zahl = Number(wert);
+  return Number.isFinite(zahl) ? zahl : Number.NaN;
+}
+
+// Baut das §4.1-Eingabeobjekt mit Defaults und festen V1-Werten.
+export function normalisiereEingabe(roh = {}) {
+  const quelle = roh && typeof roh === 'object' ? roh : {};
+  const liegenschaft = quelle.liegenschaft ?? {};
+  const uebertragung = quelle.uebertragung ?? {};
+  const heimEintritt = quelle.heimEintritt ?? {};
+  const finanz = quelle.finanz ?? {};
+  const nutzung = quelle.nutzung ?? {};
+  const annahmen = quelle.annahmen ?? {};
+
+  const weg = quelle.weg ?? 'erbfall';
+  const sichtbar = sichtbareFelder(weg);
+
+  const wohnrechtRoh = nutzung.wohnrecht ?? 'keins';
+  const wohnrecht = sichtbar.wohnrecht
+    ? wohnrechtRoh
+    : 'keins';
+
+  const gegenleistungRoh =
+    quelle.uebertragung?.gegenleistungChf ??
+    quelle.gegenleistungChf;
+
+  return {
+    kanton: quelle.kanton ?? 'BE',
+    liegenschaft: {
+      verkehrswertChf: zuZahl(liegenschaft.verkehrswertChf, 0),
+      steuerwertChf: zuZahl(liegenschaft.steuerwertChf, 0),
+      hypothekChf: zuZahl(liegenschaft.hypothekChf, 0),
+    },
+    weg,
+    uebertragung: {
+      jahr: jahrOderNull(uebertragung.jahr),
+      gegenleistungChf: sichtbar.gegenleistung
+        ? zuZahl(gegenleistungRoh, 0)
+        : 0,
+    },
+    heimEintritt: {
+      jahr: jahrOderNull(heimEintritt.jahr),
+      monatOptional: monatOderNull(heimEintritt.monatOptional),
+    },
+    konstellation: {
+      beziehung: 'direktes-kind',
+      zivilstand: 'verwitwet',
+    },
+    finanz: {
+      ahvIvRenteChfJahr: zuZahl(finanz.ahvIvRenteChfJahr, 0),
+      pkRenteChfJahr: zuZahl(finanz.pkRenteChfJahr, 0),
+      uebrigesReinvermoegenChf: zuZahl(finanz.uebrigesReinvermoegenChf, 0),
+    },
+    nutzung: {
+      form: 'selbstbewohnt',
+      wohnrecht,
+    },
+    annahmen: {
+      pflegestufe: zuZahl(annahmen.pflegestufe, STANDARD_PFLEGESTUFE),
+      hotellerieBetreuungChfTag: zuZahl(
+        annahmen.hotellerieBetreuungChfTag,
+        STANDARD_HOTELLERIE_BETREUUNG_CHF_TAG,
+      ),
+      prognosejahre: zuZahl(
+        annahmen.prognosejahre,
+        STANDARD_PROGNOSEJAHRE,
+      ),
+      bemessungssatzModus: annahmen.bemessungssatzModus ?? 'kanton',
+    },
+  };
+}
+
+// Validiert das normalisierte Eingabeobjekt.
+// Rückgabe: { gueltig, eingabe, meldungen, hinweise }.
+// meldungen = blockende Fehler (deutsch), hinweise = E5-Hinweise ohne Block.
+export function validiereEingabe(roh = {}) {
+  const eingabe = normalisiereEingabe(roh);
+  const meldungen = [];
+  const hinweise = [];
+
+  const melde = (feld, text) => meldungen.push({ feld, text });
+  const hinweis = (feld, text) => hinweise.push({ feld, text });
+
+  if (!KANTONE.includes(eingabe.kanton)) {
+    melde('kanton', 'Kanton muss BE oder ZH sein.');
+  }
+  if (!WEGE.includes(eingabe.weg)) {
+    melde('weg', 'Weg muss Erbfall, Schenkung oder gemischte Schenkung sein.');
+  }
+
+  const l = eingabe.liegenschaft;
+  if (!Number.isFinite(l.verkehrswertChf) || l.verkehrswertChf <= 0) {
+    melde('liegenschaft.verkehrswertChf', 'Verkehrswert muss grösser als 0 CHF sein.');
+  }
+  if (!Number.isFinite(l.steuerwertChf) || l.steuerwertChf <= 0) {
+    melde('liegenschaft.steuerwertChf', 'Steuerwert muss grösser als 0 CHF sein.');
+  }
+  if (!Number.isFinite(l.hypothekChf) || l.hypothekChf < 0) {
+    melde('liegenschaft.hypothekChf', 'Hypothek darf nicht negativ sein.');
+  }
+
+  const u = eingabe.uebertragung;
+  if (u.jahr === null || Number.isNaN(u.jahr)) {
+    melde('uebertragung.jahr', 'Übertragungsjahr fehlt.');
+  } else if (!Number.isInteger(u.jahr) || u.jahr < 1900 || u.jahr > 2200) {
+    melde('uebertragung.jahr', 'Übertragungsjahr muss eine ganze Jahreszahl sein.');
+  }
+  if (!Number.isFinite(u.gegenleistungChf) || u.gegenleistungChf < 0) {
+    melde('uebertragung.gegenleistungChf', 'Gegenleistung darf nicht negativ sein.');
+  }
+
+  const h = eingabe.heimEintritt;
+  if (h.jahr === null || Number.isNaN(h.jahr)) {
+    melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr fehlt.');
+  } else if (!Number.isInteger(h.jahr) || h.jahr < 1900 || h.jahr > 2200) {
+    melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr muss eine ganze Jahreszahl sein.');
+  }
+  if (
+    h.monatOptional !== null &&
+    (!Number.isInteger(h.monatOptional) || h.monatOptional < 1 || h.monatOptional > 12)
+  ) {
+    melde('heimEintritt.monatOptional', 'Monat des Pflegeheimeintritts muss zwischen 1 und 12 liegen.');
+  }
+
+  const f = eingabe.finanz;
+  if (!Number.isFinite(f.ahvIvRenteChfJahr) || f.ahvIvRenteChfJahr < 0) {
+    melde('finanz.ahvIvRenteChfJahr', 'AHV/IV-Rente darf nicht negativ sein.');
+  }
+  if (!Number.isFinite(f.pkRenteChfJahr) || f.pkRenteChfJahr < 0) {
+    melde('finanz.pkRenteChfJahr', 'Pensionskassenrente darf nicht negativ sein.');
+  }
+  if (
+    !Number.isFinite(f.uebrigesReinvermoegenChf) ||
+    f.uebrigesReinvermoegenChf < 0
+  ) {
+    melde('finanz.uebrigesReinvermoegenChf', 'Übriges Reinvermögen darf nicht negativ sein.');
+  }
+
+  if (!WOHNRECHT_VARIANTEN.includes(eingabe.nutzung.wohnrecht)) {
+    melde(
+      'nutzung.wohnrecht',
+      'Wohnrecht muss «keins» oder «wohnrecht-oder-niessbrauch» sein.',
+    );
+  }
+
+  const a = eingabe.annahmen;
+  if (
+    !Number.isInteger(a.pflegestufe) ||
+    a.pflegestufe < 1 ||
+    a.pflegestufe > 12
+  ) {
+    melde('annahmen.pflegestufe', 'Pflegestufe muss eine ganze Zahl von 1 bis 12 sein.');
+  }
+  if (
+    !Number.isFinite(a.hotellerieBetreuungChfTag) ||
+    a.hotellerieBetreuungChfTag <= 0
+  ) {
+    melde(
+      'annahmen.hotellerieBetreuungChfTag',
+      'Hotellerie-/Betreuungstaxe muss grösser als 0 CHF pro Tag sein.',
+    );
+  }
+  if (!Number.isInteger(a.prognosejahre) || a.prognosejahre < 1) {
+    melde('annahmen.prognosejahre', 'Prognosejahre müssen mindestens 1 betragen.');
+  }
+  if (a.bemessungssatzModus !== 'kanton') {
+    melde('annahmen.bemessungssatzModus', 'Bemessungssatz-Modus muss «kanton» sein.');
+  }
+
+  // E5: Plausibilitätshinweise — ohne Block.
+  if (
+    Number.isFinite(l.steuerwertChf) &&
+    Number.isFinite(l.verkehrswertChf) &&
+    l.steuerwertChf > l.verkehrswertChf
+  ) {
+    hinweis(
+      'liegenschaft.steuerwertChf',
+      'Der Steuerwert liegt über dem Verkehrswert — bitte Angaben prüfen.',
+    );
+  }
+  if (
+    Number.isFinite(f.ahvIvRenteChfJahr) &&
+    f.ahvIvRenteChfJahr > AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR
+  ) {
+    hinweis(
+      'finanz.ahvIvRenteChfJahr',
+      'Die AHV/IV-Rente liegt über der Plausibilitätsgrenze von 60 000 CHF pro Jahr — bitte prüfen.',
+    );
+  }
+  // Massgebender Wert ist der Verkehrswert: Ab Gegenleistung ≥ Verkehrswert
+  // liegt keine gemischte Schenkung mehr vor (entgeltlicher Erwerb).
+  if (
+    eingabe.weg === 'gemischte-schenkung' &&
+    Number.isFinite(u.gegenleistungChf) &&
+    Number.isFinite(l.verkehrswertChf) &&
+    l.verkehrswertChf > 0 &&
+    u.gegenleistungChf >= l.verkehrswertChf
+  ) {
+    hinweis(
+      'uebertragung.gegenleistungChf',
+      'Die Gegenleistung erreicht oder übersteigt den Verkehrswert — es liegt keine Schenkung mehr vor (entgeltlicher Erwerb).',
+    );
+  }
+
+  return {
+    gueltig: meldungen.length === 0,
+    eingabe,
+    meldungen,
+    hinweise,
+  };
+}

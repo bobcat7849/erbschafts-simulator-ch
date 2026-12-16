@@ -17,7 +17,144 @@
   <main>
     <section id="eingabe" aria-labelledby="eingabe-titel">
       <h2 id="eingabe-titel">Eingabe</h2>
-      <p class="platzhalter">Das Eingabeformular folgt in einem nächsten Schritt.</p>
+      <form id="eingabe-form" novalidate>
+        <fieldset>
+          <legend>Liegenschaft</legend>
+          <div class="feld">
+            <label for="kanton">Kanton am Liegenschaftsort</label>
+            <select id="kanton" name="kanton">
+              <option value="BE" selected>Bern (BE)</option>
+              <option value="ZH">Zürich (ZH)</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="verkehrswertChf">Verkehrswert (CHF)</label>
+            <input id="verkehrswertChf" name="verkehrswertChf" type="number" min="0" step="1" inputmode="numeric" value="800000">
+            <p class="feldhilfe"><a href="glossar.html#verkehrswert">Verkehrswert</a> im Zeitpunkt der Übertragung.</p>
+          </div>
+          <div class="feld">
+            <label for="steuerwertChf">Steuerwert (CHF)</label>
+            <input id="steuerwertChf" name="steuerwertChf" type="number" min="0" step="1" inputmode="numeric" value="500000">
+            <p class="feldhilfe"><a href="glossar.html#steuerwert">Steuerwert</a> gemäss Steuerbehörde.</p>
+          </div>
+          <div class="feld">
+            <label for="hypothekChf">Hypothek (CHF, allfällig)</label>
+            <input id="hypothekChf" name="hypothekChf" type="number" min="0" step="1" inputmode="numeric" value="200000">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Übertragung</legend>
+          <div class="feld">
+            <label for="weg">Weg der Übertragung</label>
+            <select id="weg" name="weg">
+              <option value="erbfall" selected>Erbfall</option>
+              <option value="schenkung">Schenkung</option>
+              <option value="gemischte-schenkung">Gemischte Schenkung</option>
+            </select>
+          </div>
+          <div class="feld" id="feld-gegenleistung" hidden>
+            <label for="gegenleistungChf">Gegenleistung (CHF)</label>
+            <input id="gegenleistungChf" name="gegenleistungChf" type="number" min="0" step="1" inputmode="numeric" value="600000">
+            <p class="feldhilfe">Nur bei gemischter Schenkung: Kaufpreis bzw. Gegenleistung.</p>
+          </div>
+          <div class="feld">
+            <label for="uebertragungJahr">Jahr der Übertragung (bei Erbfall: Todesjahr)</label>
+            <input id="uebertragungJahr" name="uebertragungJahr" type="number" step="1" inputmode="numeric" value="2027">
+          </div>
+          <div class="feld">
+            <label for="heimEintrittJahr">Jahr des Pflegeheim-Eintritts</label>
+            <input id="heimEintrittJahr" name="heimEintrittJahr" type="number" step="1" inputmode="numeric" value="2028">
+          </div>
+          <div class="feld">
+            <label for="heimEintrittMonat">Monat des Pflegeheim-Eintritts (optional)</label>
+            <input id="heimEintrittMonat" name="heimEintrittMonat" type="number" min="1" max="12" step="1" inputmode="numeric" placeholder="1–12">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Konstellation (V1 fix)</legend>
+          <div class="feld">
+            <label for="beziehung">Beziehung zum Elternteil</label>
+            <input id="beziehung" type="text" value="Direktes Kind" readonly aria-readonly="true">
+          </div>
+          <div class="feld">
+            <label for="zivilstand">Zivilstand des Elternteils</label>
+            <input id="zivilstand" type="text" value="Verwitwet" readonly aria-readonly="true">
+          </div>
+          <div class="feld">
+            <label for="nutzungForm">Nutzung des Hauses</label>
+            <input id="nutzungForm" type="text" value="Selbstbewohnt" readonly aria-readonly="true">
+          </div>
+          <div class="feld" id="feld-wohnrecht" hidden>
+            <label for="wohnrecht">Wohnrecht/Niessbrauch bei lebzeitiger Übertragung</label>
+            <select id="wohnrecht" name="wohnrecht">
+              <option value="keins" selected>Ohne Vorbehalt</option>
+              <option value="wohnrecht-oder-niessbrauch">Mit vorbehaltenem Wohnrecht oder Niessbrauch</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Finanzlage des Elternteils (einfache Erfassung)</legend>
+          <div class="feld">
+            <label for="ahvIvRenteChfJahr">AHV/IV-Rente (CHF pro Jahr)</label>
+            <input id="ahvIvRenteChfJahr" name="ahvIvRenteChfJahr" type="number" min="0" step="1" inputmode="numeric" value="25000">
+          </div>
+          <div class="feld">
+            <label for="pkRenteChfJahr">Pensionskassenrente (CHF pro Jahr)</label>
+            <input id="pkRenteChfJahr" name="pkRenteChfJahr" type="number" min="0" step="1" inputmode="numeric" value="20000">
+          </div>
+          <div class="feld">
+            <label for="uebrigesReinvermoegenChf">Übriges Reinvermögen (CHF)</label>
+            <input id="uebrigesReinvermoegenChf" name="uebrigesReinvermoegenChf" type="number" min="0" step="1" inputmode="numeric" value="10000">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Annahmen</legend>
+          <div class="feld">
+            <label for="pflegestufe">Pflegestufe (1–12)</label>
+            <select id="pflegestufe" name="pflegestufe">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6" selected>6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10">10</option>
+              <option value="11">11</option>
+              <option value="12">12</option>
+            </select>
+            <p class="feldhilfe"><a href="glossar.html#pflegestufe">Pflegestufe</a> gemäss Pflegebedarf.</p>
+          </div>
+          <div class="feld">
+            <label for="hotellerieBetreuungChfTag">Hotellerie-/Betreuungstaxe (CHF pro Tag)</label>
+            <input id="hotellerieBetreuungChfTag" name="hotellerieBetreuungChfTag" type="number" min="1" step="0.01" inputmode="decimal" value="100">
+          </div>
+          <div class="feld">
+            <label for="prognosejahre">Prognosejahre</label>
+            <input id="prognosejahre" name="prognosejahre" type="number" min="1" step="1" inputmode="numeric" value="5">
+            <p class="feldhilfe">Standard: 5 Jahre ab Pflegeheim-Eintritt (<a href="glossar.html#prognosezeitraum">Prognosezeitraum</a>).</p>
+          </div>
+          <div class="feld">
+            <label for="bemessungssatzModus">Bemessungssatz</label>
+            <select id="bemessungssatzModus" name="bemessungssatzModus">
+              <option value="kanton" selected>Kantonal (gemäss Kantonsmodell)</option>
+            </select>
+            <p class="feldhilfe">Modus gemäss <a href="glossar.html#bemessungssatz">Bemessungssatz</a> des Kantonsmodells.</p>
+          </div>
+        </fieldset>
+
+        <button type="submit">Berechnen</button>
+      </form>
+
+      <div id="eingabe-meldungen" class="meldungen" role="alert" aria-live="polite"></div>
+      <div id="eingabe-hinweise" class="hinweise" aria-live="polite"></div>
+      <div id="eingabe-zusammenfassung" class="zusammenfassung" aria-live="polite"></div>
     </section>
     <section id="ergebnis" aria-labelledby="ergebnis-titel">
       <h2 id="ergebnis-titel">Ergebnis</h2>
