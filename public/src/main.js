@@ -7,6 +7,8 @@ import {
   rundeChf,
 } from './eingabe.js';
 import { ladeKantonsmodelle } from './kantone.js';
+import { berechneTransfer } from './engines/transfer.js';
+import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
 
 const WEG_LABEL = {
   erbfall: 'Erbfall',
@@ -127,6 +129,27 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
   behaelter.append(ueberschrift, liste);
 }
 
+async function zeigeTransfer(dokument, eingabe) {
+  try {
+    const { kantonModelle } = await ladeKantonsmodelle();
+    const kantonModell = kantonModelle[eingabe.kanton];
+    if (!kantonModell) return;
+    const ergebnis = berechneTransfer(eingabe, kantonModell);
+    rendereAbschnittTransfer(
+      dokument,
+      dokument.getElementById('ergebnis'),
+      ergebnis,
+    );
+  } catch (fehler) {
+    const behaelter = dokument.getElementById('ergebnis');
+    if (!behaelter) return;
+    const meldung = dokument.createElement('p');
+    meldung.className = 'meldung-titel';
+    meldung.textContent = 'Einmalige Steuern und Abgaben konnten nicht berechnet werden.';
+    behaelter.append(meldung);
+  }
+}
+
 async function zeigeKantonsmodell(dokument) {
   const kantonFeld = dokument.getElementById?.('kanton');
   const info = dokument.getElementById?.('kantonmodell-info');
@@ -160,7 +183,7 @@ export function starteApp(dokument = globalThis.document) {
   sichtbarkeit();
   wegFeld?.addEventListener('change', sichtbarkeit);
 
-  form.addEventListener('submit', (ereignis) => {
+  form.addEventListener('submit', async (ereignis) => {
     ereignis.preventDefault();
     const ergebnis = validiereEingabe(sammleRohEingabe(form));
 
@@ -184,6 +207,7 @@ export function starteApp(dokument = globalThis.document) {
         dokument.getElementById('eingabe-zusammenfassung'),
         ergebnis.eingabe,
       );
+      await zeigeTransfer(dokument, ergebnis.eingabe);
     } else {
       dokument.getElementById('eingabe-zusammenfassung')?.replaceChildren();
     }

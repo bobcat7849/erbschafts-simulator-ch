@@ -20,7 +20,8 @@
       "erhoben": false,
       "gebuehrenPromille": 1,
       "gebuehrenMinimumChf": 100,
-      "quelle": "Abschaffung Handänderungssteuer per 1.1.2005 (zhlex 631.1); NotGebV ZH (je 1 ‰, min. CHF 100)",
+      "bemessung": "verkehrswert",
+      "quelle": "Abschaffung Handänderungssteuer per 1.1.2005 (zhlex 631.1); NotGebV ZH Anhang Ziff. 1.1.1/2.2.1 i.V.m. § 6 (Beurkundung und Grundbucheintrag je 1 ‰ des Verkehrswerts, min. CHF 100)",
       "stand": "2026-12-16"
     },
     "grundstueckgewinnsteuer": {

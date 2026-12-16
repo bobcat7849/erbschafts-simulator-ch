@@ -21,7 +21,8 @@
       "satzProzent": 1.8,
       "nachkommenBefreit": true,
       "erbgangBefreit": true,
-      "quelle": "HG BE (belex 215.326.2)",
+      "bemessung": "gegenleistung",
+      "quelle": "HG/HStG BE (belex 215.326.2), Art. 6 (Bemessung nach Gegenleistung) und Art. 11 (1,8 %); Art. 12 lit. d/e (Nachkommen, Erbgang befreit); verifiziert 2026-12-16",
       "stand": "2026-12-16"
     },
     "grundstueckgewinnsteuer": {
