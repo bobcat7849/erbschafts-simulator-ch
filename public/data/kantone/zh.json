@@ -42,7 +42,9 @@
     },
     "vermoegensverzehrImHeim": {
       "faktor": "1/5",
-      "quelle": "Art. 11 ELG (Obergrenze im Heim)",
+      "annahme": true,
+      "offen": false,
+      "quelle": "Art. 11 Abs. 2 ELG (SR 831.30): kantonale Maximalerhöhung im Heim; Modellannahme Kanton nutzt Höchstwert 1/5 (design.md §4.2)",
       "stand": "2026-12-16"
     },
     "vermoegenssteuerGrenzsatz": {
@@ -54,10 +56,11 @@
       "stand": "2026-12-16"
     },
     "persoenlicheAuslagen": {
-      "chfMonat": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "chfMonat": 320,
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme: CHF 320/Monat persönliche Auslagen im Heim (Richtwert BSV-Broschüre Ergänzungsleistungen Stand 1.1.2025; design.md §4.2)",
+      "stand": "2026-12-16"
     }
   }
 }

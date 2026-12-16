@@ -15,17 +15,34 @@
     },
     "elFreibetragChf": {
       "chf": 30000,
-      "quelle": "Art. 11 ELG; E2: Einzelperson",
+      "quelle": "Art. 11 Abs. 1 lit. c ELG (SR 831.30); E2: Einzelperson",
       "stand": "2026-12-16"
     },
     "vermoegensschwelleChf": {
       "chf": 100000,
-      "quelle": "Art. 9a ELG; E2: Einzelperson",
+      "quelle": "Art. 9a Abs. 1 ELG (SR 831.30); E2: Einzelperson",
       "stand": "2026-12-16"
     },
     "vermoegensverzehrObergrenze": {
       "faktor": "1/5",
-      "quelle": "Art. 11 ELG (Vermögensverzehr im Heim)",
+      "quelle": "Art. 11 Abs. 2 ELG (SR 831.30): kantonale Erhöhung im Heim auf höchstens ein Fünftel (1/5)",
+      "stand": "2026-12-16"
+    },
+    "vermoegensverzehrSaetze": {
+      "basis": "1/15",
+      "altersrentner": "1/10",
+      "obergrenzeHeim": "1/5",
+      "quelle": "Art. 11 Abs. 1 lit. c und Abs. 2 ELG (SR 831.30)",
+      "stand": "2026-12-16"
+    },
+    "elAnmeldungFrist": {
+      "monate": 6,
+      "quelle": "Art. 12 Abs. 2 ELG (SR 831.30)",
+      "stand": "2026-12-16"
+    },
+    "elVermoegenStichtag": {
+      "regel": "Massgebend sind die Einnahmen des Vorjahres und das Vermögen am 1. Januar des Bezugsjahres; Anspruch ab erstem Tag des Anspruchsmonats",
+      "quelle": "Art. 23 ELV (SR 831.301); Art. 2 Abs. 2 ELV (SR 831.301)",
       "stand": "2026-12-16"
     },
     "elRueckerstattung": {
@@ -40,10 +57,12 @@
       "stand": "2026-12-16"
     },
     "kvgPraemieDefault": {
-      "chfMonat": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "chfMonat": 416.65,
+      "chfJahr": 5000,
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme: KVG-Prämien-Default CHF 5 000/Jahr (416.65/Monat × 12 gerundet; pauschale Jahresprämie Erwachsene inkl. Prämienverbilligung, vgl. BAG-Prämien 2026)",
+      "stand": "2026-12-16"
     },
     "eigenmietwertProzentsatz": {
       "prozent": 3.0,
@@ -62,10 +81,11 @@
       "stand": "2026-12-16"
     },
     "anerkanntePflegekostenFaktor": {
-      "faktor": null,
-      "offen": true,
-      "quelle": null,
-      "stand": null
+      "faktor": 2.0,
+      "annahme": true,
+      "offen": false,
+      "quelle": "Modellannahme (design.md §10): anerkannte Pflegekosten = Faktor 2.0 × OKP-Beitrag der Stufe; Eigenanteil 20 %-Struktur nach KVG, am Stufenmaximum gedeckelt auf CHF 23.00/Tag",
+      "stand": "2026-12-16"
     }
   }
 }

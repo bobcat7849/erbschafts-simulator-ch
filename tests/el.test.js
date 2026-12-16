@@ -1,0 +1,449 @@
+// EL-Engine: Anspruch je Jahr, Eigentümerstand des Hauses (FR-004),
+// Vermögensschwelle Art. 9a ELG, Vermögensverzehr Art. 11 ELG, Tagestaxe-Deckel,
+// 6-Monats-Regel und Rechtstand-Pins — Ticket #2.6, Testdesign Stage 3
+// T6.4–T6.11 (korrigierte Fassung Kommentar 7787113578). Fixture-Modelle
+// stehen in dieser Testdatei (Design §8), nicht in public/data/.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { berechneEL } from '../public/src/engines/el.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const DATA = path.join(ROOT, 'public', 'data');
+const KANTONE = path.join(DATA, 'kantone');
+
+const BE_TAGESTAXE = [
+  180.55, 182.7, 196.6, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55,
+  203.55, 203.55, 203.55,
+];
+
+function zhFixture() {
+  return {
+    kanton: 'ZH',
+    name: 'Zürich',
+    modellVersion: '2026-12-16',
+    stichtag: '2026-01-01',
+    parameter: {
+      elTagestaxeHoechstbetrag: {
+        art: 'fix',
+        wert: 268,
+        quelle: 'Testquelle EL-Tagestaxe ZH',
+        stand: '2025',
+      },
+      persoenlicheAuslagen: {
+        chfMonat: 320,
+        annahme: true,
+        offen: false,
+        quelle: 'Testquelle persönliche Auslagen ZH (Modellannahme)',
+        stand: '2026-12-16',
+      },
+      vermoegensverzehrImHeim: {
+        faktor: '1/5',
+        annahme: true,
+        offen: false,
+        quelle: 'Testquelle Vermögensverzehr ZH (Modellannahme)',
+        stand: '2026-12-16',
+      },
+    },
+  };
+}
+
+function beFixture() {
+  return {
+    kanton: 'BE',
+    name: 'Bern',
+    modellVersion: '2026-12-16',
+    stichtag: '2026-01-01',
+    parameter: {
+      elTagestaxeHoechstbetrag: {
+        art: 'je-pflegestufe',
+        werte: [...BE_TAGESTAXE],
+        quelle: 'Testquelle EL-Tagestaxe BE',
+        stand: '2025',
+      },
+      persoenlicheAuslagen: {
+        chfMonat: 320,
+        annahme: true,
+        offen: false,
+        quelle: 'Testquelle persönliche Auslagen BE (Modellannahme)',
+        stand: '2026-12-16',
+      },
+      vermoegensverzehrImHeim: {
+        faktor: '1/5',
+        annahme: true,
+        offen: false,
+        quelle: 'Testquelle Vermögensverzehr BE (Modellannahme)',
+        stand: '2026-12-16',
+      },
+    },
+  };
+}
+
+function bundFixture() {
+  return {
+    bereich: 'bund',
+    modellVersion: '2026-12-16',
+    stichtag: '2026-01-01',
+    parameter: {
+      elFreibetragChf: {
+        chf: 30000,
+        quelle: 'Testquelle EL-Freibetrag',
+        stand: '2026-12-16',
+      },
+      vermoegensschwelleChf: {
+        chf: 100000,
+        quelle: 'Testquelle Vermögensschwelle',
+        stand: '2026-12-16',
+      },
+      vermoegensverzehrObergrenze: {
+        faktor: '1/5',
+        quelle: 'Testquelle Vermögensverzehr-Obergrenze',
+        stand: '2026-12-16',
+      },
+      kvgPraemieDefault: {
+        chfJahr: 5000,
+        chfMonat: 5000 / 12,
+        annahme: true,
+        offen: false,
+        quelle: 'Testquelle KVG-Prämien-Default (Modellannahme)',
+        stand: '2026-12-16',
+      },
+      elAnmeldungFrist: {
+        monate: 6,
+        quelle: 'Art. 12 Abs. 2 ELG (Testquelle)',
+        stand: '2026-12-16',
+      },
+    },
+  };
+}
+
+function eingabe({
+  kanton = 'ZH',
+  weg = 'schenkung',
+  uebertragungJahr = 2027,
+  heimJahr = 2028,
+  prognosejahre = 5,
+  pflegestufe = 6,
+  uebrigesReinvermoegenChf = 10000,
+  verkehrswertChf = 800000,
+  hypothekChf = 0,
+} = {}) {
+  return {
+    kanton,
+    liegenschaft: {
+      verkehrswertChf,
+      steuerwertChf: 500000,
+      hypothekChf,
+    },
+    weg,
+    uebertragung: { jahr: uebertragungJahr, gegenleistungChf: 0 },
+    heimEintritt: { jahr: heimJahr, monatOptional: null },
+    konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
+    finanz: {
+      ahvIvRenteChfJahr: 25000,
+      pkRenteChfJahr: 20000,
+      uebrigesReinvermoegenChf,
+    },
+    nutzung: { form: 'selbstbewohnt', wohnrecht: 'keins' },
+    annahmen: {
+      pflegestufe,
+      hotellerieBetreuungChfTag: 100,
+      prognosejahre,
+      bemessungssatzModus: 'kanton',
+    },
+  };
+}
+
+function zeileFuer(ergebnis, jahr) {
+  const zeile = ergebnis.reihe.find((eintrag) => eintrag.jahr === jahr);
+  assert.ok(zeile, `Zeile für ${jahr} fehlt`);
+  return zeile;
+}
+
+function sammleWertObjekte(knoten, pfad = 'ergebnis', treffer = []) {
+  if (Array.isArray(knoten)) {
+    knoten.forEach((eintrag, index) =>
+      sammleWertObjekte(eintrag, `${pfad}[${index}]`, treffer),
+    );
+    return treffer;
+  }
+  if (knoten && typeof knoten === 'object') {
+    if (Object.prototype.hasOwnProperty.call(knoten, 'wert')) {
+      treffer.push({ pfad, objekt: knoten });
+    }
+    for (const [schluessel, inhalt] of Object.entries(knoten)) {
+      if (schluessel === 'wert') continue;
+      sammleWertObjekte(inhalt, `${pfad}.${schluessel}`, treffer);
+    }
+  }
+  return treffer;
+}
+
+// T6.4 — EL ohne Haus (Schenkung vor Heimeintritt).
+test('T6.4: ohne Haus — Ausgaben 106 660, Einkommen 45 000, Verzehr 0, EL 61 660/Jahr', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+
+  const zeile2028 = zeileFuer(ergebnis, 2028);
+  assert.equal(zeile2028.hausImVermoegen, false);
+  assert.equal(zeile2028.vermoegen.wert, 10000);
+  assert.equal(zeile2028.tagestaxeAnrechenbar.wert, 268);
+  assert.equal(zeile2028.tagestaxeJahr.wert, 268 * 365);
+  assert.equal(zeile2028.tagestaxeJahr.wert, 97820);
+  assert.equal(zeile2028.persoenlicheAuslagen.wert, 320 * 12);
+  assert.equal(zeile2028.persoenlicheAuslagen.wert, 3840);
+  assert.equal(zeile2028.kvgPraemie.wert, 5000);
+  assert.equal(zeile2028.ausgaben.wert, 106660);
+  assert.equal(zeile2028.renten.wert, 45000);
+  assert.equal(zeile2028.vermoegensverzehr.wert, 0);
+  assert.equal(zeile2028.elAnspruch.wert, 61660);
+  assert.equal(zeile2028.anspruch.wert, true);
+});
+
+// T6.5 — EL mit Haus (Erbfall-Weg): Haus zählt zum Vermögen, Schwelle reisst.
+test('T6.5: mit Haus (Erbfall-Weg) — Vermögen 810 000 über Schwelle → EL 0', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'erbfall',
+      uebertragungJahr: 2035,
+      heimJahr: 2028,
+      uebrigesReinvermoegenChf: 10000,
+      verkehrswertChf: 800000,
+      hypothekChf: 0,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+
+  const zeile2028 = zeileFuer(ergebnis, 2028);
+  assert.equal(zeile2028.hausImVermoegen, true);
+  assert.equal(zeile2028.vermoegen.wert, 810000);
+  assert.equal(zeile2028.anspruch.wert, false);
+  assert.equal(zeile2028.vermoegensverzehr.wert, 0);
+  assert.equal(zeile2028.elAnspruch.wert, 0);
+});
+
+// T6.6 — Vermögensverzehr unterhalb der Schwelle (90 000).
+test('T6.6: Vermögen 90 000 → Verzehr 12 000/Jahr, EL 49 660/Jahr', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      uebrigesReinvermoegenChf: 90000,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+
+  const zeile2028 = zeileFuer(ergebnis, 2028);
+  assert.equal(zeile2028.anspruch.wert, true);
+  assert.equal(zeile2028.vermoegen.wert, 90000);
+  // Freibetrag 30 000 → Basis 60 000 × 1/5 = 12 000.
+  assert.equal(zeile2028.vermoegensverzehr.wert, 12000);
+  assert.equal(zeile2028.einnahmen.wert, 45000 + 12000);
+  assert.equal(zeile2028.elAnspruch.wert, 106660 - 45000 - 12000);
+  assert.equal(zeile2028.elAnspruch.wert, 49660);
+});
+
+// T6.7 — Tagestaxe-Deckel: ZH fix 268, BE je Pflegestufe.
+test('T6.7: Tagestaxe-Deckel — ZH min(280, 268) = 268, min(250, 268) = 250; BE je Stufe 180.55–203.55', () => {
+  const zuViel = berechneEL({
+    eingabe: eingabe({ kanton: 'ZH' }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+    heimTagestaxeChfTag: 280,
+  });
+  assert.equal(zeileFuer(zuViel, 2028).tagestaxeAnrechenbar.wert, 268);
+
+  const darunter = berechneEL({
+    eingabe: eingabe({ kanton: 'ZH' }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+    heimTagestaxeChfTag: 250,
+  });
+  assert.equal(zeileFuer(darunter, 2028).tagestaxeAnrechenbar.wert, 250);
+
+  for (let stufe = 1; stufe <= 12; stufe += 1) {
+    const be = berechneEL({
+      eingabe: eingabe({ kanton: 'BE', pflegestufe: stufe }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+      heimTagestaxeChfTag: 999,
+    });
+    const zeile = zeileFuer(be, 2028);
+    assert.equal(zeile.tagestaxeAnrechenbar.wert, BE_TAGESTAXE[stufe - 1]);
+    assert.ok(zeile.tagestaxeAnrechenbar.wert >= 180.55);
+    assert.ok(zeile.tagestaxeAnrechenbar.wert <= 203.55);
+  }
+});
+
+// T6.8 — Vermögensschwelle-Grenzfälle (Art. 9a ELG, «unterhalb»).
+test('T6.8: Schwelle-Grenzen — 99 999 → EL > 0; 100 000 → EL 0; 100 001 → EL 0', () => {
+  function elBeiVermoegen(betrag) {
+    const ergebnis = berechneEL({
+      eingabe: eingabe({
+        kanton: 'ZH',
+        weg: 'schenkung',
+        uebertragungJahr: 2027,
+        heimJahr: 2028,
+        uebrigesReinvermoegenChf: betrag,
+      }),
+      kantonModell: zhFixture(),
+      bundModell: bundFixture(),
+    });
+    return zeileFuer(ergebnis, 2028);
+  }
+
+  const unter = elBeiVermoegen(99999);
+  assert.equal(unter.anspruch.wert, true);
+  assert.ok(unter.elAnspruch.wert > 0);
+
+  const exakt = elBeiVermoegen(100000);
+  assert.equal(exakt.anspruch.wert, false);
+  assert.equal(exakt.vermoegensverzehr.wert, 0, 'Gate schlägt vor der Verzehr-Berechnung');
+  assert.equal(exakt.elAnspruch.wert, 0);
+
+  const ueber = elBeiVermoegen(100001);
+  assert.equal(ueber.anspruch.wert, false);
+  assert.equal(ueber.vermoegensverzehr.wert, 0);
+  assert.equal(ueber.elAnspruch.wert, 0);
+});
+
+// T6.9 — 6-Monats-Regel als vereinfachter Hinweis, Bezug ab Eintrittsjahr.
+test('T6.9: EL-Bezug ab Eintrittsjahr und vereinfachter 6-Monats-Hinweis (Art. 12 Abs. 2 ELG)', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({ kanton: 'ZH', heimJahr: 2028 }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+
+  assert.equal(ergebnis.reihe[0].jahr, 2028);
+  assert.ok(zeileFuer(ergebnis, 2028).elAnspruch.wert > 0);
+
+  const hinweis = ergebnis.hinweise.find(
+    (eintrag) => eintrag.regel === '6-monats-regel',
+  );
+  assert.ok(hinweis, '6-Monats-Hinweis fehlt');
+  assert.match(hinweis.text, /6 Monaten/);
+  assert.match(hinweis.text, /Art\. 12 Abs\. 2 ELG/);
+  assert.match(hinweis.text, /2028/);
+  assert.ok(hinweis.quelle.trim().length > 0);
+  assert.ok(hinweis.stand.trim().length > 0);
+});
+
+// T6.10 — Provenance-Scan über das Ergebnis und offene Parameter in den Daten.
+test('T6.10: jeder Ergebniswert trägt quelle/stand; Annahmen sind in be.json, zh.json und bund.json markiert', async () => {
+  const faelle = [
+    berechneEL({
+      eingabe: eingabe({ kanton: 'ZH' }),
+      kantonModell: zhFixture(),
+      bundModell: bundFixture(),
+    }),
+    berechneEL({
+      eingabe: eingabe({
+        kanton: 'BE',
+        weg: 'erbfall',
+        uebertragungJahr: 2035,
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }),
+  ];
+  for (const ergebnis of faelle) {
+    const werte = sammleWertObjekte(ergebnis);
+    assert.ok(werte.length > 0, 'mindestens ein Ergebniswert erwartet');
+    for (const { pfad, objekt } of werte) {
+      assert.ok(
+        typeof objekt.quelle === 'string' && objekt.quelle.trim().length > 0,
+        `${pfad}: quelle fehlt oder ist leer`,
+      );
+      assert.ok(
+        typeof objekt.stand === 'string' && objekt.stand.trim().length > 0,
+        `${pfad}: stand fehlt oder ist leer`,
+      );
+    }
+  }
+
+  const be = JSON.parse(await readFile(path.join(KANTONE, 'be.json'), 'utf8'));
+  const zh = JSON.parse(await readFile(path.join(KANTONE, 'zh.json'), 'utf8'));
+  const bund = JSON.parse(await readFile(path.join(DATA, 'bund.json'), 'utf8'));
+
+  for (const modell of [be, zh]) {
+    const auslagen = modell.parameter.persoenlicheAuslagen;
+    assert.equal(auslagen.annahme, true, `${modell.kanton}: persönliche Auslagen als Annahme`);
+    assert.ok(auslagen.quelle.trim().length > 0);
+    assert.ok(auslagen.stand.trim().length > 0);
+    const verzehr = modell.parameter.vermoegensverzehrImHeim;
+    assert.equal(verzehr.annahme, true, `${modell.kanton}: Verzehr-Satz als Annahme`);
+    assert.ok(verzehr.quelle.trim().length > 0);
+    assert.ok(verzehr.stand.trim().length > 0);
+  }
+  const kvg = bund.parameter.kvgPraemieDefault;
+  assert.equal(kvg.annahme, true, 'KVG-Default als Annahme');
+  assert.ok(kvg.quelle.trim().length > 0);
+  assert.ok(kvg.stand.trim().length > 0);
+  const faktor = bund.parameter.anerkanntePflegekostenFaktor;
+  assert.equal(faktor.annahme, true, 'Pflegekosten-Faktor als Annahme');
+  assert.ok(faktor.quelle.trim().length > 0);
+  assert.ok(faktor.stand.trim().length > 0);
+});
+
+// T6.11 — Rechtstand-Pins gegen bund.json, be.json und zh.json.
+test('T6.11: Rechtstand-Pins — OKP 9.60–115.20, Deckel 23.00, Schwelle 100 000, Verzehr 1/15, 1/10, max 1/5, Quellen SR 831.30/831.301', async () => {
+  const be = JSON.parse(await readFile(path.join(KANTONE, 'be.json'), 'utf8'));
+  const zh = JSON.parse(await readFile(path.join(KANTONE, 'zh.json'), 'utf8'));
+  const bund = JSON.parse(await readFile(path.join(DATA, 'bund.json'), 'utf8'));
+
+  assert.equal(bund.parameter.okpPlateaus.werteChfTag[0], 9.6);
+  assert.equal(bund.parameter.okpPlateaus.werteChfTag[11], 115.2);
+  assert.equal(bund.parameter.eigenanteilMaxChfTag.chfTag, 23);
+  assert.equal(bund.parameter.elFreibetragChf.chf, 30000);
+  assert.equal(bund.parameter.vermoegensschwelleChf.chf, 100000);
+  assert.match(bund.parameter.vermoegensschwelleChf.quelle, /Art\. 9a/);
+  assert.match(bund.parameter.vermoegensschwelleChf.quelle, /SR 831\.30/);
+  assert.equal(bund.parameter.vermoegensverzehrObergrenze.faktor, '1/5');
+  assert.match(bund.parameter.vermoegensverzehrObergrenze.quelle, /Art\. 11/);
+  assert.match(bund.parameter.vermoegensverzehrObergrenze.quelle, /SR 831\.30/);
+  assert.equal(bund.parameter.vermoegensverzehrSaetze.basis, '1/15');
+  assert.equal(bund.parameter.vermoegensverzehrSaetze.altersrentner, '1/10');
+  assert.equal(bund.parameter.vermoegensverzehrSaetze.obergrenzeHeim, '1/5');
+  assert.match(bund.parameter.vermoegensverzehrSaetze.quelle, /Art\. 11 Abs\. 1 lit\. c/);
+  assert.match(bund.parameter.vermoegensverzehrSaetze.quelle, /Art\. 11 Abs\. 2|Abs\. 2 ELG/);
+  assert.match(bund.parameter.vermoegensverzehrSaetze.quelle, /SR 831\.30/);
+  assert.match(bund.parameter.elVermoegenStichtag.quelle, /ELV/);
+  assert.match(bund.parameter.elVermoegenStichtag.quelle, /SR 831\.301/);
+  assert.equal(bund.parameter.eigenmietwertEnde.datum, '2029-01-01');
+  assert.equal(bund.parameter.kvgPraemieDefault.chfJahr, 5000);
+  assert.equal(bund.parameter.anerkanntePflegekostenFaktor.faktor, 2.0);
+
+  const beTaxe = be.parameter.elTagestaxeHoechstbetrag;
+  assert.equal(beTaxe.art, 'je-pflegestufe');
+  assert.equal(beTaxe.werte.length, 12);
+  for (const wert of beTaxe.werte) {
+    assert.ok(wert >= 180.55 && wert <= 203.55);
+  }
+  assert.equal(beTaxe.quelle, 'BSV-Mitteilungen Nr. 497 (2025)');
+
+  const zhTaxe = zh.parameter.elTagestaxeHoechstbetrag;
+  assert.equal(zhTaxe.art, 'fix');
+  assert.equal(zhTaxe.wert, 268);
+  assert.equal(zhTaxe.quelle, 'BSV-Mitteilungen Nr. 497 (2025)');
+
+  for (const modell of [be, zh]) {
+    assert.equal(modell.parameter.vermoegensverzehrImHeim.faktor, '1/5');
+  }
+});
