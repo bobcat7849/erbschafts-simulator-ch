@@ -1,0 +1,216 @@
+# Design — Erbschafts-Simulator CH
+
+> **Status:** Solution-Design vom 16.12.2026 (Solution-Architect, Stage 2). Verbindliche Quelle: [`docs/requirements.md`](requirements.md) (Commit `17be351`), Glossar: [`docs/glossary.md`](glossary.md), Ursprung und Entscheidungsprotokoll: [bobcat7849/home#2](https://github.com/bobcat7849/home/issues/2). Bei Widerspruch gilt requirements.md; dieses Design entscheidet nur, was die Anforderungen offen lassen — Technik (C-006), Schichten, Datenstrukturen, Daten-Eigentum, Ereignisfolge, Testgerüst — und wiederholt keine Anforderung.
+
+## 1 Architekturübersicht
+
+Statische, rein client-seitige Website (NFR-007, C-006, E8). Zwei Laufzeitumgebungen, ein geteilter Kern:
+
+```
+Browser (GitHub Pages, Projektseite /erbschafts-simulator-ch/)
+   public/index.html — Eingabeformular, «Berechnen», Ergebnisse
+      ├─ src/main.js          Orchestrierung: Eingabe → Engines → Render
+      ├─ src/engines/*.js     Rechenkerne, DOM-frei (in Node testbar)
+      ├─ src/kantone.js       Lädt Kantonsmodelle (data/kantone/*.json), cached sie
+      └─ data/kantone/*.json, data/bund.json   Parameter mit Quelle + Stand
+
+Node (Entwicklung, CI)
+   tests/*.test.js — importiert die Engines direkt (require/import ohne Browser),
+   node --test tests/*.test.js (Glob-Form; Verzeichnis-Argument bricht ab, Fleet-Impediment)
+```
+
+Datenfluss: Formular → Eingabe-Objekt (`src/eingabe.js`, validiert) → Engines berechnen je Übertragungsweg eine Jahresreihe (Ereignisfolge nach FR-004/E4) → UI rendert je Weg einen Abschnitt, die Vergleichstabelle und die SVG-Zeitreihe (FR-015). Jeder Ergebniswert trägt seine Provenance (Rechtsgrundlage, Parameter, Stichtag) strukturiert mit — die Anzeige (FR-017) ist nur noch Renderarbeit, kein Nachschauen (NFR-002).
+
+## 2 Technologieentscheid (entscheidet C-006)
+
+**Vanilla ES-Module, kein Build-Schritt, null Abhängigkeiten** (kein npm-Manifest, nichts zu pinnen). Tests mit dem in Node eingebauten `node --test` (lokal Node 24.22.2 verifiziert).
+
+Begründung gegen die GitHub-Pages/CI-Constraints:
+
+- **Pages liefert den Checkout 1:1** (NFR-007): der Workflow lädt `public/` als Artefakt — kein Bundler, keine Base-Path-Konfiguration, keine generierten Dateien. Relative Datenlade-URLs via `import.meta.url` funktionieren auf der Projektseite ohne jede Pfadkonfiguration.
+- **CI minimal und registry-frei:** `node --test` + Pages-Aktionen; keine `node_modules`, kein Cache, kein `npm ci` — weniger Fehlerflächen genau dort, wo die Fleet-Impediments liegen (Pages-Enablement, Push-Trigger).
+- **Fleet-Prior-Art:** ahv-simulation fährt dasselbe Muster (DOM-freier Kern, `node --test`, null Abhängigkeiten) offline-fähig in der Agent-Umgebung.
+
+**Akzeptierter Trade-off:** kein statisches Typsystem. Milderung: Struktur-Validator für alle Kantons- und Bund-Dateien als Test-Gate (C-002), schmale pure-function-Schnittstellen, handgerechnete Beispieltests (NFR-006).
+
+**Verworfen:** TypeScript+Vite — Build-Schritt, Registry-Zugang in CI und lokal, Base-Path-Bau, `node_modules`; kein funktionaler Gewinn bei diesem Umfang. Verworfen: committetes Einzel-HTML wie ahv-simulation — hier sind Kantonsdaten und Glossar eigene Dateien; NFR-005 verlangt «neue Kantonsdaten-Datei ohne Codeänderung», nicht einen Codepatch in einer Monodatei.
+
+## 3 Modulstruktur
+
+| Pfad | Rolle | Anforderungen |
+|---|---|---|
+| `public/index.html` | Eingabeformular + Ergebnisbereich, Deutsch | FR-001–007, FR-015–018, C-005 |
+| `public/glossar.html` | Glossar mit Ankern (aus `docs/glossary.md` gepflegt, statisch) | NFR-003 |
+| `public/anwendung.css` | Stile | — |
+| `public/src/main.js` | Orchestrierung (Berechnen-Knopf, Kantonswechsel, Render) | FR-015, NFR-001 |
+| `public/src/eingabe.js` | Eingabe-Datenmodell, Validierung, Plausibilitätshinweise | FR-001–007, FR-016, E5, C-004 |
+| `public/src/kantone.js` | Kantonsmanifest lesen, Modelle laden (Browser: fetch; Cache), `validiereKantonsmodell` | FR-002, FR-017, NFR-005 |
+| `public/src/engines/transfer.js` | Erb-/Schenkungssteuer, gemischte Schenkung, Handänderungssteuer, Grundstückgewinnsteuer-Aufschub | FR-008, FR-009, FR-010 |
+| `public/src/engines/laufende-kosten.js` | Liegenschaftssteuer, Vermögenssteuer-Effekt, Eigenmietwert-Effekt, Unterhalts-/Versicherungspauschale je Jahr und Eigentümer | FR-011, E6 |
+| `public/src/engines/pflegeheim.js` | Heimkosten-Aufschlüsselung je Pflegestufe (OKP-Plateau, Eigenanteil, Restfinanzierung, Betreuung/Hotellerie) | FR-012, E7 |
+| `public/src/engines/el.js` | EL-Anspruch je Jahr (anerkannte Ausgaben, Renten, Vermögensverzehr, Vermögensschwelle) | FR-013 |
+| `public/src/engines/beteiligung.js` | Beteiligung des Kindes (rückzahlbare Vorschüsse, EL-Rückerstattung durch Erben, Sozialhilfe-Rückgriff auf den Pflichtteil, Hinweise) | FR-014, E7 |
+| `public/src/engines/prognose.js` | Ereignisfolge, Jahresreihe ab Heimeintritt, Szenarienvergleich | FR-004, FR-015, E4 |
+| `public/src/ui/ergebnisse.js` | Vergleichstabelle + SVG-Zeitreihe + Endposition | FR-015, C-004 |
+| `public/src/ui/abschnitt-<bereich>.js` | Detail-Abschnitt je Engine-Ergebnis (transfer, laufende-kosten, pflegeheim, beteiligung) | FR-008–014 |
+| `public/src/ui/quellen.js` | Provenance-Rendering je Zahl | FR-017, NFR-002 |
+| `public/src/ui/terminologie.js` | Fachbegriffe → glossar.html-Anker | NFR-003 |
+| `public/data/kantone/index.json` | Manifest der Kantonsmodelle | NFR-005 |
+| `public/data/kantone/be.json`, `zh.json` | Kantonsmodelle, je Parameter `quelle` + `stand` | C-001, C-002, C-007 |
+| `public/data/bund.json` | Bundesparameter (E7): OKP-Plateaus, Eigenanteil-Deckel, EL-Konstanten, Eigenmietwert-Ende | C-002, C-007 |
+| `tests/*.test.js` | node:test-Suite | NFR-004, NFR-006, NFR-007 |
+| `.github/workflows/pages.yml` | CI + Pages-Deploy | E8, NFR-007 |
+
+**Grundsätze:** Engines sind reine Funktionen ohne DOM — die Ausführung in Node ist selbst der Nachweis. Die UI-Schale kennt die Engines nur über deren Exporte. Rundung (C-004) passiert ausschliesslich in der Anzeige; Engines rechnen ungerundet in CHF. Kantonsmodell-Validierung hat genau einen Eigentümer (`kantone.js`), den Tests und App gleichermaßen nutzen.
+
+## 4 Datenmodell
+
+### 4.1 Eingabe-Datenmodell (`eingabe.js`)
+
+Ein Formular liefert die Eingaben; alle drei Wege werden aus denselben Eingaben abgeleitet (FR-015):
+
+```js
+{
+  kanton: "BE" | "ZH",
+  liegenschaft: { verkehrswertChf, steuerwertChf, hypothekChf },          // FR-001
+  weg: "erbfall" | "schenkung" | "gemischte-schenkung",                   // FR-003
+  uebertragung: { jahr, gegenleistungChf },                              // FR-004 (Erbfall: Todesjahr)
+  heimEintritt: { jahr, monatOptional },                                 // FR-004
+  konstellation: { beziehung: "direktes-kind", zivilstand: "verwitwet" }, // FR-005, E2
+  finanz: { ahvIvRenteChfJahr, pkRenteChfJahr, uebrigesReinvermoegenChf },// FR-006, E5
+  nutzung: { form: "selbstbewohnt",
+             wohnrecht: "keins" | "wohnrecht-oder-niessbrauch" },         // FR-007, E3
+  annahmen: { pflegestufe: 1..12, hotellerieBetreuungChfTag,
+             prognosejahre: 5, bemessungssatzModus: "kanton" }            // FR-016, E4
+}
+```
+
+Validierung blockt nur Unbrauchbares (Werte ≤ 0, Pflegestufe ausserhalb 1–12, fehlende Jahre); Unplausibles (z. B. Steuerwert > Verkehrswert, AHV-Rente über Plausibilitätsgrenze, Gegenleistung ≥ massgebender Wert) zeigt einen Hinweis ohne Block (E5). `konstellation` und `nutzung.form` sind in V1 fix (E2/E3) und werden als Felder angezeigt, nicht gewählt.
+
+### 4.2 Kantonsmodell (JSON, je Parameter `quelle` + `stand`)
+
+Struktur je Kanton (BE ausgeliefert, ZH analog):
+
+```json
+{
+  "kanton": "BE", "name": "Bern",
+  "modellVersion": "2026-12-16", "stichtag": "2026-01-01",
+  "parameter": {
+    "erbSchenkungsSteuer": { "nachkommenBefreit": true,
+      "quelle": "Art. 9 ESchG BE (belex 662.1)", "stand": "2026-12-16" },
+    "gemischteSchenkung": { "bemessung": "differenz-amtlicher-wert",
+      "vermutungProzent": 25,
+      "quelle": "TaxInfo BE zu Art. 8/15 ESchG", "stand": "2026-12-16" },
+    "handaenderungssteuer": { "satzProzent": 1.8, "nachkommenBefreit": true,
+      "quelle": "HG BE (belex 215.326.2)", "stand": "2026-12-16" },
+    "grundstueckgewinnsteuer": { "aufschub": "vollstaendig",
+      "quelle": "BGer 9C_271/2025 (BGE 152 II 437); TaxInfo BE 23.7.2026", "stand": "2026-12" },
+    "liegenschaftssteuer": { "status": "fakultativ-gemeinde", "maxPromille": 1.5,
+      "annahmePromille": null,
+      "quelle": "ESTV Steuermäppchen 2025", "stand": "2026-12-16" },
+    "elTagestaxeHoechstbetrag": { "art": "je-pflegestufe",
+      "werte": [ /* 12 Werte 180.55–203.55 */ ],
+      "quelle": "BSV-Mitteilungen Nr. 497 (2025)", "stand": "2025" },
+    "vermoegensverzehrImHeim": { "faktor": "1/5",
+      "quelle": "Art. 11 ELG (Obergrenze im Heim)", "stand": "2026-12-16" },
+    "vermoegenssteuerGrenzsatz": { "promille": null,
+      "quelle": null, "stand": null }
+  }
+}
+```
+
+ZH-Abweichungen gemäss requirements.md §3.2: `bemessung: "differenz-verkehrswert"` mit `vermutungProzent: 25` (BGE 2C_785/2020), `handaenderungssteuer: { erhoben: false, gebuehrenPromille: 1 }` (Notariats-/Grundbuchgebühren), `liegenschaftssteuer: { status: "keine" }`, `elTagestaxeHoechstbetrag: { art: "fix", wert: 268 }`, `vermoegenssteuerGrenzsatz` analog offen.
+
+**Null-Werte = bei Implementierung mit Quelle zu verankern.** Requirements §3.2 beziffert nicht alle Parameter; Struktur ist hier festgelegt, Werte sind mit Quelle und Stichtag im jeweiligen Ticket zu verankern (C-002) — keine Zahl ohne Quelle. Betroffen (je Ticket benannt): `annahmePromelle` BE, `vermoegenssteuerGrenzsatz` BE/ZH, `persoenlicheAuslagen` BE/ZH, KVG-Prämien-Default, Eigenmietwert-Prozentsatz, Unterhalts-/Versicherungspauschale, anerkannte-Pflegekosten-Faktor (Bund). Wo keine amtliche Zahl existiert, wird der Parameter als dokumentierte Modellannahme markiert (`annahme: true`, mit Begründung im `quelle`-Feld) — C-001.
+
+### 4.3 Bundesparameter (`bund.json`, E7)
+
+OKP-Plateaus als 12-Werte-Array (CHF 9.60–115.20/Tag, Art. 7a Abs. 3 KLV), `eigenanteilMaxChfTag: 23.00` (Art. 25a Abs. 5 KVG, Art. 7c KLV), EL-Freibetrag CHF 30 000 (E2: Einzelperson), Vermögensschwelle CHF 100 000 (Art. 9a ELG), Vermögensverzehr-Obergrenze 1/5 jährlich (Art. 11 ELG), EL-Rückerstattung `{ jahre: 10, nachlassFreibetragChf: 40000 }` (Art. 16a/16b ELG), `eigenmietwertEnde: "2029-01-01"` (Modellgrenze, C-002), KVG-Prämien-Default (offen, mit Quelle zu verankern), anerkannte-Pflegekosten-Faktor (offen, siehe §8).
+
+## 5 Ereignisfolge und Prognose (FR-004, E4)
+
+Referenzpunkt ist der Pflegeheim-Eintritt (Jahr, Monat optional; Jahresraster genügt, E4). Die Reihe läuft `annahmen.prognosejahre` Jahre (Default 5) ab Heimeintritt.
+
+- **Übertragung vor Heimeintritt** (Schenkung/gemischte Schenkung): ab Heimeintritt rechnet die EL-Rechnung ohne das Haus (Wohneigentum zählt als Vermögen; EL-Vermögensschwelle wird eher unterschritten); das Kind trägt ab Übertragungsjahr die laufenden Kosten (E6).
+- **Übertragung nach Heimeintritt**: das Haus zählt bei Heimeintritt noch zum Vermögen; jede spätere Übertragung verändert EL-Anspruch und Nachlass innerhalb der Reihe.
+- **Erbfall**: das Todesjahr (`uebertragung.jahr`) beendet die Bewohner-Reihe — Heimkosten und EL enden dort, Nachlass und EL-Rückerstattung durch Erben werden im selben Jahr fällig (FR-014). Liegt der Tod vor dem Heimeintritt, entfallen Heimkosten und Heim-EL in diesem Weg; ausgewiesen wird nur der Nachlass-Mechanismus (Hinweis auf die Inkonsistenz mit dem Prognosefenster).
+- **Wohnrecht/Niessbrauch (E3)**: bei lebzeitiger Übertragung mit Vorbehalt verbleibt der steuerliche Eigenmietwert-/Abzugseffekt beim Elternteil (dokumentierte Vereinfachung; Kantonsmodell regelt Details, C-001).
+- **Strukturbruch Eigenmietwert**: ab 1.1.2029 ist der Eigenmietwert-Effekt 0 und die Zeile in der Reihe gekennzeichnet (Modellgrenze nach requirements §3.1).
+- **EL-Anmeldung innert 6 Monaten** (Art. 12 Abs. 2 ELG) wird im Jahresraster vereinfacht: EL-Bezug ab Eintrittsjahr; Hinweis genügt (dokumentierte Modellannahme, C-001).
+
+`prognose.js` ist der einzige Eigentümer dieser Ereignisfolge; die Fach-Engines sind zustandslos je Jahr.
+
+## 6 UI
+
+Eine Seite ohne Navigation (wie Fleet-Prior-Art): Formular links, Ergebnisbereich darunter. Nach «Berechnen» (NFR-001: alle drei Wege inkl. Jahresprognose in unter 2 s — trivial erfüllt, da nach dem einmaligen Laden der Kantonsmodelle keine Netzaktivität mehr nötig ist; die Modelle werden nach erstem Laden gecacht): je Weg ein Abschnitt (Einmaliges, Laufendes, Heim & EL, Beteiligung des Kindes), darüber die Vergleichstabelle (Zeilen: einmalige Steuern/Abgaben, laufende Kosten kumuliert, EL-Bezug kumuliert, Beteiligung des Kindes, Endposition am Prognosezeitraum — FR-015) und eine handgerenderte SVG-Zeitreihe (keine Chart-Bibliothek; drei Kurven, Jahrespunkte). Fachbegriffe werden von `terminologie.js` auf `glossar.html#anker` verlinkt (NFR-003); der Disclaimer (FR-018, C-003) steht fix sichtbar im Ergebnisbereich; Anzeige rundet auf ganze Franken (C-004). Ausgaben bleiben auf dem Gerät (NFR-004): einzige Netzaufrufe sind same-origin fetches der JSON-Dateien; ein Artefakt-Test scannt `public/` auf externe URLs.
+
+## 7 CI und Deployment (E8, NFR-007)
+
+```yaml
+name: pages
+on:
+  push: { branches: [main] }
+  workflow_dispatch: {}          # Fleet-Fallstrick pages-workflow-no-push-trigger
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test tests/*.test.js     # Glob-Form (Fleet-Impediment node-test-directory-arg)
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }           # Fleet-Fallstrick new-repo-pages-not-enabled
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: public }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/deploy-pages@v4
+```
+
+Zwei bekannte Fallstricke sind abgedeckt (Fleet-Ledger):
+
+1. **Pages ist auf diesem Repo noch nicht aktiviert** (verifiziert 16.12.2026: `GET /repos/bobcat7849/erbschafts-simulator-ch/pages` → 404). `enablement: true` auf `actions/configure-pages` aktiviert Pages mit `build_type=workflow` beim ersten Lauf. Fallback, falls der Workflow vor der Aktivierung scheitert: `gh api -X POST repos/bobcat7849/erbschafts-simulator-ch/pages -f build_type=workflow`, dann `gh workflow run pages.yml`.
+2. **Push-Trigger sind unzuverlässig** (bund-finanzfluss-Zwischenfall). Deshalb: `workflow_dispatch` eingebaut plus Runbook: nach jedem Push auf `main` prüfen, dass `gh run list -R bobcat7849/erbschafts-simulator-ch --workflow pages.yml --limit 3` einen Run mit dem gepushten headSha zeigt; fehlt er, manuell `gh workflow run pages.yml -R bobcat7849/erbschafts-simulator-ch` auslösen und den Run beobachten. Nach dem ersten Deploy: Seite unter `https://bobcat7849.github.io/erbschafts-simulator-ch/` prüfen.
+
+Zusätzlich bei ausbleibenden Runs prüfen, ob der Workflow überhaupt aktiviert ist: `gh api -X PUT repos/bobcat7849/erbschafts-simulator-ch/actions/workflows/pages.yml/enable`. Deploy-Ziel ist die Projektseite (E8); `public/` als Artefakt-Pfad hält Spec- und App-Dateien getrennt (nur die App wird veröffentlicht).
+
+## 8 Testgerüst (Ausarbeitung obliegt Stage 3, Label `ready-for-qa`)
+
+Zwei Testarten plus Pins:
+
+- **Verhaltenstests:** Engines mit eingebetteten Fixture-Kantonsmodellen (in der Testdatei, nicht aus `public/data/`) — prüfen Rechenverhalten, immun gegen Rechtstands-Aktualisierungen; fahren gegen die reine Funktion, nicht gegen ausgelieferte Daten.
+- **Kantonsdatei-Gate:** `validiereKantonsmodell` läuft über alle ausgelieferten Kantons- und Bund-Dateien und prüft Struktur (je Parameter `quelle` + `stand`, Aufzählungen, 12-Stufen-Arrays, keine Null-Werte mehr) — das Gate prüft das Verdikt des Validators, nicht einzelne Werte (DoR).
+- **Rechtstand-Pins (NFR-006):** handgerechnete Beispiele je Kanton × Übertragungsweg laufen gegen die ausgelieferten Modelle und pinnen das Ergebnis. Bewusste Ausnahme von der Regel «keine shipped-data assertions», zweifach begründet: NFR-006 verlangt Kantonsabdeckung mit handgerechneten Beispielen, und die Pins machen eine Stichtag-Aktualisierung sichtbar rot, statt still vorbeizuziehen (C-002). Beim Modell-Update werden genau diese Tests neu hergeleitet.
+
+Keine Browser-Automatisierung in V1 (Prior-Art ahv-simulation): die DOM-Schale ist dünn, Struktur und Engines sind in Node geprüft; reine DOM-Fehler bleiben der manuellen Abnahme. Restrisiko dokumentiert; Stage 3 kann eine Playwright-Smoke-Prüfung ergänzen (Fleet-Ledger: `PLAYWRIGHT_NODEJS_PATH=/usr/bin/node` nötig).
+
+## 9 Umsetzung: Tickets
+
+Vertikale Scheiben, jede in einem frischen Kontextfenster umsetzbar; Nummern `[#2.k]`, Parent [bobcat7849/home#2](https://github.com/bobcat7849/home/issues/2). Tickets leben als Issues im Produkt-Repo (Label `ready-for-qa` + Status Ready; `blocked` markiert Abhängigkeiten):
+
+| Ticket | Scheibe | Blockiert von | FR/NFR |
+|---|---|---|---|
+| #2.1 | Walking Skeleton: App-Hülle, Test-Harness, Pages-Deploy | — | C-006, E8, NFR-003 (Glossar-Seite), NFR-004/007, FR-018 (Disclaimer-Baustein) |
+| #2.2 | Eingabe-Datenmodell und Formular | #2.1 | FR-001–007, FR-016, E5, C-004/005 |
+| #2.3 | Kantonsmodelle BE/ZH und Bundesparameter (Daten, Loader, Validator) | #2.1 | FR-002, FR-017 (Datenbasis), C-001/002/007, NFR-005 |
+| #2.4 | Transfer-Engine | #2.2, #2.3 | FR-008–010, NFR-006 |
+| #2.5 | Laufende-Kosten-Engine | #2.2, #2.3 | FR-011, E6, C-002, NFR-006 |
+| #2.6 | Pflegeheim- und EL-Engine | #2.2, #2.3 | FR-012, FR-013, E7, NFR-006 |
+| #2.7 | Beteiligung des Kindes und Erbfall-Mechanismen | #2.6 | FR-014, E7, NFR-006 |
+| #2.8 | Vergleichsansicht und Jahresprognose | #2.4–#2.7 | FR-004 (Ereignisfolge), FR-015, FR-016 (Prognosejahre), E4, NFR-001 |
+| #2.9 | Nachvollziehbarkeit: Quellen je Zahl, Glossar-Verlinkung, Disclaimer | #2.8 | FR-017, FR-018, NFR-002/003, C-003 |
+
+## 10 Risiken und bewusste Grenzen
+
+- **Nicht bezifferte Parameter** (§4.2): Struktur festgelegt, Werte bei Implementierung mit Quelle zu verankern; keine erfundenen Zahlen im Design. Wo nur Bandbreiten existieren (z. B. Liegenschaftssteuer BE fakultativ), trägt das Modell eine dokumentierte Annahme.
+- **Anerkannte Pflegekosten generisch (E7):** OKP-Beitrag und Eigenanteil-Deckel sind bundesrechtlich fix; die absolute Höhe der anerkannten Pflegekosten ist Heim-spezifisch. Modellannahme: anerkannte Pflegekosten = Faktor × OKP-Beitrag der Stufe (Faktor in `bund.json`, mit Begründung: Eigenanteil = 20 %-Struktur nach KVG, am Stufenmaximum deckelt auf CHF 23.00). Der Faktor ist als Modellannahme markiert (C-001) und im UI als solche ausgewiesen.
+- **Gegenleistung ≥ massgebender Wert** (gemischte Schenkung ohne Schenkungsanteil): Hinweis, Berechnung mit Differenz 0; der Weg wird als entgeltlicher Erwerb ausgewiesen (BE: Handänderungssteuer fällig; Grundstückgewinnsteuer im Vollen Verkauf ausserhalb V1-Kern → Hinweis). Bewusste Grenze: kein vollständiges Kauf-Szenario (nicht gefordert).
+- **Erbvorbezug** (Art. 626/627 ZGB): in der V1-Konstellation (verwitwet, einziges Kind, E2) ohne numerische Wirkung auf die Erbteilung; wird im Schenkungs-/gemischten Weg als Hinweis mit Quelle ausgewiesen, nicht gerechnet.
+- **Gemeinde-/Kirchensteuer-Splits pauschal** (requirements §3.3): Kantonsmodell trägt Pauschalsätze; kein Gemeinde-Split in V1.
+- **Vermögenssteuer-Effekt** als Grenzsatz-Modell (progressive Tarife vereinfacht, C-001); der Effekt, nicht der absolute Steuerbetrag, ist die Vergleichsgrösse (E6).
