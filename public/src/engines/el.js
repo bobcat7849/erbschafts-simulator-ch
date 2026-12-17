@@ -1,12 +1,19 @@
 // public/src/engines/el.js — Ergänzungsleistungen (EL) im Pflegeheim je Jahr
-// (FR-013, FR-004, E7, design.md §4.3/§5). DOM-frei und in Node importierbar.
+// (FR-013, FR-004, E7, E9, design.md §4.3/§5). DOM-frei und in Node importierbar.
 //
-// Rechtskern: Art. 9a Abs. 1 ELG (SR 831.30) — Anspruch nur bei Reinvermögen
-// unterhalb der Vermögensschwelle (Gate VOR Verzehr/EL); exakt 100 000 → EL 0.
-// Art. 11 Abs. 1 lit. c und Abs. 2 ELG — Vermögensverzehr über dem Freibetrag,
-// im Heim kantonal bis höchstens 1/5. Art. 9a Abs. 2 ELG — die im Heim nicht
-// mehr selbstbewohnte Liegenschaft zählt zum Reinvermögen, solange sie dem
-// Elternteil gehört (Übertragung vor/nach Heimeintritt, FR-004).
+// Rechtskern (ELG SR 831.30, Fedlex eli/cc/2007/804/20260101, Stand 1.1.2026):
+// - Art. 9a Abs. 1 ELG: Anspruch nur bei Reinvermögen unterhalb der
+//   Vermögensschwelle (Gate VOR Verzehr/EL); exakt 100 000 → EL 0.
+// - Art. 9a Abs. 2 ELG: eine Liegenschaft, die vom Elternteil bewohnt wird und
+//   an der er Eigentum hat, ist nicht Bestandteil des Reinvermögens der Schwelle
+//   (beide Bedingungen kumulativ); die Hypothek auf dieser ausgenommenen
+//   Liegenschaft bleibt bei der Schwelle ausser Acht (Art. 2 Abs. 1 ELV).
+// - Art. 11 Abs. 1 lit. c ELG: im Vermögensverzehr zählt die bewohnte eigene
+//   Liegenschaft nur mit dem CHF 112 500 übersteigenden Netto-Wert; ab dem
+//   Heimeintrittsjahr endet die Bewohnung (Jahresraster-Annahme C-001) und die
+//   Liegenschaft zählt voll (netto nach Hypothek). Nach einer Übertragung ist
+//   der Elternteil nicht mehr Eigentümer — die Liegenschaft zählt gar nicht.
+// - Art. 11 Abs. 2 ELG: kantonaler Verzehr im Heim bis höchstens 1/5.
 //
 // Jeder Ergebniswert trägt `{ wert, quelle, stand }`; ungerundet gerechnet,
 // gerundet wird erst in der Anzeige (C-004).
@@ -88,23 +95,7 @@ function tagestaxeHoechstbetrag({ parameter, pflegestufe, name }) {
   throw new Error(`Parameter ${name}.art: unbekannter Wert «${parameter.art}»`);
 }
 
-/**
- * Berechnet den EL-Anspruch je Jahr ab Heimeintritt über `prognosejahre`.
- *
- * @param {object} argumente
- * @param {object} argumente.eingabe Normalisierte Eingabe (§4.1)
- * @param {object} argumente.kantonModell Geladenes Kantonsmodell
- * @param {object} argumente.bundModell Geladenes Bundesmodell
- * @param {number} [argumente.heimTagestaxeChfTag] Vom Heim verrechnete Tagestaxe
- *   (optional; ohne Angabe wird der kantonale Höchstbetrag anrechenbar)
- * @returns {{ reihe: object[], kumuliert: object, hinweise: object[] }}
- */
-export function berechneEL({
-  eingabe,
-  kantonModell,
-  bundModell,
-  heimTagestaxeChfTag,
-}) {
+function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag }) {
   if (!eingabe || !kantonModell || !bundModell) {
     throw new TypeError('eingabe, kantonModell und bundModell sind erforderlich');
   }
@@ -152,7 +143,9 @@ export function berechneEL({
   const hypothek = istZahl(eingabe.liegenschaft?.hypothekChf)
     ? eingabe.liegenschaft.hypothekChf
     : 0;
-  const hausWert = Math.max(0, verkehrswert - hypothek);
+  const hausNetto = Math.max(0, verkehrswert - hypothek);
+  const selbstbewohnt =
+    (eingabe.nutzung?.form ?? 'selbstbewohnt') === 'selbstbewohnt';
 
   // Bundesparameter
   const freibetragParam = pruefeParameter(
@@ -178,6 +171,18 @@ export function berechneEL({
   const obergrenzeFaktor = parseFaktor(
     obergrenzeParam.faktor,
     'vermoegensverzehrObergrenze.faktor',
+  );
+  const liegenschaftFreibetragParam = pruefeParameter(
+    bundParameter.elLiegenschaftFreibetragChf,
+    'elLiegenschaftFreibetragChf',
+  );
+  const liegenschaftFreibetrag = verlangeZahl(
+    liegenschaftFreibetragParam.chf,
+    'elLiegenschaftFreibetragChf.chf',
+  );
+  const bewohnungParam = pruefeParameter(
+    bundParameter.elHeimeintrittBewohnung,
+    'elHeimeintrittBewohnung',
   );
   const kvgParam = pruefeParameter(
     bundParameter.kvgPraemieDefault,
@@ -235,6 +240,8 @@ export function berechneEL({
     freibetragParam.stand,
     schwelleParam.stand,
     obergrenzeParam.stand,
+    liegenschaftFreibetragParam.stand,
+    bewohnungParam.stand,
     kvgParam.stand,
     tagestaxeHoechst.stand,
     auslagenParam.stand,
@@ -243,133 +250,351 @@ export function berechneEL({
   ];
   const summenStand = spaetesterStand(staende);
 
+  return {
+    eingabe,
+    kantonModell,
+    heimJahr,
+    uebertragungJahr,
+    prognosejahre,
+    stichtag,
+    ahvIvRente,
+    pkRente,
+    uebrigesReinvermoegen,
+    hausNetto,
+    selbstbewohnt,
+    freibetragParam,
+    freibetrag,
+    schwelleParam,
+    schwelle,
+    obergrenzeParam,
+    obergrenzeFaktor,
+    liegenschaftFreibetragParam,
+    liegenschaftFreibetrag,
+    bewohnungParam,
+    kvgParam,
+    kvgJahr,
+    tagestaxeHoechst,
+    auslagenParam,
+    auslagenMonat,
+    verzehrParam,
+    verzehrFaktor,
+    fristMonate,
+    fristQuelle,
+    fristStand,
+    tagestaxeAnrechenbar,
+    tagestaxeJahr,
+    auslagenJahr,
+    ausgabenGesamt,
+    renten,
+    summenStand,
+    heimTagestaxeChfTag,
+  };
+}
+
+function berechneZeile(kontext, jahr) {
+  const {
+    eingabe,
+    kantonModell,
+    heimJahr,
+    uebertragungJahr,
+    stichtag,
+    ahvIvRente,
+    pkRente,
+    uebrigesReinvermoegen,
+    hausNetto,
+    selbstbewohnt,
+    freibetragParam,
+    freibetrag,
+    schwelleParam,
+    schwelle,
+    liegenschaftFreibetragParam,
+    liegenschaftFreibetrag,
+    bewohnungParam,
+    kvgParam,
+    kvgJahr,
+    tagestaxeHoechst,
+    auslagenParam,
+    auslagenMonat,
+    verzehrParam,
+    verzehrFaktor,
+    tagestaxeAnrechenbar,
+    tagestaxeJahr,
+    auslagenJahr,
+    ausgabenGesamt,
+    renten,
+    summenStand,
+    heimTagestaxeChfTag,
+  } = kontext;
+
+  // Eigentum besteht, bis die Übertragung (Erbfall: Todesjahr) im Jahresraster
+  // wirksam wird (FR-004). Bewohnung endet mit dem Heimeintrittsjahr (E9,
+  // gepinnte Jahresraster-Annahme C-001).
+  const eigentuemer = jahr < uebertragungJahr;
+  const bewohnt = selbstbewohnt && eigentuemer && jahr < heimJahr;
+
+  // Art. 9a Abs. 2 ELG: bewohnte eigene Liegenschaft zählt nicht zum
+  // Reinvermögen der Schwelle; die Hypothek darauf bleibt ausser Acht
+  // (Art. 2 Abs. 1 ELV). Sonst zählt die Liegenschaft netto (nach Hypothek).
+  const hausInSchwelle = eigentuemer && !bewohnt;
+  const schwelleVermoegen =
+    uebrigesReinvermoegen + (hausInSchwelle ? hausNetto : 0);
+  const anspruchVoraussetzung = schwelleVermoegen < schwelle;
+
+  // Art. 11 Abs. 1 lit. c ELG: bewohnte eigene Liegenschaft nur mit dem
+  // CHF 112 500 übersteigenden Netto-Wert; unbewohnt oder nach Übertragung
+  // entsprechend voll bzw. gar nicht.
+  let hausVerzehrAnteil = 0;
+  if (eigentuemer && bewohnt) {
+    hausVerzehrAnteil = Math.max(0, hausNetto - liegenschaftFreibetrag);
+  } else if (eigentuemer) {
+    hausVerzehrAnteil = hausNetto;
+  }
+  const vermoegenFuerVerzehr = uebrigesReinvermoegen + hausVerzehrAnteil;
+
+  let verzehr = 0;
+  let verzehrBasis = 0;
+  let verzehrGrund = null;
+  let elAnspruch = 0;
+  if (anspruchVoraussetzung) {
+    verzehrBasis = Math.max(0, vermoegenFuerVerzehr - freibetrag);
+    verzehr = verzehrBasis * verzehrFaktor;
+    const einnahmen = renten + verzehr;
+    elAnspruch = Math.max(0, ausgabenGesamt - einnahmen);
+  } else {
+    verzehrGrund =
+      'Kein Anspruch: Reinvermögen erreicht die Vermögensschwelle (Art. 9a ELG); Verzehr und EL nicht berechnet.';
+  }
+  const einnahmenGesamt = renten + verzehr;
+
+  let vermoegenQuelle;
+  let vermoegenStand;
+  if (!eigentuemer) {
+    vermoegenQuelle =
+      'Eingabe Reinvermögen ohne Liegenschaft (kein Eigentum, FR-004)';
+    vermoegenStand = summenStand;
+  } else if (bewohnt) {
+    vermoegenQuelle =
+      'Art. 9a Abs. 2 ELG (SR 831.30): selbstbewohnte Liegenschaft im Eigentum des Elternteils nicht Bestandteil des Reinvermögens; Hypothek nach Art. 2 Abs. 1 ELV ausser Acht';
+    vermoegenStand = bewohnungParam.stand;
+  } else {
+    vermoegenQuelle =
+      'Art. 9a Abs. 2 ELG (SR 831.30): Eigentum ab Heimeintrittsjahr nicht mehr bewohnt; Liegenschaft netto nach Hypothek im Reinvermögen (FR-004)';
+    vermoegenStand = bewohnungParam.stand;
+  }
+
+  let verzehrVermoegenQuelle;
+  let verzehrVermoegenStand;
+  if (!eigentuemer) {
+    verzehrVermoegenQuelle =
+      'Eingabe Reinvermögen ohne Liegenschaft (kein Eigentum, FR-004)';
+    verzehrVermoegenStand = summenStand;
+  } else if (bewohnt) {
+    verzehrVermoegenQuelle = liegenschaftFreibetragParam.quelle;
+    verzehrVermoegenStand = liegenschaftFreibetragParam.stand;
+  } else {
+    verzehrVermoegenQuelle =
+      'Art. 11 Abs. 1 lit. c ELG (SR 831.30): unbewohnte Liegenschaft netto nach Hypothek voll beim Vermögen (Bewohnung ab Heimeintrittsjahr entfällt)';
+    verzehrVermoegenStand = bewohnungParam.stand;
+  }
+
+  return {
+    jahr,
+    hausImVermoegen: hausInSchwelle,
+    hausBewohnt: bewohnt,
+    hausEigentuemer: eigentuemer,
+    bewohnung: wertMitProvenance(
+      bewohnt,
+      bewohnungParam.quelle,
+      bewohnungParam.stand,
+      {
+        annahme: bewohnungParam.annahme === true,
+        eigentuemer,
+        selbstbewohnt,
+      },
+    ),
+    anspruch: wertMitProvenance(
+      anspruchVoraussetzung,
+      schwelleParam.quelle,
+      schwelleParam.stand,
+      { art: 'vermoegensschwelle' },
+    ),
+    vermoegen: wertMitProvenance(
+      schwelleVermoegen,
+      vermoegenQuelle,
+      vermoegenStand,
+      { hausImVermoegen: hausInSchwelle },
+    ),
+    vermoegenFuerVerzehr: wertMitProvenance(
+      vermoegenFuerVerzehr,
+      verzehrVermoegenQuelle,
+      verzehrVermoegenStand,
+      {
+        hausAnteil: hausVerzehrAnteil,
+        liegenschaftFreibetrag: bewohnt ? liegenschaftFreibetrag : null,
+      },
+    ),
+    verzehrBasis: wertMitProvenance(
+      verzehrBasis,
+      'Verzehr-Basis: massgebendes Vermögen − Freibetrag (Art. 11 Abs. 1 lit. c ELG)',
+      summenStand,
+    ),
+    vermoegensschwelle: wertMitProvenance(
+      schwelle,
+      schwelleParam.quelle,
+      schwelleParam.stand,
+    ),
+    freibetrag: wertMitProvenance(
+      freibetrag,
+      freibetragParam.quelle,
+      freibetragParam.stand,
+    ),
+    tagestaxeAnrechenbar: wertMitProvenance(
+      tagestaxeAnrechenbar,
+      tagestaxeHoechst.quelle,
+      tagestaxeHoechst.stand,
+      {
+        hoechstbetrag: tagestaxeHoechst.wert,
+        verrechnet:
+          heimTagestaxeChfTag !== undefined && heimTagestaxeChfTag !== null
+            ? heimTagestaxeChfTag
+            : null,
+      },
+    ),
+    tagestaxeJahr: wertMitProvenance(
+      tagestaxeJahr,
+      tagestaxeHoechst.quelle,
+      tagestaxeHoechst.stand,
+      { tage: 365 },
+    ),
+    persoenlicheAuslagen: wertMitProvenance(
+      auslagenJahr,
+      auslagenParam.quelle,
+      auslagenParam.stand,
+      { chfMonat: auslagenMonat },
+    ),
+    kvgPraemie: wertMitProvenance(
+      kvgJahr,
+      kvgParam.quelle,
+      kvgParam.stand,
+      { annahme: kvgParam.annahme === true },
+    ),
+    ausgaben: wertMitProvenance(
+      ausgabenGesamt,
+      'Summe anerkannter Ausgaben: Tagestaxe + persönliche Auslagen + KVG-Prämie (FR-013)',
+      summenStand,
+    ),
+    ahvIvRente: wertMitProvenance(
+      ahvIvRente,
+      'Eingabe: finanz.ahvIvRenteChfJahr (FR-006)',
+      stichtag,
+    ),
+    pkRente: wertMitProvenance(
+      pkRente,
+      'Eingabe: finanz.pkRenteChfJahr (FR-006)',
+      stichtag,
+    ),
+    renten: wertMitProvenance(
+      renten,
+      'Summe Renten: AHV/IV + Pensionskasse (FR-013)',
+      spaetesterStand([stichtag]),
+    ),
+    vermoegensverzehr: wertMitProvenance(
+      verzehr,
+      verzehrParam.quelle,
+      verzehrParam.stand,
+      {
+        faktor: verzehrFaktor,
+        annahme: verzehrParam.annahme === true,
+        hausAnteil: hausVerzehrAnteil,
+        ...(verzehrGrund ? { grund: verzehrGrund } : {}),
+      },
+    ),
+    einnahmen: wertMitProvenance(
+      einnahmenGesamt,
+      'Summe anrechenbarer Einnahmen: Renten + Vermögensverzehr (FR-013)',
+      summenStand,
+    ),
+    elAnspruch: wertMitProvenance(
+      elAnspruch,
+      anspruchVoraussetzung
+        ? 'EL-Anspruch: anerkannte Ausgaben − anrechenbare Einnahmen (FR-013)'
+        : 'Kein EL-Anspruch: Reinvermögen ≥ Vermögensschwelle (Art. 9a ELG)',
+      summenStand,
+    ),
+  };
+}
+
+/**
+ * Bewertet ein einzelnes EL-Jahr (auch ein Jahr vor dem Heimeintritt für die
+ * Art.-9a-Abs.-2-Prüfung der bewohnten Liegenschaft).
+ *
+ * @param {object} argumente
+ * @param {object} argumente.eingabe Normalisierte Eingabe (§4.1)
+ * @param {object} argumente.kantonModell Geladenes Kantonsmodell
+ * @param {object} argumente.bundModell Geladenes Bundesmodell
+ * @param {number} argumente.jahr Bezugsjahr
+ * @param {number} [argumente.heimTagestaxeChfTag] Vom Heim verrechnete Tagestaxe
+ * @returns {object} EL-Zeile mit Provenance je Wert
+ */
+export function berechneELJahr({
+  eingabe,
+  kantonModell,
+  bundModell,
+  jahr,
+  heimTagestaxeChfTag,
+}) {
+  if (!Number.isInteger(jahr)) {
+    throw new Error('jahr muss eine ganze Jahreszahl sein');
+  }
+  const kontext = vorbereiten({
+    eingabe,
+    kantonModell,
+    bundModell,
+    heimTagestaxeChfTag,
+  });
+  return berechneZeile(kontext, jahr);
+}
+
+/**
+ * Berechnet den EL-Anspruch je Jahr ab Heimeintritt über `prognosejahre`.
+ *
+ * @param {object} argumente
+ * @param {object} argumente.eingabe Normalisierte Eingabe (§4.1)
+ * @param {object} argumente.kantonModell Geladenes Kantonsmodell
+ * @param {object} argumente.bundModell Geladenes Bundesmodell
+ * @param {number} [argumente.heimTagestaxeChfTag] Vom Heim verrechnete Tagestaxe
+ *   (optional; ohne Angabe wird der kantonale Höchstbetrag anrechenbar)
+ * @returns {{ reihe: object[], kumuliert: object, hinweise: object[] }}
+ */
+export function berechneEL({
+  eingabe,
+  kantonModell,
+  bundModell,
+  heimTagestaxeChfTag,
+}) {
+  const kontext = vorbereiten({
+    eingabe,
+    kantonModell,
+    bundModell,
+    heimTagestaxeChfTag,
+  });
+  const {
+    heimJahr,
+    prognosejahre,
+    summenStand,
+    fristMonate,
+    fristQuelle,
+    fristStand,
+    eingabe: eingabeKontext,
+  } = kontext;
+
   const reihe = [];
   let kumuliertEl = 0;
 
   for (let index = 0; index < prognosejahre; index += 1) {
     const jahr = heimJahr + index;
-    // Das Haus gehört dem Elternteil, bis die Übertragung (Erbfall: Todesjahr)
-    // im Jahresraster wirksam wird (FR-004).
-    const hausImVermoegen = jahr < uebertragungJahr;
-    const vermoegen =
-      uebrigesReinvermoegen + (hausImVermoegen ? hausWert : 0);
-    const anspruchVoraussetzung = vermoegen < schwelle;
-
-    let verzehr = 0;
-    let verzehrGrund = null;
-    let elAnspruch = 0;
-    if (anspruchVoraussetzung) {
-      const verzehrBasis = Math.max(0, vermoegen - freibetrag);
-      verzehr = verzehrBasis * verzehrFaktor;
-      const einnahmen = renten + verzehr;
-      elAnspruch = Math.max(0, ausgabenGesamt - einnahmen);
-    } else {
-      verzehrGrund =
-        'Kein Anspruch: Reinvermögen erreicht die Vermögensschwelle (Art. 9a ELG); Verzehr und EL nicht berechnet.';
-    }
-    const einnahmenGesamt = renten + verzehr;
-
-    const zeile = {
-      jahr,
-      hausImVermoegen,
-      anspruch: wertMitProvenance(
-        anspruchVoraussetzung,
-        schwelleParam.quelle,
-        schwelleParam.stand,
-        { art: 'vermoegensschwelle' },
-      ),
-      vermoegen: wertMitProvenance(
-        vermoegen,
-        hausImVermoegen
-          ? 'Eingabe Reinvermögen + Liegenschaft (Art. 9a Abs. 2 ELG: im Heim zählt die Liegenschaft zum Reinvermögen, FR-013)'
-          : 'Eingabe Reinvermögen ohne Liegenschaft (Übertragung vor dem Jahr, FR-004)',
-        summenStand,
-        { hausImVermoegen },
-      ),
-      vermoegensschwelle: wertMitProvenance(
-        schwelle,
-        schwelleParam.quelle,
-        schwelleParam.stand,
-      ),
-      freibetrag: wertMitProvenance(
-        freibetrag,
-        freibetragParam.quelle,
-        freibetragParam.stand,
-      ),
-      tagestaxeAnrechenbar: wertMitProvenance(
-        tagestaxeAnrechenbar,
-        tagestaxeHoechst.quelle,
-        tagestaxeHoechst.stand,
-        {
-          hoechstbetrag: tagestaxeHoechst.wert,
-          verrechnet:
-            heimTagestaxeChfTag !== undefined && heimTagestaxeChfTag !== null
-              ? heimTagestaxeChfTag
-              : null,
-        },
-      ),
-      tagestaxeJahr: wertMitProvenance(
-        tagestaxeJahr,
-        tagestaxeHoechst.quelle,
-        tagestaxeHoechst.stand,
-        { tage: 365 },
-      ),
-      persoenlicheAuslagen: wertMitProvenance(
-        auslagenJahr,
-        auslagenParam.quelle,
-        auslagenParam.stand,
-        { chfMonat: auslagenMonat },
-      ),
-      kvgPraemie: wertMitProvenance(
-        kvgJahr,
-        kvgParam.quelle,
-        kvgParam.stand,
-        { annahme: kvgParam.annahme === true },
-      ),
-      ausgaben: wertMitProvenance(
-        ausgabenGesamt,
-        'Summe anerkannter Ausgaben: Tagestaxe + persönliche Auslagen + KVG-Prämie (FR-013)',
-        summenStand,
-      ),
-      ahvIvRente: wertMitProvenance(
-        ahvIvRente,
-        'Eingabe: finanz.ahvIvRenteChfJahr (FR-006)',
-        stichtag,
-      ),
-      pkRente: wertMitProvenance(
-        pkRente,
-        'Eingabe: finanz.pkRenteChfJahr (FR-006)',
-        stichtag,
-      ),
-      renten: wertMitProvenance(
-        renten,
-        'Summe Renten: AHV/IV + Pensionskasse (FR-013)',
-        spaetesterStand([stichtag]),
-      ),
-      vermoegensverzehr: wertMitProvenance(
-        verzehr,
-        verzehrParam.quelle,
-        verzehrParam.stand,
-        {
-          faktor: verzehrFaktor,
-          annahme: verzehrParam.annahme === true,
-          ...(verzehrGrund ? { grund: verzehrGrund } : {}),
-        },
-      ),
-      einnahmen: wertMitProvenance(
-        einnahmenGesamt,
-        'Summe anrechenbarer Einnahmen: Renten + Vermögensverzehr (FR-013)',
-        summenStand,
-      ),
-      elAnspruch: wertMitProvenance(
-        elAnspruch,
-        anspruchVoraussetzung
-          ? 'EL-Anspruch: anerkannte Ausgaben − anrechenbare Einnahmen (FR-013)'
-          : 'Kein EL-Anspruch: Reinvermögen ≥ Vermögensschwelle (Art. 9a ELG)',
-        summenStand,
-      ),
-    };
-    kumuliertEl += elAnspruch;
+    const zeile = berechneZeile(kontext, jahr);
+    kumuliertEl += zeile.elAnspruch.wert;
     reihe.push(zeile);
   }
 
@@ -392,7 +617,7 @@ export function berechneEL({
 
   return {
     kanton: kantonModell.kanton,
-    weg: eingabe.weg,
+    weg: eingabeKontext.weg,
     reihe,
     kumuliert,
     hinweise,

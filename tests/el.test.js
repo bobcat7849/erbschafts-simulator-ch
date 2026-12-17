@@ -1,15 +1,16 @@
 // EL-Engine: Anspruch je Jahr, Eigentümerstand des Hauses (FR-004),
-// Vermögensschwelle Art. 9a ELG, Vermögensverzehr Art. 11 ELG, Tagestaxe-Deckel,
+// selbstbewohnte Liegenschaft nach E9 (Art. 9a Abs. 2 + Art. 11 Abs. 1 lit. c
+// ELG, SR 831.30), Vermögensschwelle, Vermögensverzehr, Tagestaxe-Deckel,
 // 6-Monats-Regel und Rechtstand-Pins — Ticket #2.6, Testdesign Stage 3
-// T6.4–T6.11 (korrigierte Fassung Kommentar 7787113578). Fixture-Modelle
-// stehen in dieser Testdatei (Design §8), nicht in public/data/.
+// T6.4–T6.11 (korrigierte Fassungen 7787113578 und 7798459966).
+// Fixture-Modelle stehen in dieser Testdatei (Design §8), nicht in public/data/.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { berechneEL } from '../public/src/engines/el.js';
+import { berechneEL, berechneELJahr } from '../public/src/engines/el.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DATA = path.join(ROOT, 'public', 'data');
@@ -102,6 +103,20 @@ function bundFixture() {
         faktor: '1/5',
         quelle: 'Testquelle Vermögensverzehr-Obergrenze',
         stand: '2026-12-16',
+      },
+      elLiegenschaftFreibetragChf: {
+        chf: 112500,
+        quelle:
+          'Art. 11 Abs. 1 lit. c ELG (SR 831.30) Testquelle 112 500 Liegenschafts-Freibetrag',
+        stand: '2026-01-01',
+      },
+      elHeimeintrittBewohnung: {
+        regel: 'Ab dem Eintrittsjahr gilt die Liegenschaft als nicht mehr bewohnt',
+        annahme: true,
+        offen: false,
+        quelle:
+          'Art. 9a Abs. 2 und Art. 11 Abs. 1 lit. c ELG (SR 831.30) Testquelle Bewohnung',
+        stand: '2026-01-01',
       },
       kvgPraemieDefault: {
         chfJahr: 5000,
@@ -211,8 +226,91 @@ test('T6.4: ohne Haus — Ausgaben 106 660, Einkommen 45 000, Verzehr 0, EL 61 6
   assert.equal(zeile2028.anspruch.wert, true);
 });
 
-// T6.5 — EL mit Haus (Erbfall-Weg): Haus zählt zum Vermögen, Schwelle reisst.
-test('T6.5: mit Haus (Erbfall-Weg) — Vermögen 810 000 über Schwelle → EL 0', () => {
+// T6.5a — Bewohnt + eigentümlich, nicht im Heim (Stichtag vor Eintritt):
+// Art. 9a Abs. 2 ELG (Haus draussen aus der Schwelle, Hypothek ausser Acht)
+// und Art. 11 Abs. 1 lit. c ELG (im Verzehr nur Netto-Wert über 112 500).
+test('T6.5a: bewohnt + eigentümlich vor Heimeintritt — Schwelle ohne Haus/Hypothek, Verzehr nur über 112 500 netto', () => {
+  function vorEintritt({ verkehrswertChf, hypothekChf }) {
+    return berechneELJahr({
+      eingabe: eingabe({
+        kanton: 'ZH',
+        weg: 'erbfall',
+        uebertragungJahr: 2035,
+        heimJahr: 2028,
+        uebrigesReinvermoegenChf: 10000,
+        verkehrswertChf,
+        hypothekChf,
+      }),
+      kantonModell: zhFixture(),
+      bundModell: bundFixture(),
+      jahr: 2027,
+    });
+  }
+
+  // (i) Haus 800 000, Hypothek 200 000.
+  const gross = vorEintritt({ verkehrswertChf: 800000, hypothekChf: 200000 });
+  assert.equal(gross.hausBewohnt, true);
+  assert.equal(gross.hausEigentuemer, true);
+  assert.equal(gross.hausImVermoegen, false);
+  assert.equal(gross.vermoegen.wert, 10000, 'Schwelle: Haus draussen, Hypothek ausser Acht');
+  assert.equal(
+    gross.vermoegenFuerVerzehr.wert,
+    10000 + Math.max(0, 800000 - 200000 - 112500),
+  );
+  assert.equal(gross.vermoegenFuerVerzehr.wert, 497500);
+  assert.equal(gross.verzehrBasis.wert, 467500);
+  assert.equal(gross.vermoegensverzehr.wert, 93500);
+  assert.equal(gross.anspruch.wert, true);
+  assert.equal(gross.elAnspruch.wert, 0, '106 660 − 45 000 − 93 500 < 0 → 0');
+
+  // (ii) Haus 300 000, Hypothek 200 000 (netto 100 000 ≤ 112 500).
+  const klein = vorEintritt({ verkehrswertChf: 300000, hypothekChf: 200000 });
+  assert.equal(klein.vermoegen.wert, 10000);
+  assert.equal(klein.vermoegenFuerVerzehr.wert, 10000);
+  assert.equal(klein.vermoegensverzehr.wert, 0);
+  assert.equal(klein.elAnspruch.wert, 61660);
+
+  // (iii) Haus 400 000, ohne Hypothek.
+  const mittel = vorEintritt({ verkehrswertChf: 400000, hypothekChf: 0 });
+  assert.equal(mittel.vermoegenFuerVerzehr.wert, 10000 + 400000 - 112500);
+  assert.equal(mittel.vermoegenFuerVerzehr.wert, 297500);
+  assert.equal(mittel.verzehrBasis.wert, 267500);
+  assert.equal(mittel.vermoegensverzehr.wert, 53500);
+  assert.equal(mittel.elAnspruch.wert, 8160);
+});
+
+// T6.5b — Nach lebzeitiger Übertragung (Schenkung): Eigentum weg, Haus zählt gar nicht.
+test('T6.5b: nach Schenkung (auch mit Wohnrecht) zählt das Haus weder zur Schwelle noch zum Verzehr → EL 61 660/Jahr', () => {
+  const ergebnis = berechneEL({
+    eingabe: {
+      ...eingabe({
+        kanton: 'ZH',
+        weg: 'schenkung',
+        uebertragungJahr: 2027,
+        heimJahr: 2028,
+        uebrigesReinvermoegenChf: 10000,
+        verkehrswertChf: 800000,
+        hypothekChf: 200000,
+      }),
+      nutzung: { form: 'selbstbewohnt', wohnrecht: 'wohnrecht-oder-niessbrauch' },
+    },
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+
+  const zeile2028 = zeileFuer(ergebnis, 2028);
+  assert.equal(zeile2028.hausEigentuemer, false);
+  assert.equal(zeile2028.hausBewohnt, false);
+  assert.equal(zeile2028.hausImVermoegen, false);
+  assert.equal(zeile2028.vermoegen.wert, 10000);
+  assert.equal(zeile2028.vermoegenFuerVerzehr.wert, 10000);
+  assert.equal(zeile2028.vermoegensverzehr.wert, 0);
+  assert.equal(zeile2028.elAnspruch.wert, 61660);
+});
+
+// T6.5c — Heimeintritt-Übergang (Erbfall-Weg ab Eintrittsjahr): Bewohnung endet,
+// unbewohntes Eigentum zählt netto voll → Vermögen 610 000 ≥ 100 000, EL 0.
+test('T6.5c: Heimeintritt beendet Bewohnung — Reinvermögen 610 000 netto → EL 0 je Heimjahr', () => {
   const ergebnis = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -221,22 +319,32 @@ test('T6.5: mit Haus (Erbfall-Weg) — Vermögen 810 000 über Schwelle → EL 0
       heimJahr: 2028,
       uebrigesReinvermoegenChf: 10000,
       verkehrswertChf: 800000,
-      hypothekChf: 0,
+      hypothekChf: 200000,
     }),
     kantonModell: zhFixture(),
     bundModell: bundFixture(),
   });
 
+  for (const zeile of ergebnis.reihe) {
+    assert.equal(zeile.hausEigentuemer, true, `${zeile.jahr}: noch Eigentum`);
+    assert.equal(zeile.hausBewohnt, false, `${zeile.jahr}: ab Eintritt nicht mehr bewohnt`);
+    assert.equal(zeile.hausImVermoegen, true);
+    assert.equal(zeile.vermoegen.wert, 610000);
+    assert.equal(zeile.anspruch.wert, false);
+    assert.equal(zeile.vermoegensverzehr.wert, 0);
+    assert.equal(zeile.elAnspruch.wert, 0);
+  }
   const zeile2028 = zeileFuer(ergebnis, 2028);
-  assert.equal(zeile2028.hausImVermoegen, true);
-  assert.equal(zeile2028.vermoegen.wert, 810000);
-  assert.equal(zeile2028.anspruch.wert, false);
-  assert.equal(zeile2028.vermoegensverzehr.wert, 0);
-  assert.equal(zeile2028.elAnspruch.wert, 0);
+  assert.match(zeile2028.bewohnung.quelle, /Art\. 9a Abs\. 2/);
+  assert.match(zeile2028.bewohnung.quelle, /Art\. 11 Abs\. 1 lit\. c/);
+  assert.equal(zeile2028.bewohnung.stand, '2026-01-01');
+  assert.match(zeile2028.vermoegen.quelle, /Art\. 9a Abs\. 2/);
+  assert.match(zeile2028.vermoegen.quelle, /SR 831\.30/);
+  assert.equal(zeile2028.vermoegen.stand, '2026-01-01');
 });
 
-// T6.6 — Vermögensverzehr unterhalb der Schwelle (90 000).
-test('T6.6: Vermögen 90 000 → Verzehr 12 000/Jahr, EL 49 660/Jahr', () => {
+// T6.6 — Vermögensverzehr unterhalb der Schwelle (90 000, ausdrücklich ohne Liegenschaft).
+test('T6.6: Vermögen 90 000 ohne Liegenschaft → Verzehr 12 000/Jahr, EL 49 660/Jahr', () => {
   const ergebnis = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -244,6 +352,8 @@ test('T6.6: Vermögen 90 000 → Verzehr 12 000/Jahr, EL 49 660/Jahr', () => {
       uebertragungJahr: 2027,
       heimJahr: 2028,
       uebrigesReinvermoegenChf: 90000,
+      verkehrswertChf: 0,
+      hypothekChf: 0,
     }),
     kantonModell: zhFixture(),
     bundModell: bundFixture(),
@@ -301,6 +411,8 @@ test('T6.8: Schwelle-Grenzen — 99 999 → EL > 0; 100 000 → EL 0; 100 001 �
         uebertragungJahr: 2027,
         heimJahr: 2028,
         uebrigesReinvermoegenChf: betrag,
+        verkehrswertChf: 0,
+        hypothekChf: 0,
       }),
       kantonModell: zhFixture(),
       bundModell: bundFixture(),
@@ -400,10 +512,14 @@ test('T6.10: jeder Ergebniswert trägt quelle/stand; Annahmen sind in be.json, z
   assert.equal(faktor.annahme, true, 'Pflegekosten-Faktor als Annahme');
   assert.ok(faktor.quelle.trim().length > 0);
   assert.ok(faktor.stand.trim().length > 0);
+  const bewohnung = bund.parameter.elHeimeintrittBewohnung;
+  assert.equal(bewohnung.annahme, true, 'Bewohnungswechsel im Jahresraster als Annahme');
+  assert.match(bewohnung.quelle, /SR 831\.30/);
+  assert.ok(bewohnung.stand.trim().length > 0);
 });
 
 // T6.11 — Rechtstand-Pins gegen bund.json, be.json und zh.json.
-test('T6.11: Rechtstand-Pins — OKP 9.60–115.20, Deckel 23.00, Schwelle 100 000, Verzehr 1/15, 1/10, max 1/5, Quellen SR 831.30/831.301', async () => {
+test('T6.11: Rechtstand-Pins — OKP 9.60–115.20, Deckel 23.00, Schwelle 100 000, Verzehr 1/15, 1/10, max 1/5, Liegenschafts-Freibetrag 112 500, Quellen SR 831.30/831.301', async () => {
   const be = JSON.parse(await readFile(path.join(KANTONE, 'be.json'), 'utf8'));
   const zh = JSON.parse(await readFile(path.join(KANTONE, 'zh.json'), 'utf8'));
   const bund = JSON.parse(await readFile(path.join(DATA, 'bund.json'), 'utf8'));
@@ -413,8 +529,22 @@ test('T6.11: Rechtstand-Pins — OKP 9.60–115.20, Deckel 23.00, Schwelle 100 0
   assert.equal(bund.parameter.eigenanteilMaxChfTag.chfTag, 23);
   assert.equal(bund.parameter.elFreibetragChf.chf, 30000);
   assert.equal(bund.parameter.vermoegensschwelleChf.chf, 100000);
-  assert.match(bund.parameter.vermoegensschwelleChf.quelle, /Art\. 9a/);
+  assert.match(bund.parameter.vermoegensschwelleChf.quelle, /Art\. 9a Abs\. 1 und Abs\. 2/);
   assert.match(bund.parameter.vermoegensschwelleChf.quelle, /SR 831\.30/);
+  assert.match(bund.parameter.vermoegensschwelleChf.quelle, /Fedlex eli\/cc\/2007\/804\/20260101/);
+  const liegenschaftFreibetrag = bund.parameter.elLiegenschaftFreibetragChf;
+  assert.equal(liegenschaftFreibetrag.chf, 112500);
+  assert.equal(liegenschaftFreibetrag.stand, '2026-01-01');
+  assert.match(liegenschaftFreibetrag.quelle, /Art\. 11 Abs\. 1 lit\. c ELG/);
+  assert.match(liegenschaftFreibetrag.quelle, /SR 831\.30/);
+  assert.match(liegenschaftFreibetrag.quelle, /Fedlex eli\/cc\/2007\/804\/20260101/);
+  assert.match(liegenschaftFreibetrag.quelle, /Art\. 9a Abs\. 2 ELG/);
+  const bewohnung = bund.parameter.elHeimeintrittBewohnung;
+  assert.equal(bewohnung.annahme, true);
+  assert.equal(bewohnung.stand, '2026-01-01');
+  assert.match(bewohnung.quelle, /Art\. 9a Abs\. 2 und Art\. 11 Abs\. 1 lit\. c ELG/);
+  assert.match(bewohnung.quelle, /SR 831\.30/);
+  assert.match(bewohnung.quelle, /Fedlex eli\/cc\/2007\/804\/20260101/);
   assert.equal(bund.parameter.vermoegensverzehrObergrenze.faktor, '1/5');
   assert.match(bund.parameter.vermoegensverzehrObergrenze.quelle, /Art\. 11/);
   assert.match(bund.parameter.vermoegensverzehrObergrenze.quelle, /SR 831\.30/);

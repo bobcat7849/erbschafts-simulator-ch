@@ -20,7 +20,7 @@
     },
     "vermoegensschwelleChf": {
       "chf": 100000,
-      "quelle": "Art. 9a Abs. 1 ELG (SR 831.30); E2: Einzelperson",
+      "quelle": "Art. 9a Abs. 1 und Abs. 2 ELG (SR 831.30; Fedlex eli/cc/2007/804/20260101); E2: Einzelperson",
       "stand": "2026-12-16"
     },
     "vermoegensverzehrObergrenze": {
@@ -34,6 +34,18 @@
       "obergrenzeHeim": "1/5",
       "quelle": "Art. 11 Abs. 1 lit. c und Abs. 2 ELG (SR 831.30)",
       "stand": "2026-12-16"
+    },
+    "elLiegenschaftFreibetragChf": {
+      "chf": 112500,
+      "quelle": "Art. 11 Abs. 1 lit. c ELG (SR 831.30; Fedlex eli/cc/2007/804/20260101), Stand 1.1.2026: selbstbewohnte Liegenschaft im Vermögensverzehr nur mit dem 112 500 Franken übersteigenden Wert; Eigentum und Bewohnung kumulativ (Art. 9a Abs. 2 ELG)",
+      "stand": "2026-01-01"
+    },
+    "elHeimeintrittBewohnung": {
+      "regel": "Ab dem Eintrittsjahr gilt die Liegenschaft als nicht mehr bewohnt; Bewohnung und Eigentum sind Weg-Verlaufszustände je Jahr (Jahresraster E4/C-001)",
+      "annahme": true,
+      "offen": false,
+      "quelle": "Art. 9a Abs. 2 und Art. 11 Abs. 1 lit. c ELG (SR 831.30; Fedlex eli/cc/2007/804/20260101), Stand 1.1.2026; Modellannahme Jahresraster C-001, Bewohnungswechsel ab Eintrittsjahr",
+      "stand": "2026-01-01"
     },
     "elAnmeldungFrist": {
       "monate": 6,
