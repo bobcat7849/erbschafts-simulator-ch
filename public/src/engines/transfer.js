@@ -12,36 +12,12 @@
 // ZH-Gebühren: Beurkundung und Grundbuch je 1 ‰ des Verkehrswerts (NotGebV ZH,
 // Anhang Ziff. 1.1.1/2.2.1 i.V.m. § 6), min. CHF 100. In zh.json verankert.
 
-const STANDARD_VERMUTUNG_PROZENT = 25;
-
-function zahlOderWurf(wert, name) {
-  if (typeof wert !== 'number' || !Number.isFinite(wert)) {
-    throw new TypeError(`${name} muss eine endliche Zahl sein`);
-  }
-  return wert;
-}
-
-function pruefeParameter(parameter, name) {
-  if (!parameter || typeof parameter !== 'object') {
-    throw new TypeError(`Kantonsmodell-Parameter «${name}» fehlt`);
-  }
-  if (typeof parameter.quelle !== 'string' || parameter.quelle.trim() === '') {
-    throw new TypeError(`Parameter «${name}.quelle» fehlt oder ist leer`);
-  }
-  if (typeof parameter.stand !== 'string' || parameter.stand.trim() === '') {
-    throw new TypeError(`Parameter «${name}.stand» fehlt oder ist leer`);
-  }
-  return parameter;
-}
-
-function ausweis(parameter, wert, extra = {}) {
-  return {
-    wert,
-    quelle: parameter.quelle,
-    stand: parameter.stand,
-    ...extra,
-  };
-}
+import {
+  istZahl,
+  pruefeParameter,
+  verlangeZahl,
+  wertMitProvenance,
+} from '../parameter.js';
 
 function massgebenderWert(bemessung, liegenschaft, feldname) {
   if (typeof bemessung !== 'string') {
@@ -49,13 +25,13 @@ function massgebenderWert(bemessung, liegenschaft, feldname) {
   }
   const rein = bemessung.replace(/^differenz-/, '');
   if (rein === 'verkehrswert' || bemessung === 'volle-differenz') {
-    return zahlOderWurf(
+    return verlangeZahl(
       liegenschaft.verkehrswertChf,
       `liegenschaft.verkehrswertChf (${feldname})`,
     );
   }
   if (rein === 'amtlicher-wert' || rein === 'steuerwert') {
-    return zahlOderWurf(
+    return verlangeZahl(
       liegenschaft.steuerwertChf,
       `liegenschaft.steuerwertChf (${feldname})`,
     );
@@ -83,7 +59,7 @@ export function berechneTransfer(eingabe, kantonModell) {
 
   const weg = eingabe.weg;
   const liegenschaft = eingabe.liegenschaft ?? {};
-  const gegenleistung = zahlOderWurf(
+  const gegenleistung = verlangeZahl(
     eingabe.uebertragung?.gegenleistungChf ?? 0,
     'uebertragung.gegenleistungChf',
   );
@@ -111,11 +87,16 @@ export function berechneTransfer(eingabe, kantonModell) {
       'Erb-/Schenkungssteuer für nicht befreite Empfänger ist im V1-Modell nicht parametriert',
     );
   }
-  const erbSchenkungsSteuer = ausweis(erbParam, 0, {
-    befreit: true,
-    begruendung:
-      'Direkte Nachkommen sind von der Erb- und Schenkungssteuer befreit (V1-Konstellation).',
-  });
+  const erbSchenkungsSteuer = wertMitProvenance(
+    0,
+    erbParam.quelle,
+    erbParam.stand,
+    {
+      befreit: true,
+      begruendung:
+        'Direkte Nachkommen sind von der Erb- und Schenkungssteuer befreit (V1-Konstellation).',
+    },
+  );
 
   // Gemischte Schenkung und steuerbare Zuwendung.
   let gemischteSchenkung = null;
@@ -152,11 +133,12 @@ export function berechneTransfer(eingabe, kantonModell) {
           'Entgeltlicher Erwerb: Gegenleistung übersteigt den amtlichen Wert; Differenz 0.';
       }
     } else {
-      // ZH: nicht gedeckte Differenz zum Verkehrswert; Vermutung ab ca. 25 %.
-      const schwelle =
-        typeof gemParam.vermutungProzent === 'number'
-          ? gemParam.vermutungProzent
-          : STANDARD_VERMUTUNG_PROZENT;
+      // ZH: nicht gedeckte Differenz zum Verkehrswert; Vermutung ab der
+      // im Kantonsmodell verankerten Schwelle (zh.json: vermutungProzent).
+      const schwelle = verlangeZahl(
+        gemParam.vermutungProzent,
+        'gemischteSchenkung.vermutungProzent',
+      );
       vermutungProzent = schwelle;
       vermutungGreift = differenzProzent >= schwelle;
       bejaht = vermutungGreift;
@@ -170,20 +152,44 @@ export function berechneTransfer(eingabe, kantonModell) {
     }
 
     gemischteSchenkung = {
-      bejaht: ausweis(gemParam, bejaht),
-      differenz: ausweis(gemParam, differenz),
-      differenzProzent: ausweis(gemParam, differenzProzent),
+      bejaht: wertMitProvenance(bejaht, gemParam.quelle, gemParam.stand),
+      differenz: wertMitProvenance(differenz, gemParam.quelle, gemParam.stand),
+      differenzProzent: wertMitProvenance(
+        differenzProzent,
+        gemParam.quelle,
+        gemParam.stand,
+      ),
       vermutungProzent:
-        vermutungProzent === null ? null : ausweis(gemParam, vermutungProzent),
+        vermutungProzent === null
+          ? null
+          : wertMitProvenance(
+              vermutungProzent,
+              gemParam.quelle,
+              gemParam.stand,
+            ),
       vermutungGreift:
-        vermutungGreift === null ? null : ausweis(gemParam, vermutungGreift),
+        vermutungGreift === null
+          ? null
+          : wertMitProvenance(
+              vermutungGreift,
+              gemParam.quelle,
+              gemParam.stand,
+            ),
       ausweis: ausweisText,
       hinweis: gemHinweis,
     };
     if (gemHinweis) merkeHinweis(gemHinweis, gemParam.quelle, gemParam.stand);
-    steuerbareZuwendung = ausweis(gemParam, zuwendung);
+    steuerbareZuwendung = wertMitProvenance(
+      zuwendung,
+      gemParam.quelle,
+      gemParam.stand,
+    );
   } else {
-    steuerbareZuwendung = ausweis(erbParam, erbWert);
+    steuerbareZuwendung = wertMitProvenance(
+      erbWert,
+      erbParam.quelle,
+      erbParam.stand,
+    );
   }
 
   const entgeltlich =
@@ -192,10 +198,15 @@ export function berechneTransfer(eingabe, kantonModell) {
   // Handänderungssteuer.
   let handaenderungssteuer;
   if (handParam.erhoben === false) {
-    handaenderungssteuer = ausweis(handParam, 0, {
-      erhoben: false,
-      begruendung: 'Keine Handänderungssteuer im Kanton.',
-    });
+    handaenderungssteuer = wertMitProvenance(
+      0,
+      handParam.quelle,
+      handParam.stand,
+      {
+        erhoben: false,
+        begruendung: 'Keine Handänderungssteuer im Kanton.',
+      },
+    );
   } else {
     let befreit = false;
     let begruendung = '';
@@ -216,35 +227,43 @@ export function berechneTransfer(eingabe, kantonModell) {
     }
 
     if (befreit) {
-      handaenderungssteuer = ausweis(handParam, 0, { befreit: true, begruendung });
+      handaenderungssteuer = wertMitProvenance(
+        0,
+        handParam.quelle,
+        handParam.stand,
+        { befreit: true, begruendung },
+      );
     } else {
       const bemessungHand = handParam.bemessung ?? 'gegenleistung';
       const basisHand =
         bemessungHand === 'gegenleistung'
           ? gegenleistung
           : massgebenderWert(bemessungHand, liegenschaft, 'handaenderungssteuer');
-      const satz = zahlOderWurf(
+      const satz = verlangeZahl(
         handParam.satzProzent,
         'handaenderungssteuer.satzProzent',
       );
-      handaenderungssteuer = ausweis(handParam, (basisHand * satz) / 100, {
-        befreit: false,
-      });
+      handaenderungssteuer = wertMitProvenance(
+        (basisHand * satz) / 100,
+        handParam.quelle,
+        handParam.stand,
+        { befreit: false },
+      );
     }
   }
 
   // Notariats- und Grundbuchgebühren (ZH; nicht im Erbfall angesetzt, Testdesign T4.6).
   let notariatsgebuehr = null;
   let grundbuchgebuehr = null;
-  if (typeof handParam.gebuehrenPromille === 'number') {
-    const promille = zahlOderWurf(
+  if (istZahl(handParam.gebuehrenPromille)) {
+    const promille = verlangeZahl(
       handParam.gebuehrenPromille,
       'handaenderungssteuer.gebuehrenPromille',
     );
-    const minimum =
-      typeof handParam.gebuehrenMinimumChf === 'number'
-        ? handParam.gebuehrenMinimumChf
-        : 0;
+    const minimum = verlangeZahl(
+      handParam.gebuehrenMinimumChf,
+      'handaenderungssteuer.gebuehrenMinimumChf',
+    );
     let gebuehr = 0;
     if (weg !== 'erbfall') {
       const bemessungGebuehr = handParam.bemessung ?? 'verkehrswert';
@@ -261,13 +280,23 @@ export function berechneTransfer(eingabe, kantonModell) {
     const gebuehrBegruendung =
       weg === 'erbfall'
         ? 'Erbfall: keine Notariats-/Grundbuchgebühr angesetzt.'
-        : 'Gebühr nach NotGebV ZH (1 ‰ des Verkehrswerts, min. CHF 100).';
-    notariatsgebuehr = ausweis(handParam, gebuehr, {
-      begruendung: `Notariatsgebühr (Beurkundung): ${gebuehrBegruendung}`,
-    });
-    grundbuchgebuehr = ausweis(handParam, gebuehr, {
-      begruendung: `Grundbuchgebühr (Eintrag): ${gebuehrBegruendung}`,
-    });
+        : `Gebühr nach NotGebV ZH (${promille} ‰ des Verkehrswerts, min. CHF ${minimum}).`;
+    notariatsgebuehr = wertMitProvenance(
+      gebuehr,
+      handParam.quelle,
+      handParam.stand,
+      {
+        begruendung: `Notariatsgebühr (Beurkundung): ${gebuehrBegruendung}`,
+      },
+    );
+    grundbuchgebuehr = wertMitProvenance(
+      gebuehr,
+      handParam.quelle,
+      handParam.stand,
+      {
+        begruendung: `Grundbuchgebühr (Eintrag): ${gebuehrBegruendung}`,
+      },
+    );
   }
 
   // Grundstückgewinnsteuer-Aufschub.
@@ -308,7 +337,11 @@ export function berechneTransfer(eingabe, kantonModell) {
     notariatsgebuehr,
     grundbuchgebuehr,
     grundstueckgewinnsteuer: {
-      aufschub: ausweis(ggstParam, aufschubArt),
+      aufschub: wertMitProvenance(
+        aufschubArt,
+        ggstParam.quelle,
+        ggstParam.stand,
+      ),
       hinweis: ggstHinweis,
       latenteSteuerHinweis,
     },

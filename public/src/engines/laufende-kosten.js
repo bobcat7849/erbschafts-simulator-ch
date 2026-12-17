@@ -6,28 +6,18 @@
 // Übertragungsjahr und Wohnrechts-Variante (E3). Jeder Ergebniswert trägt
 // `{ wert, quelle, stand }`; gerundet wird erst in der Anzeige (C-004).
 
+import {
+  istZahl,
+  spaetesterStand,
+  verlangeText,
+  verlangeZahl,
+  wertMitProvenance,
+} from '../parameter.js';
+
 export const EIGENTUEMER = Object.freeze({
   ELTERNTEIL: 'elternteil',
   KIND: 'kind',
 });
-
-function istZahl(wert) {
-  return typeof wert === 'number' && Number.isFinite(wert);
-}
-
-function verlangeText(wert, bezeichnung) {
-  if (typeof wert !== 'string' || wert.trim().length === 0) {
-    throw new Error(`Parameter ${bezeichnung}: quelle/stand fehlt`);
-  }
-  return wert;
-}
-
-function verlangeZahl(wert, bezeichnung) {
-  if (!istZahl(wert)) {
-    throw new Error(`Parameter ${bezeichnung}: Zahl fehlt oder ist offen`);
-  }
-  return wert;
-}
 
 // Basis der Steuer auf die Liegenschaft. "amtlicher-wert" entspricht in BE dem
 // Steuerwert (Art. 52 StG BE; SV BE: «Der amtliche Wert bildet den
@@ -60,22 +50,6 @@ function basisWert(basis, liegenschaft) {
     default:
       throw new Error(`Unbekannte Steuerbasis «${basis}»`);
   }
-}
-
-function wertMitProvenance(wert, quelle, stand, extra = {}) {
-  verlangeText(quelle, 'quelle');
-  verlangeText(stand, 'stand');
-  return { wert, quelle, stand, ...extra };
-}
-
-function spaetesterStand(staende) {
-  const gueltig = staende.filter(
-    (stand) => typeof stand === 'string' && stand.trim().length > 0,
-  );
-  if (gueltig.length === 0) {
-    throw new Error('Summe ohne Stand');
-  }
-  return gueltig.sort().at(-1);
 }
 
 function jahresEndeAb(bundModell) {

@@ -2,6 +2,8 @@
 // DOM-frei: läuft im Browser mit fetch und in Node mit injizierbarem fetchFn.
 // Einziger Eigentümer der Kantonsmodell-Validierung (Design §3).
 
+import { istText, istZahl } from './parameter.js';
+
 const STANDARD_BASIS = new URL('../data/', import.meta.url);
 const ISO_DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const FAKTOR_MUSTER = /^\d+\/\d+$/;
@@ -32,6 +34,7 @@ const KANTON_PFLICHT_PARAMETER = [
 const BUND_PFLICHT_PARAMETER = [
   'okpPlateaus',
   'eigenanteilMaxChfTag',
+  'eigenanteilAnteil',
   'elFreibetragChf',
   'vermoegensschwelleChf',
   'vermoegensverzehrObergrenze',
@@ -45,14 +48,6 @@ const BUND_PFLICHT_PARAMETER = [
 
 function istObjekt(wert) {
   return wert !== null && typeof wert === 'object' && !Array.isArray(wert);
-}
-
-function istText(wert) {
-  return typeof wert === 'string' && wert.trim().length > 0;
-}
-
-function istZahl(wert) {
-  return typeof wert === 'number' && Number.isFinite(wert);
 }
 
 function istDatum(wert) {
@@ -310,6 +305,15 @@ function validiereBundParameter(parameter, fehler) {
     if (!istZahl(eigenanteil.chfTag) || eigenanteil.chfTag <= 0) {
       fehler.push(
         'parameter.eigenanteilMaxChfTag.chfTag: muss eine positive Zahl sein',
+      );
+    }
+  }
+
+  const anteil = parameter.eigenanteilAnteil;
+  if (istObjekt(anteil)) {
+    if (!istZahl(anteil.anteil) || anteil.anteil <= 0 || anteil.anteil > 1) {
+      fehler.push(
+        'parameter.eigenanteilAnteil.anteil: muss eine Zahl über 0 bis 1 sein',
       );
     }
   }

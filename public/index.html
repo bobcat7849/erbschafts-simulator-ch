@@ -147,8 +147,14 @@
             <label for="bemessungssatzModus">Bemessungssatz</label>
             <select id="bemessungssatzModus" name="bemessungssatzModus">
               <option value="kanton" selected>Kantonal (gemäss Kantonsmodell)</option>
+              <option value="eigener-satz">Eigener Satz</option>
             </select>
             <p class="feldhilfe">Modus gemäss <a href="glossar.html#bemessungssatz">Bemessungssatz</a> des Kantonsmodells.</p>
+          </div>
+          <div class="feld" id="feld-bemessungssatz-eigener" hidden>
+            <label for="bemessungssatzProzent">Eigener Bemessungssatz (%)</label>
+            <input id="bemessungssatzProzent" name="bemessungssatzProzent" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="0–100">
+            <p class="feldhilfe">Nur bei Modus «Eigener Satz»: Wert zwischen 0 und 100 %.</p>
           </div>
         </fieldset>
 

@@ -237,10 +237,62 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /Hotellerie-\/Betreuungstaxe/,
     /Prognosejahre/,
     /Bemessungssatz/,
+    /value="eigener-satz"/,
+    /Eigener Satz/,
+    /Eigener Bemessungssatz/,
+    /name="bemessungssatzProzent"/,
   ];
   for (const muster of erwartet) {
     assert.match(html, muster, `Feldmuster ${muster} fehlt in index.html`);
   }
+});
+
+// T2.5b — FR-016: eigener Bemessungssatz 0–100 %, kanton bleibt Default.
+test('T2.5b: eigener Bemessungssatz — 0–100 % plausibilisiert, kanton bleibt Default', () => {
+  const standard = validiereEingabe(fixture());
+  assert.equal(standard.gueltig, true);
+  assert.equal(standard.eingabe.annahmen.bemessungssatzModus, 'kanton');
+  assert.equal('bemessungssatzProzent' in standard.eingabe.annahmen, false);
+
+  const mitSatz = (prozent, modus = 'eigener-satz') => {
+    const basis = {
+      pflegestufe: 6,
+      prognosejahre: 5,
+      bemessungssatzModus: modus,
+    };
+    const annahmen =
+      prozent === undefined
+        ? basis
+        : { ...basis, bemessungssatzProzent: prozent };
+    return validiereEingabe({ ...fixture(), annahmen });
+  };
+
+  for (const prozent of [0, 25, 100]) {
+    const ergebnis = mitSatz(prozent);
+    assert.equal(ergebnis.gueltig, true, `${prozent} % muss gueltig sein`);
+    assert.equal(ergebnis.eingabe.annahmen.bemessungssatzModus, 'eigener-satz');
+    assert.equal(ergebnis.eingabe.annahmen.bemessungssatzProzent, prozent);
+  }
+
+  for (const [name, ergebnis] of [
+    ['negativ', mitSatz(-1)],
+    ['ueber 100', mitSatz(101)],
+    ['fehlend', mitSatz(undefined)],
+    ['unbekannter Modus', mitSatz(25, 'frei')],
+  ]) {
+    assert.equal(ergebnis.gueltig, false, `${name} muss blockieren`);
+    assert.ok(ergebnis.meldungen.length > 0, `${name}: Meldung erwartet`);
+  }
+  assert.ok(
+    mitSatz(-1).meldungen.some(
+      (meldung) => meldung.feld === 'annahmen.bemessungssatzProzent',
+    ),
+  );
+  assert.ok(
+    mitSatz(25, 'frei').meldungen.some(
+      (meldung) => meldung.feld === 'annahmen.bemessungssatzModus',
+    ),
+  );
 });
 
 // T2.6 — Default Prognosejahre (E4).

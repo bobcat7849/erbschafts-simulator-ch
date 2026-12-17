@@ -6,50 +6,13 @@
 // Reine Funktion. Jeder Ergebniswert trägt `{ wert, quelle, stand }`; gerundet
 // wird erst in der Anzeige (C-004).
 
-const EIGENANTEIL_ANTEIL = 0.2;
-
-function istZahl(wert) {
-  return typeof wert === 'number' && Number.isFinite(wert);
-}
-
-function verlangeText(wert, bezeichnung) {
-  if (typeof wert !== 'string' || wert.trim().length === 0) {
-    throw new Error(`Parameter ${bezeichnung}: quelle/stand fehlt`);
-  }
-  return wert;
-}
-
-function verlangeZahl(wert, bezeichnung) {
-  if (!istZahl(wert)) {
-    throw new Error(`Parameter ${bezeichnung}: Zahl fehlt oder ist offen`);
-  }
-  return wert;
-}
-
-function pruefeParameter(parameter, name) {
-  if (!parameter || typeof parameter !== 'object') {
-    throw new Error(`Parameter «${name}» fehlt`);
-  }
-  verlangeText(parameter.quelle, `${name}.quelle`);
-  verlangeText(parameter.stand, `${name}.stand`);
-  return parameter;
-}
-
-function wertMitProvenance(wert, quelle, stand, extra = {}) {
-  verlangeText(quelle, 'quelle');
-  verlangeText(stand, 'stand');
-  return { wert, quelle, stand, ...extra };
-}
-
-function spaetesterStand(staende) {
-  const gueltig = staende.filter(
-    (stand) => typeof stand === 'string' && stand.trim().length > 0,
-  );
-  if (gueltig.length === 0) {
-    throw new Error('Summe ohne Stand');
-  }
-  return gueltig.sort().at(-1);
-}
+import {
+  pruefeParameter,
+  spaetesterStand,
+  verlangeText,
+  verlangeZahl,
+  wertMitProvenance,
+} from '../parameter.js';
 
 /**
  * Berechnet die Tageskosten-Aufschlüsselung des Pflegeheims für die gewählte
@@ -94,6 +57,15 @@ export function berechnePflegeheim({ eingabe, bundModell }) {
     'eigenanteilMaxChfTag.chfTag',
   );
 
+  const anteilParam = pruefeParameter(
+    bundParameter.eigenanteilAnteil,
+    'eigenanteilAnteil',
+  );
+  const eigenanteilAnteil = verlangeZahl(
+    anteilParam.anteil,
+    'eigenanteilAnteil.anteil',
+  );
+
   const faktorParam = pruefeParameter(
     bundParameter.anerkanntePflegekostenFaktor,
     'anerkanntePflegekostenFaktor',
@@ -109,7 +81,7 @@ export function berechnePflegeheim({ eingabe, bundModell }) {
   );
 
   const anerkanntePflegekosten = faktor * okpBeitrag;
-  const eigenanteilUngedeckelt = EIGENANTEIL_ANTEIL * okpBeitrag;
+  const eigenanteilUngedeckelt = eigenanteilAnteil * okpBeitrag;
   const eigenanteil = Math.min(eigenanteilUngedeckelt, deckel);
   const deckelGreift = eigenanteilUngedeckelt > deckel;
   const restfinanzierung = Math.max(
@@ -117,7 +89,13 @@ export function berechnePflegeheim({ eingabe, bundModell }) {
     anerkanntePflegekosten - okpBeitrag - eigenanteil,
   );
 
-  const staende = [okpParam.stand, deckelParam.stand, faktorParam.stand, stichtag];
+  const staende = [
+    okpParam.stand,
+    deckelParam.stand,
+    anteilParam.stand,
+    faktorParam.stand,
+    stichtag,
+  ];
 
   return {
     pflegestufe,
@@ -141,7 +119,7 @@ export function berechnePflegeheim({ eingabe, bundModell }) {
       deckelParam.quelle,
       deckelParam.stand,
       {
-        anteilProzent: EIGENANTEIL_ANTEIL * 100,
+        anteilProzent: eigenanteilAnteil * 100,
         ungedeckelt: eigenanteilUngedeckelt,
         deckel,
         gedeckelt: deckelGreift,

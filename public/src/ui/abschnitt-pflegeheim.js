@@ -2,15 +2,9 @@
 // Ergänzungsleistungen (FR-012, FR-013; C-004 Anzeige ganze Franken). DOM-frei
 // importierbar; benötigt ein Dokument-Objekt.
 
-import { rundeChf } from '../eingabe.js';
+import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
 import { erstelleBegriffsLinks } from './terminologie.js';
-
-function formatiereChf(wert) {
-  const gerundet = rundeChf(wert);
-  if (!Number.isFinite(gerundet)) return '—';
-  return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
-}
 
 function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';

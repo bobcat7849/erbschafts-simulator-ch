@@ -1,6 +1,6 @@
 # Glossar — Erbschafts-Simulator CH
 
-Die Begriffe hier sind die verbindlichen Namen; die in der Spalte «Vermeiden» aufgeführten Wörter dürfen in Anforderungen, Anwendung und Dokumentation für dieses Konzept nicht verwendet werden. Stand: 16. Dezember 2026 (Stage 1; E7 umgesetzt).
+Die Begriffe hier sind die verbindlichen Namen; die in der Spalte «Vermeiden» aufgeführten Wörter dürfen in Anforderungen, Anwendung und Dokumentation für dieses Konzept nicht verwendet werden. Stand: 17. Dezember 2026 (Stage 1; E7 und E9 umgesetzt).
 
 | Begriff | Definition | Vermeiden |
 |---------|------------|-----------|
@@ -27,8 +27,8 @@ Die Begriffe hier sind die verbindlichen Namen; die in der Spalte «Vermeiden» 
 | Tagestaxe | Vom Heim verrechneter Tagespreis (Bestandteile: Pflegetaxe, Betreuungstaxe, Hotellerietaxe); für die EL gilt ein kantinaler Höchstbetrag (BE 180.55–203.55 je Pflegestufe; ZH 268.–). | EL-Heimtaxe |
 | Betreuungstaxe | Nicht krankenversicherungspflichtige Betreuungsleistungen des Heims, voll zulasten des Bewohners. | |
 | Hotellerietaxe | Kosten für Wohnen und Verpflegung im Heim, voll zulasten des Bewohners. | Tarif SO |
-| Vermögensverzehr | EL-Anrechnung von Vermögen oberhalb des Freibetrags (CHF 30 000/50 000) als Einkommen (bei AHV 1/10, im Heim kantonal bis 1/5 pro Jahr, Art. 11 ELG). | Vermögenseinsatz |
-| Vermögensschwelle | Reinvermögen, ab dessen Überschreiten kein EL-Anspruch besteht (CHF 100 000/200 000, Art. 9a ELG). | Vermögensgrenze |
+| Vermögensverzehr | EL-Anrechnung von Vermögen oberhalb des Freibetrags (CHF 30 000/50 000) als Einkommen; Basis 1/15 des über CHF 30 000 übersteigenden Vermögens, für Altersrentner 1/10, im Heim kantonale Erhöhung auf max. 1/5 pro Jahr (Art. 11 Abs. 1 lit. c und Abs. 2 ELG, SR 831.30); bewohnte eigene Liegenschaft nur mit dem über CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG). | Vermögenseinsatz |
+| Vermögensschwelle | Reinvermögen, das für einen EL-Anspruch unterhalb der Schwelle liegen muss (alleinstehend CHF 100 000/200 000; exakt CHF 100 000 → kein Anspruch, Art. 9a Abs. 1 ELG, SR 831.30); eine selbstbewohnte Liegenschaft im Eigentum des Elternteils bleibt ausser Acht, solange er sie bewohnt (Art. 9a Abs. 2 ELG). | Vermögensgrenze |
 | Rückzahlbare Vorschüsse | Von der EL- oder Fürsorgestelle vorfinanzierte Heim- und Lebenshaltungskosten, die aus Nachzahlungen oder aus dem Nachlass zurückzuzahlen sind (Art. 22 ELV, kantonales Sozialrecht). | Bevorschussung |
 | Pfandeinbehalt | Sicherheiten (z. B. Grundpfand, Schuldbrief, Abtretung) zugunsten der EL- oder Fürsorgestelle für rückzahlbare Vorschüsse; im Simulator generisch, ohne kantonale Besonderheiten abgebildet (E7). | |
 | EL-Rückerstattung durch Erben | Nach dem Tod der EL-beziehenden Person schulden die Erben die EL der letzten 10 Jahre, soweit der Nachlass CHF 40 000 übersteigt (Art. 16a/16b ELG, seit 1.1.2021; bei Ehepaaren erst beim Zweitverstorbenen). | |
@@ -37,3 +37,4 @@ Die Begriffe hier sind die verbindlichen Namen; die in der Spalte «Vermeiden» 
 | Verwandtenunterstützung | Subsidiäre zivilrechtliche Unterhaltspflicht von Verwandten in Notlagen (Art. 328 ZGB); gegenüber Heimkosten in der Praxis selten durchgesetzt, wird als Hinweis ausgewiesen. | |
 | Kantonsmodell | Versionierter Parametersatz je Kanton (Steuersätze und Befreiungen, Bemessung der gemischten Schenkung, EL-Parameter) mit Quelle und Stichtag. | Kantonprofil |
 | Prognosezeitraum | Zeitraum ab Pflegeheim-Eintritt, über den laufende Kosten, EL-Bezug und Beteiligungen summiert werden (Default 5 Jahre, einstellbar; E4). | Betrachtungshorizont |
+| E9 (EL: selbstbewohntes Haus) | Entscheid E9 (17.12.2026): Die selbstbewohnte Liegenschaft im Eigentum des Elternteils zählt nicht zum Reinvermögen der Vermögensschwelle (Art. 9a Abs. 2 ELG) und im Vermögensverzehr nur mit dem CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG); SR 831.30, Stichtag 1.1.2026 (Konsolidierung Fedlex eli/cc/2007/804/20260101). | |

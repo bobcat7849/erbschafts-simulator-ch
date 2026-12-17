@@ -12,6 +12,10 @@
 // Plausibilitätsgrenze für AHV/IV-Renten (inkl. Sonderfälle) gilt
 // CHF 60 000/Jahr. Überschreitungen sind nur ein Hinweis, kein Block (E5).
 
+import { WEGE } from './engines/prognose.js';
+
+export { WEGE };
+
 export const STANDARD_PROGNOSEJAHRE = 5;
 
 export const AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR = 60000;
@@ -30,8 +34,8 @@ const STANDARD_PFLEGESTUFE = 6;
 const STANDARD_HOTELLERIE_BETREUUNG_CHF_TAG = 100;
 
 export const KANTONE = ['BE', 'ZH'];
-export const WEGE = ['erbfall', 'schenkung', 'gemischte-schenkung'];
 export const WOHNRECHT_VARIANTEN = ['keins', 'wohnrecht-oder-niessbrauch'];
+export const BEMESSUNGSSATZ_MODI = ['kanton', 'eigener-satz'];
 
 export function sichtbareFelder(weg) {
   const lebzeitig = weg === 'schenkung' || weg === 'gemischte-schenkung';
@@ -90,6 +94,17 @@ export function normalisiereEingabe(roh = {}) {
     quelle.uebertragung?.gegenleistungChf ??
     quelle.gegenleistungChf;
 
+  const bemessungssatzModus = annahmen.bemessungssatzModus ?? 'kanton';
+  const eigenerSatz =
+    bemessungssatzModus === 'eigener-satz'
+      ? {
+          bemessungssatzProzent: zuZahl(
+            annahmen.bemessungssatzProzent,
+            Number.NaN,
+          ),
+        }
+      : {};
+
   return {
     kanton: quelle.kanton ?? 'BE',
     liegenschaft: {
@@ -131,7 +146,8 @@ export function normalisiereEingabe(roh = {}) {
         annahmen.prognosejahre,
         STANDARD_PROGNOSEJAHRE,
       ),
-      bemessungssatzModus: annahmen.bemessungssatzModus ?? 'kanton',
+      bemessungssatzModus,
+      ...eigenerSatz,
     },
   };
 }
@@ -229,8 +245,22 @@ export function validiereEingabe(roh = {}) {
   if (!Number.isInteger(a.prognosejahre) || a.prognosejahre < 1) {
     melde('annahmen.prognosejahre', 'Prognosejahre müssen mindestens 1 betragen.');
   }
-  if (a.bemessungssatzModus !== 'kanton') {
-    melde('annahmen.bemessungssatzModus', 'Bemessungssatz-Modus muss «kanton» sein.');
+  if (!BEMESSUNGSSATZ_MODI.includes(a.bemessungssatzModus)) {
+    melde(
+      'annahmen.bemessungssatzModus',
+      'Bemessungssatz-Modus muss «kanton» oder «eigener-satz» sein.',
+    );
+  } else if (a.bemessungssatzModus === 'eigener-satz') {
+    if (
+      !Number.isFinite(a.bemessungssatzProzent) ||
+      a.bemessungssatzProzent < 0 ||
+      a.bemessungssatzProzent > 100
+    ) {
+      melde(
+        'annahmen.bemessungssatzProzent',
+        'Eigener Bemessungssatz muss zwischen 0 und 100 % liegen.',
+      );
+    }
   }
 
   // E5: Plausibilitätshinweise — ohne Block.

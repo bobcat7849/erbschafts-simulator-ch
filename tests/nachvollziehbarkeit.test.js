@@ -119,6 +119,11 @@ function bundModell() {
         quelle: 'Testquelle Eigenanteil-Deckel',
         stand: '2026-12-16',
       },
+      eigenanteilAnteil: {
+        anteil: 0.2,
+        quelle: 'Testquelle Eigenanteil-Anteil',
+        stand: '2026-12-16',
+      },
       anerkanntePflegekostenFaktor: {
         faktor: 2.0,
         annahme: true,

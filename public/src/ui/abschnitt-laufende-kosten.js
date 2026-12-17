@@ -1,7 +1,7 @@
 // public/src/ui/abschnitt-laufende-kosten.js — Ergebnis-Abschnitt der
 // Laufende-Kosten-Engine (FR-011, E6, C-002, C-004). Anzeige rundet ganze Franken.
 
-import { rundeChf } from '../eingabe.js';
+import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
 import { erstelleBegriffsLinks } from './terminologie.js';
 
@@ -9,12 +9,6 @@ const EIGENTUEMER_LABEL = {
   elternteil: 'Elternteil',
   kind: 'Kind',
 };
-
-function formatiereChf(wert) {
-  const gerundet = rundeChf(wert);
-  if (!Number.isFinite(gerundet)) return '—';
-  return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
-}
 
 function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
   const zelle = dokument.createElement('td');

@@ -2,21 +2,10 @@
 // Beteiligung des Kindes (FR-014; C-004 Anzeige ganze Franken). DOM-frei
 // importierbar; benötigt ein Dokument-Objekt.
 
-import { rundeChf } from '../eingabe.js';
+import { WEG_LABEL } from '../engines/prognose.js';
+import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
 import { erstelleBegriffsLinks } from './terminologie.js';
-
-const WEG_LABEL = {
-  erbfall: 'Erbfall',
-  schenkung: 'Schenkung',
-  'gemischte-schenkung': 'Gemischte Schenkung',
-};
-
-function formatiereChf(wert) {
-  const gerundet = rundeChf(wert);
-  if (!Number.isFinite(gerundet)) return '—';
-  return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
-}
 
 function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride, optionen = {}) {
   const zeile = dokument.createElement('tr');

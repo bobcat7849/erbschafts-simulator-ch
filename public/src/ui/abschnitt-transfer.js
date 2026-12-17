@@ -2,21 +2,10 @@
 // (FR-008, FR-009, FR-010; C-004 Anzeige ganze Franken). DOM-Frei importierbar;
 // benötigt ein Dokument-Objekt.
 
-import { rundeChf } from '../eingabe.js';
+import { WEG_LABEL } from '../engines/prognose.js';
+import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
 import { erstelleBegriffsLinks } from './terminologie.js';
-
-const WEG_LABEL = {
-  erbfall: 'Erbfall',
-  schenkung: 'Schenkung',
-  'gemischte-schenkung': 'Gemischte Schenkung',
-};
-
-function formatiereChf(wert) {
-  const gerundet = rundeChf(wert);
-  if (!Number.isFinite(gerundet)) return '—';
-  return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
-}
 
 function formatiereProzent(wert) {
   if (!Number.isFinite(wert)) return '—';

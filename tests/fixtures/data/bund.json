@@ -13,6 +13,11 @@
       "quelle": "Testquelle Eigenanteil",
       "stand": "2026-12-16"
     },
+    "eigenanteilAnteil": {
+      "anteil": 0.2,
+      "quelle": "Testquelle Eigenanteil-Anteil",
+      "stand": "2026-12-16"
+    },
     "elFreibetragChf": {
       "chf": 30000,
       "quelle": "Testquelle EL-Freibetrag",

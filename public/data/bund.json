@@ -13,6 +13,11 @@
       "quelle": "Art. 25a Abs. 5 KVG; Art. 7c KLV",
       "stand": "2026-12-16"
     },
+    "eigenanteilAnteil": {
+      "anteil": 0.2,
+      "quelle": "Art. 25a Abs. 5 KVG; Art. 7c KLV: Eigenanteil 20 % des OKP-Beitrags (am Stufenmaximum gedeckelt auf CHF 23.00/Tag; vgl. Art. 7a Abs. 3 KLV)",
+      "stand": "2026-12-16"
+    },
     "elFreibetragChf": {
       "chf": 30000,
       "quelle": "Art. 11 Abs. 1 lit. c ELG (SR 831.30); E2: Einzelperson",

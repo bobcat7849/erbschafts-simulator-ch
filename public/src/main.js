@@ -1,11 +1,7 @@
 // public/src/main.js — Orchestrierung der Eingabe (Ticket #2.2).
 // Zustandsloser Import in Node muss ohne DOM möglich bleiben.
 
-import {
-  validiereEingabe,
-  sichtbareFelder,
-  rundeChf,
-} from './eingabe.js';
+import { validiereEingabe, sichtbareFelder } from './eingabe.js';
 import { ladeKantonsmodelle } from './kantone.js';
 import { berechneLaufendeKosten } from './engines/laufende-kosten.js';
 import { rendereAbschnittLaufendeKosten } from './ui/abschnitt-laufende-kosten.js';
@@ -16,14 +12,8 @@ import { berechneEL } from './engines/el.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { berechneBeteiligung } from './engines/beteiligung.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
-import { berechneVergleich } from './engines/prognose.js';
-import { rendereErgebnisse } from './ui/ergebnisse.js';
-
-const WEG_LABEL = {
-  erbfall: 'Erbfall',
-  schenkung: 'Schenkung',
-  'gemischte-schenkung': 'Gemischte Schenkung',
-};
+import { berechneVergleich, WEG_LABEL } from './engines/prognose.js';
+import { formatiereChf, rendereErgebnisse } from './ui/ergebnisse.js';
 
 function formWert(form, name) {
   const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
@@ -61,6 +51,7 @@ export function sammleRohEingabe(form) {
       hotellerieBetreuungChfTag: formWert(form, 'hotellerieBetreuungChfTag'),
       prognosejahre: formWert(form, 'prognosejahre'),
       bemessungssatzModus: formWert(form, 'bemessungssatzModus'),
+      bemessungssatzProzent: formWert(form, 'bemessungssatzProzent'),
     },
   };
 }
@@ -73,10 +64,9 @@ function aktualisiereSichtbareFelder(dokument, weg) {
   if (wohnrecht) wohnrecht.hidden = !sichtbar.wohnrecht;
 }
 
-function formatiereChf(wert) {
-  const gerundet = rundeChf(wert);
-  if (!Number.isFinite(gerundet)) return '—';
-  return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
+function aktualisiereBemessungssatzFeld(dokument, modus) {
+  const feld = dokument.getElementById('feld-bemessungssatz-eigener');
+  if (feld) feld.hidden = modus !== 'eigener-satz';
 }
 
 function zeigeListe(dokument, behaelter, titel, eintraege, klasse) {
@@ -127,7 +117,10 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
     `Annahmen: Pflegestufe ${eingabe.annahmen.pflegestufe}, ` +
       `Hotellerie-/Betreuungstaxe ${formatiereChf(eingabe.annahmen.hotellerieBetreuungChfTag)}/Tag, ` +
       `Prognosejahre ${eingabe.annahmen.prognosejahre}, ` +
-      `Bemessungssatz ${eingabe.annahmen.bemessungssatzModus}`,
+      `Bemessungssatz ${eingabe.annahmen.bemessungssatzModus}` +
+      (eingabe.annahmen.bemessungssatzModus === 'eigener-satz'
+        ? ` (${eingabe.annahmen.bemessungssatzProzent} %)`
+        : ''),
   ];
 
   for (const zeile of zeilen) {
@@ -302,6 +295,12 @@ export function starteApp(dokument = globalThis.document) {
   const sichtbarkeit = () => aktualisiereSichtbareFelder(dokument, wegFeld?.value);
   sichtbarkeit();
   wegFeld?.addEventListener('change', sichtbarkeit);
+
+  const bemessungssatzFeld = dokument.getElementById('bemessungssatzModus');
+  const satzSichtbarkeit = () =>
+    aktualisiereBemessungssatzFeld(dokument, bemessungssatzFeld?.value);
+  satzSichtbarkeit();
+  bemessungssatzFeld?.addEventListener('change', satzSichtbarkeit);
 
   form.addEventListener('submit', async (ereignis) => {
     ereignis.preventDefault();

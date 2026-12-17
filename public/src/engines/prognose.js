@@ -18,6 +18,13 @@
 // optionale `engines`-Schnittstelle injizierbar (Stubs im Testdesign).
 
 import { STANDARD_PROGNOSEJAHRE } from '../eingabe.js';
+import {
+  istText,
+  istZahl,
+  spaetesterStand,
+  verlangeText,
+  wertMitProvenance,
+} from '../parameter.js';
 import { berechneTransfer as standardTransfer } from './transfer.js';
 import { berechneLaufendeKosten as standardLaufendeKosten } from './laufende-kosten.js';
 import { berechnePflegeheim as standardPflegeheim } from './pflegeheim.js';
@@ -31,35 +38,6 @@ export const WEG_LABEL = {
   schenkung: 'Schenkung',
   'gemischte-schenkung': 'Gemischte Schenkung',
 };
-
-function istZahl(wert) {
-  return typeof wert === 'number' && Number.isFinite(wert);
-}
-
-function verlangeText(wert, bezeichnung) {
-  if (typeof wert !== 'string' || wert.trim().length === 0) {
-    throw new Error(`Parameter ${bezeichnung}: quelle/stand fehlt`);
-  }
-  return wert;
-}
-
-function wertMitProvenance(wert, quelle, stand, extra = {}) {
-  verlangeText(quelle, 'quelle');
-  verlangeText(stand, 'stand');
-  return { wert, quelle, stand, ...extra };
-}
-
-function spaetesterStand(staende, fallback) {
-  const gueltig = staende.filter(
-    (stand) => typeof stand === 'string' && stand.trim().length > 0,
-  );
-  if (gueltig.length === 0) return fallback;
-  return gueltig.sort().at(-1);
-}
-
-function wertObjekt(wert, quelle, stand) {
-  return wertMitProvenance(wert, quelle, stand);
-}
 
 function numerisch(objekt) {
   return istZahl(objekt?.wert) ? objekt.wert : 0;
@@ -126,12 +104,10 @@ export function berechnePrognose({
   const istErbfall = weg === 'erbfall';
   const todJahr = istErbfall ? uebertragungJahr : null;
   const erbfallVorEintritt = istErbfall && todJahr < heimJahr;
-  const stichtag =
-    typeof bundModell.stichtag === 'string'
-      ? bundModell.stichtag
-      : typeof kantonModell.stichtag === 'string'
-        ? kantonModell.stichtag
-        : '2026-01-01';
+  const stichtag = verlangeText(
+    istText(bundModell.stichtag) ? bundModell.stichtag : kantonModell.stichtag,
+    'stichtag (Bundes-/Kantonsmodell)',
+  );
 
   // Einmalige Steuern und Abgaben (FR-010) aus der Transfer-Engine.
   const transfer = tf(eingabeEffektiv, kantonModell);
@@ -149,7 +125,7 @@ export function berechnePrognose({
     einmaligePositionen.map((objekt) => objekt.stand),
     stichtag,
   );
-  const einmaligeSteuernAbgaben = wertObjekt(
+  const einmaligeSteuernAbgaben = wertMitProvenance(
     einmaligeWert,
     'Summe der einmaligen Steuern und Abgaben (FR-008–FR-010)',
     einmaligeStand,
@@ -171,7 +147,7 @@ export function berechnePrognose({
       kanton: kantonModell.kanton,
       weg,
       reihe: [],
-      kumuliert: wertObjekt(
+      kumuliert: wertMitProvenance(
         0,
         'Erbfall vor Heimeintritt: kein Heim-EL im Prognosefenster (FR-004)',
         stichtag,
@@ -208,7 +184,7 @@ export function berechnePrognose({
       [pflegeheim.eigenanteil?.stand, pflegeheim.hotellerieBetreuung?.stand],
       stichtag,
     );
-    heimkostenJahr = wertObjekt(
+    heimkostenJahr = wertMitProvenance(
       tag * 365,
       'Heimkosten zulasten des Bewohners: Eigenanteil + Hotellerie-/Betreuungstaxe (FR-012)',
       stand,
@@ -288,7 +264,7 @@ export function berechnePrognose({
       numerisch(heimkosten) -
       numerisch(elWert);
     kumulierteKosten += tagesNetto;
-    zeile.jahreskostenNetto = wertObjekt(
+    zeile.jahreskostenNetto = wertMitProvenance(
       tagesNetto,
       'Laufende Kosten + Heimkosten − EL-Bezug (FR-011 bis FR-013)',
       spaetesterStand(
@@ -296,7 +272,7 @@ export function berechnePrognose({
         stichtag,
       ),
     );
-    zeile.kumulierteKosten = wertObjekt(
+    zeile.kumulierteKosten = wertMitProvenance(
       kumulierteKosten,
       'Kumulierte Nettokosten (einmalige Steuern/Abgaben + Jahresreihe)',
       spaetesterStand(
@@ -309,7 +285,7 @@ export function berechnePrognose({
 
   const laufendeKostenKumuliert =
     laufendeKosten.kumuliert?.gesamt ??
-    wertObjekt(
+    wertMitProvenance(
       reihe.reduce((summe, zeile) => summe + numerisch(zeile.laufendeKosten), 0),
       'Summe der laufenden Kosten über den Prognosezeitraum (FR-011)',
       stichtag,
@@ -317,7 +293,7 @@ export function berechnePrognose({
 
   const elBezugKumuliert =
     beteiligung.elBezuege ??
-    wertObjekt(
+    wertMitProvenance(
       reihe.reduce((summe, zeile) => summe + numerisch(zeile.el), 0),
       'Summe EL-Bezug über den Prognosezeitraum (FR-013)',
       stichtag,
@@ -326,7 +302,7 @@ export function berechnePrognose({
   const beteiligungKindWert =
     numerisch(beteiligung.rueckerstattung) +
     numerisch(beteiligung.sozialhilfeRueckgriff);
-  const beteiligungKind = wertObjekt(
+  const beteiligungKind = wertMitProvenance(
     beteiligungKindWert,
     'Beteiligung des Kindes: EL-Rückerstattung durch Erben + Sozialhilfe-Rückgriff (FR-014)',
     spaetesterStand(
@@ -368,7 +344,7 @@ export function berechnePrognose({
     summeEl -
     numerisch(beteiligung.rueckerstattung) -
     numerisch(beteiligung.sozialhilfeRueckgriff);
-  const endposition = wertObjekt(
+  const endposition = wertMitProvenance(
     endpositionWert,
     'Endposition am Prognosezeitraum: Nachlass + Hausgegenwert (lebzeitig) − einmalige Steuern/Abgaben − laufende Kosten − Heimkosten + EL-Bezug − Beteiligung des Kindes (FR-015)',
     spaetesterStand(

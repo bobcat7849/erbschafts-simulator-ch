@@ -20,48 +20,14 @@
 // Jeder Ergebniswert trägt `{ wert, quelle, stand }`; ungerundet gerechnet,
 // gerundet wird erst in der Anzeige (C-004).
 
-function istZahl(wert) {
-  return typeof wert === 'number' && Number.isFinite(wert);
-}
-
-function verlangeText(wert, bezeichnung) {
-  if (typeof wert !== 'string' || wert.trim().length === 0) {
-    throw new Error(`Parameter ${bezeichnung}: quelle/stand fehlt`);
-  }
-  return wert;
-}
-
-function verlangeZahl(wert, bezeichnung) {
-  if (!istZahl(wert)) {
-    throw new Error(`Parameter ${bezeichnung}: Zahl fehlt oder ist offen`);
-  }
-  return wert;
-}
-
-function pruefeParameter(parameter, name) {
-  if (!parameter || typeof parameter !== 'object') {
-    throw new Error(`Parameter «${name}» fehlt`);
-  }
-  verlangeText(parameter.quelle, `${name}.quelle`);
-  verlangeText(parameter.stand, `${name}.stand`);
-  return parameter;
-}
-
-function wertMitProvenance(wert, quelle, stand, extra = {}) {
-  verlangeText(quelle, 'quelle');
-  verlangeText(stand, 'stand');
-  return { wert, quelle, stand, ...extra };
-}
-
-function spaetesterStand(staende) {
-  const gueltig = staende.filter(
-    (stand) => typeof stand === 'string' && stand.trim().length > 0,
-  );
-  if (gueltig.length === 0) {
-    throw new Error('Summe ohne Stand');
-  }
-  return gueltig.sort().at(-1);
-}
+import {
+  istZahl,
+  pruefeParameter,
+  spaetesterStand,
+  verlangeText,
+  verlangeZahl,
+  wertMitProvenance,
+} from '../parameter.js';
 
 function liesElReihe(elVerlauf) {
   const reihe = Array.isArray(elVerlauf) ? elVerlauf : elVerlauf?.reihe;
