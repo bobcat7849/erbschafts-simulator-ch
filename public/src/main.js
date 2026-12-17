@@ -14,6 +14,8 @@ import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
 import { berechnePflegeheim } from './engines/pflegeheim.js';
 import { berechneEL } from './engines/el.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
+import { berechneBeteiligung } from './engines/beteiligung.js';
+import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
 
 const WEG_LABEL = {
   erbfall: 'Erbfall',
@@ -206,6 +208,36 @@ async function zeigePflegeheimUndEl(dokument, eingabe) {
   }
 }
 
+async function zeigeBeteiligung(dokument, eingabe) {
+  try {
+    const { kantonModelle, bund } = await ladeKantonsmodelle();
+    const kantonModell = kantonModelle[eingabe.kanton];
+    if (!kantonModell) return;
+    const el = berechneEL({
+      eingabe,
+      kantonModell,
+      bundModell: bund,
+    });
+    const ergebnis = berechneBeteiligung({
+      eingabe,
+      bundModell: bund,
+      elVerlauf: el,
+    });
+    rendereAbschnittBeteiligung(
+      dokument,
+      dokument.getElementById('ergebnis'),
+      ergebnis,
+    );
+  } catch (fehler) {
+    const behaelter = dokument.getElementById('ergebnis');
+    if (!behaelter) return;
+    const meldung = dokument.createElement('p');
+    meldung.className = 'meldung-titel';
+    meldung.textContent = 'Beteiligung des Kindes konnte nicht berechnet werden.';
+    behaelter.append(meldung);
+  }
+}
+
 async function zeigeKantonsmodell(dokument) {
   const kantonFeld = dokument.getElementById?.('kanton');
   const info = dokument.getElementById?.('kantonmodell-info');
@@ -266,6 +298,7 @@ export function starteApp(dokument = globalThis.document) {
       await zeigeLaufendeKosten(dokument, ergebnis.eingabe);
       await zeigeTransfer(dokument, ergebnis.eingabe);
       await zeigePflegeheimUndEl(dokument, ergebnis.eingabe);
+      await zeigeBeteiligung(dokument, ergebnis.eingabe);
     } else {
       dokument.getElementById('eingabe-zusammenfassung')?.replaceChildren();
     }
