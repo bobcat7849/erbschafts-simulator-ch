@@ -1,7 +1,7 @@
 # Requirements — Erbschafts-Simulator CH
 
 **Projekt:** Vergleich Erbfall, Schenkung, gemischte Schenkung eines Hauses inkl. Pflegeheimkosten
-**Stand:** 16. Dezember 2026 · Stage 1 (Requirements) abgeschlossen
+**Stand:** 17. Dezember 2026 · Stage 1 (Requirements) abgeschlossen; E9-Nachführung EL/Haus per 17.12.2026
 **Ursprung und Entscheidungsprotokoll:** [bobcat7849/home#2](https://github.com/bobcat7849/home/issues/2)
 **Glossar:** [docs/glossary.md](glossary.md)
 
@@ -13,7 +13,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 
 **Rolle:** Privatperson (Laie; typischerweise das erwachsene Kind, das mit den Eltern plant). Keine Fachrolle in V1.
 
-## 2 Entscheidungen (Nutzerantworten vom 16.12.2026)
+## 2 Entscheidungen (Nutzerantworten vom 16.12.2026; E9 vom 17.12.2026)
 
 | Nr | Bereich | Entscheidung |
 |----|---------|--------------|
@@ -25,13 +25,14 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 | E6 | Unterhaltskosten | **Inklusive Steuerfolgen**: Eigenmietwert-Effekt und Vermögenssteuer-Effekt je Eigentümer. |
 | E7 | Pflegeheimmodell | **Generisch nach Bundesrecht**: Eigenanteil max. CHF 23.00/Tag, OKP-Plateaus CHF 9.60–115.20/Tag (12 Stufen), EL-Rückerstattung durch Erben nach Art. 16a/16b ELG (10 Jahre, Nachlass > CHF 40 000). «Art. 441 Abs. 3 ZGB» und die Begriffe «Tarif ASP/SO», «Betragsgutschrift», «Pfandeinbehalt» sind kantonsspezifisch und **verworfen** bzw. nur generisch abgebildet. |
 | E8 | Veröffentlichung | **Eigenes Produkt-Repo** (dieses), Projektseite `https://<user>.github.io/erbschafts-simulator-ch`, **automatisches Deploy per GitHub-Actions-Workflow** bei Push auf `main`. |
+| E9 | EL: selbstbewohntes Haus | **Gesetzeskonform statt Vereinfachung** (17.12.2026): Die selbstbewohnte Liegenschaft zählt, solange der Elternteil Eigentümer ist und selbst bewohnt, **nicht** zum Reinvermögen für die Vermögensschwelle (Art. 9a Abs. 2 ELG, SR 818.441) und im Vermögensverzehr nur mit dem **CHF 112 500 übersteigenden Wert** (Art. 11 lit. c ELG); beide Quellen mit Stichtag 1.1.2026 (konsolidierte ELG-Ausgabe, Fedlex `eli/cc/2007/804/20260101`). Nach lebzeitiger Übertragung (Schenkung) ist der Elternteil nicht mehr Eigentümer — die Transfer-Engine-Ereignisfolge bleibt massgebend. Ersetzt das bisherige Modell «Haus zählt ungekürzt zum EL-Vermögen» (unzulässige Vereinfachung). Die EL-Rückerstattung durch Erben (FR-014, Art. 16a/16b ELG) bleibt unverändert: Sie rechnet auf bezogenen Leistungen auf, nicht auf Vermögen. |
 
 ## 3 Fachdomäne und vereinfachte Modellwelt
 
 ### 3.1 Bundesrechtliche Basis (Rechtstand Dezember 2026)
 
 - **Pflegeheimkosten:** Pflegetaxe nach 12 Pflegestufen (Plateaus zu 20 Minuten; OKP-Beitrag CHF 9.60–115.20/Tag, Art. 7a Abs. 3 KLV); Eigenanteil des Bewohners max. CHF 23.00/Tag (20 % des Höchstbeitrags; Art. 25a Abs. 5 KVG, Art. 7c KLV); Restfinanzierung durch Kanton/Gemeinde; Betreuungs- und Hotellerietaxe voll zulasten des Bewohners.
-- **EL im Heim:** anerkannte Ausgaben = Tagestaxe (kantonal begrenzbar, Art. 10 Abs. 2 ELG), Betrag für persönliche Auslagen (kantonal) und KVG-Prämien; anrechenbare Einnahmen: Renten, Vermögensertrag und Vermögensverzehr (Freibetrag CHF 30 000/50 000; im Heim kantonal bis 1/5 jährlich, Art. 11 ELG); Vermögensschwelle CHF 100 000/200 000 (Art. 9a ELG). EL-Anmeldung innert 6 Monaten ab Heimeintritt (Art. 12 Abs. 2 ELG).
+- **EL im Heim:** anerkannte Ausgaben = Tagestaxe (kantonal begrenzbar, Art. 10 Abs. 2 ELG), Betrag für persönliche Auslagen (kantonal) und KVG-Prämien; anrechenbare Einnahmen: Renten, Vermögensertrag und Vermögensverzehr (Basis: Reinvermögen über Freibetrag CHF 30 000/50 000; Verzehr 1/15, für Altersrentner 1/10, im Heim kantonal erhöhbar bis max. 1/5, Art. 11 Abs. 1 lit. c und Abs. 2 ELG); Vermögensschwelle CHF 100 000/200 000 — Anspruch nur bei Reinvermögen unterhalb der Schwelle, exakt 100 000 → kein Anspruch (Art. 9a Abs. 1 ELG). Selbstbewohnte Liegenschaft (E9): nicht zum Reinvermögen der Vermögensschwelle, solange der Elternteil Eigentümer ist und selbst bewohnt (Art. 9a Abs. 2 ELG); im Vermögensverzehr nur mit dem CHF 112 500 übersteigenden Wert (Art. 11 lit. c ELG); nach lebzeitiger Übertragung ist der Elternteil nicht mehr Eigentümer — die Transfer-Engine-Ereignisfolge bleibt massgebend. EL-Anmeldung innert 6 Monaten ab Heimeintritt (Art. 12 Abs. 2 ELG).
 - **Beteiligung des Kindes:** rückzahlbare Vorschüsse der EL-/Fürsorgestelle (generisch, ohne kantonale Pfandbesonderheiten); Drittauszahlung ans Heim (Art. 21c ELV); nach dem Tod EL-Rückerstattung durch Erben: EL der letzten 10 Jahre, soweit der Nachlass CHF 40 000 übersteigt (Art. 16a/16b ELG, seit 1.1.2021); Sozialhilfe-Rückgriff kantonal, in der Praxis meist auf den Pflichtteil begrenzt (SKOS).
 - **Erbrecht:** Pflichtteil = Hälfte des gesetzlichen Erbanspruchs (Nachkommen, Ehegatte; Art. 470/471 ZGB, Rev. per 1.1.2023); lebzeitige Zuwendung ans Kind = Erbvorbezug (Art. 626/627 ZGB); Herabsetzung bei Pflichtteilsverletzung (Art. 522/527 ZGB).
 - **Modellgrenze:** Der Eigenmietwert entfällt schweizweit per **1.1.2029** (Systemwechsel Wohneigentumsbesteuerung; Bundesbeschluss in Kraft gesetzt per 1.4.2026); mit ihm entfällt bei selbstbewohntem Wohneigentum der Abzug der Unterhaltskosten. Prognosen über den Horizont 2028 hinaus sind mit heutigem Recht nicht ohne Weiteres vergleichbar; der Simulator kennzeichnet das (C-002 Stichtag).
@@ -80,8 +81,8 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 | FR-009 | Gemischte Schenkung besteuern | Als Privatperson möchte ich für die gemischte Schenkung die steuerbare Zuwendung nach kantonalen Regeln berechnet bekommen (BE: Differenz zum amtlichen Wert; ZH: Differenz zum Verkehrswert, Vermutung ab ca. 25 %), damit dieser Weg vergleichbar bleibt. | High | Offen |
 | FR-010 | Transferabgaben ausweisen | Als Privatperson möchte ich anfallende Handänderungssteuer (BE: 1.8 %, Nachkommen befreit; ZH: keine) und die Grundstückgewinnsteuer-Folgen (vollständiger Aufschub bei Schenkung und gemischter Schenkung) ausgewiesen bekommen, damit die einmaligen Kosten vollständig sind. | Medium | Offen |
 | FR-011 | Laufende Kosten berechnen | Als Privatperson möchte ich die laufenden Kosten je Jahr und Person berechnet bekommen (Liegenschaftssteuer, Vermögenssteuer-Effekt, Eigenmietwert-Effekt [E6], Versicherungs-/Unterhalts-Pauschale), damit der mehrjährige Vergleich stimmt. | High | Offen |
-| FR-012 | Pflegeheimkosten aufschlüsseln | Als Privatperson möchte ich die Heimkosten aufgeschlüsselt sehen (Pflegetaxe: Pflegebeitrag nach Plateaus [12 Stufen, OKP], Eigenanteil max. CHF 23.00/Tag, Restfinanzierung; dazu Betreuungs- und Hotellerietaxe), damit sichtbar ist, was der Elternteil selbst trägt. | High | Offen |
-| FR-013 | EL-Anspruch berechnen | Als Privatperson möchte ich den EL-Anspruch des Elternteils je Szenario berechnet bekommen (Tagestaxe-Höchstbetrag, persönliche Auslagen, Vermögensverzehr, Vermögensschwelle), damit ich sehe, wie die Hausübertragung den Anspruch ändert. | High | Offen |
+| FR-012 | Pflegeheimkosten aufschlüsseln | Als Privatperson möchte ich die Heimkosten aufgeschlüsselt sehen (Pflegetaxe: Pflegebeitrag nach Plateaus [12 Stufen, OKP], Eigenanteil max. CHF 23.00/Tag, Restfinanzierung; dazu Betreuungs- und Hotellerietaxe), damit sichtbar ist, was der Elternteil selbst trägt; der durch Ergänzungsleistungen gedeckte Anteil richtet sich nach FR-013 (E9). | High | Offen |
+| FR-013 | EL-Anspruch berechnen | Als Privatperson möchte ich den EL-Anspruch des Elternteils je Szenario berechnet bekommen (Tagestaxe-Höchstbetrag, persönliche Auslagen, Vermögensverzehr, Vermögensschwelle; E9: das selbstbewohnte Haus zählt nicht zum Reinvermögen der Schwelle, solange der Elternteil Eigentümer ist und selbst bewohnt [Art. 9a Abs. 2 ELG], und im Verzehr nur mit dem CHF 112 500 übersteigenden Wert [Art. 11 lit. c ELG]; nach lebzeitiger Übertragung ist der Elternteil nicht mehr Eigentümer — die Transfer-Engine-Ereignisfolge bleibt massgebend), damit ich sehe, wie die Hausübertragung den Anspruch ändert. | High | Offen |
 | FR-014 | Beteiligung des Kindes ausweisen | Als Privatperson möchte ich ausgewiesen bekommen, wie die empfangende Person an den Pflegekosten beteiligt wird (rückzahlbare Vorschüsse, Sicherheiten, EL-Rückerstattung durch Erben nach Art. 16a/16b ELG, Sozialhilfe-Rückgriff auf den Pflichtteil), damit der volle Preis je Weg sichtbar wird. | High | Offen |
 | FR-015 | Szenarien vergleichen | Als Privatperson möchte ich eine Vergleichstabelle über Erbfall, Schenkung und gemischte Schenkung (Steuern, laufende Kosten, EL-Bezug, Beteiligung des Kindes, Endposition am Prognosezeitraum), damit ich die Wege auf einen Blick vergleichen kann. | High | Offen |
 | FR-016 | Annahmen anpassen | Als Privatperson möchte ich zentrale Annahmen anpassen (Pflegestufe, Hotellerietaxe, Prognosejahre, Bemessungssatz), damit ich die Bandbreite der Ergebnisse sehe. | Medium | Offen |
@@ -115,7 +116,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 ## 7 Quellen (Rechtstand)
 
 - KVG Art. 25a und KLV Art. 7a/7c — OKP-Beiträge in 12 Stufen CHF 9.60–115.20/Tag, Eigenanteil max. CHF 23.00/Tag (BAG-Faktenblätter 2024; Preisüberwacher; BS-Merkblatt 2026).
-- ELG Art. 9a, 10, 11, 12, 16a, 16b; ELV Art. 21c, 22 — EL-Berechnung im Heim, Vermögensverzehr/-schwelle, Drittauszahlung, EL-Rückerstattung durch Erben (BSV-Broschüre Stand 1.1.2025; BSV-FAQ; WEL Stand 1.1.2026).
+- ELG Art. 9a, 10, 11, 12, 16a, 16b; ELV Art. 21c, 22 — EL-Berechnung im Heim, Vermögensverzehr/-schwelle, Drittauszahlung, EL-Rückerstattung durch Erben (BSV-Broschüre Stand 1.1.2025; BSV-FAQ; WEL Stand 1.1.2026). Art. 9a Abs. 1/2 und Art. 11 Abs. 1 lit. c/Abs. 2 verifiziert an der konsolidierten ELG-Ausgabe per 1.1.2026 (SR 818.441, Fedlex eli/cc/2007/804/20260101).
 - BSV-Mitteilungen Nr. 497 (2025) — kantonale Begrenzung der anrechenbaren Heimkosten (BE 180.55–203.55; ZH 268.–).
 - ZGB Art. 470/471 (Rev. per 1.1.2023), 626/627, 522/527, 328; OR Art. 239.
 - Bern: ESchG BE (belex 662.1), Art. 8 (gemischte Schenkung), Art. 9 (Befreiung Nachkommen), Art. 15; TaxInfo BE «Schenkungssteuer» und «Aufschub der Grundstückgewinnsteuer bei gemischten Schenkungen – Neue Praxis» (23.7.2026); HG BE (belex 215.326.2) Handänderungssteuer 1.8 %; ESTV Steuermäppchen 2025 (Tarif, Liegenschaftssteuer fakultativ max. 1.5 ‰).
