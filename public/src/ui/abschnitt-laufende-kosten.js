@@ -2,6 +2,8 @@
 // Laufende-Kosten-Engine (FR-011, E6, C-002, C-004). Anzeige rundet ganze Franken.
 
 import { rundeChf } from '../eingabe.js';
+import { ergaenzeQuellenAusweis } from './quellen.js';
+import { erstelleBegriffsLinks } from './terminologie.js';
 
 const EIGENTUEMER_LABEL = {
   elternteil: 'Elternteil',
@@ -14,11 +16,16 @@ function formatiereChf(wert) {
   return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
 }
 
-function setzeZelle(dokument, zeile, text, quelle, stand) {
+function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
   const zelle = dokument.createElement('td');
   zelle.textContent = text;
-  if (quelle) {
-    zelle.title = stand ? `${quelle} (Stand ${stand})` : quelle;
+  if (provenance?.quelle) {
+    zelle.title = provenance.stand
+      ? `${provenance.quelle} (Stand ${provenance.stand})`
+      : provenance.quelle;
+  }
+  if (provenance) {
+    ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
   }
   zeile.append(zelle);
 }
@@ -27,7 +34,7 @@ function setzeZelle(dokument, zeile, text, quelle, stand) {
  * Rendert die Jahresreihe der laufenden Kosten je Jahr und Eigentümer in den
  * Ergebnisbereich. DOM-Frei importierbar; benötigt ein Dokument-Objekt.
  */
-export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis) {
+export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter) return;
 
   let abschnitt = dokument.getElementById?.('ergebnis-laufende-kosten');
@@ -46,6 +53,15 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis) {
   const titel = dokument.createElement('h3');
   titel.textContent = 'Laufende Kosten je Jahr und Eigentümer';
   abschnitt.append(titel);
+
+  const begriffe = erstelleBegriffsLinks(dokument, [
+    'Liegenschaftssteuer',
+    'Vermögenssteuer',
+    'Eigenmietwert',
+    'Steuerwert',
+    'Verkehrswert',
+  ]);
+  if (begriffe) abschnitt.append(begriffe);
 
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-laufende-kosten';
@@ -84,8 +100,8 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis) {
         dokument,
         tr,
         formatiereChf(komponente.wert),
-        komponente.quelle,
-        komponente.stand,
+        komponente,
+        optionen,
       );
     }
     setzeZelle(dokument, tr, zeile.kennzeichnung?.text ?? '');
@@ -101,4 +117,11 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis) {
     `Kind ${formatiereChf(ergebnis.kumuliert.kind.wert)} · ` +
     `Gesamt ${formatiereChf(ergebnis.kumuliert.gesamt.wert)}`;
   abschnitt.append(summen);
+  for (const summe of [
+    ergebnis.kumuliert.elternteil,
+    ergebnis.kumuliert.kind,
+    ergebnis.kumuliert.gesamt,
+  ]) {
+    ergaenzeQuellenAusweis(dokument, abschnitt, summe, optionen);
+  }
 }

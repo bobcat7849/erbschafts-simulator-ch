@@ -3,6 +3,8 @@
 // importierbar; benötigt ein Dokument-Objekt.
 
 import { rundeChf } from '../eingabe.js';
+import { ergaenzeQuellenAusweis } from './quellen.js';
+import { erstelleBegriffsLinks } from './terminologie.js';
 
 const WEG_LABEL = {
   erbfall: 'Erbfall',
@@ -16,7 +18,7 @@ function formatiereChf(wert) {
   return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 0 }).format(gerundet)} CHF`;
 }
 
-function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride) {
+function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride, optionen = {}) {
   const zeile = dokument.createElement('tr');
   const kopf = dokument.createElement('th');
   kopf.scope = 'row';
@@ -29,6 +31,7 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride) {
       ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
       : wertObjekt.quelle;
   }
+  ergaenzeQuellenAusweis(dokument, zelle, wertObjekt, optionen);
   zeile.append(kopf, zelle);
   tabelle.append(zeile);
 }
@@ -38,7 +41,7 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride) {
  * Pflichtteil, Sozialhilfe-Rückgriff und Hinweis-Bausteine) in den
  * Ergebnisbereich.
  */
-export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis) {
+export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter || !ergebnis) return;
 
   let abschnitt = dokument.getElementById?.('ergebnis-beteiligung');
@@ -58,6 +61,22 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis) {
   titel.textContent = `Beteiligung des Kindes — ${WEG_LABEL[ergebnis.weg] ?? ergebnis.weg}`;
   abschnitt.append(titel);
 
+  const begriffe = erstelleBegriffsLinks(dokument, [
+    'Erbfall',
+    'Schenkung',
+    'Gemischte Schenkung',
+    'Ergänzungsleistungen (EL)',
+    'Rückzahlbare Vorschüsse',
+    'Pfandeinbehalt',
+    'Drittauszahlung',
+    'EL-Rückerstattung durch Erben',
+    'Pflichtteil',
+    'Sozialhilfe-Rückgriff auf Erben',
+    'Verwandtenunterstützung',
+    'Erbvorbezug',
+  ]);
+  if (begriffe) abschnitt.append(begriffe);
+
   const vergleich = dokument.createElement('p');
   vergleich.className = 'summe-beteiligung';
   vergleich.textContent =
@@ -68,30 +87,42 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis) {
     ? `${ergebnis.elBezuege.quelle} (Stand ${ergebnis.elBezuege.stand})`
     : '';
   abschnitt.append(vergleich);
+  for (const wertObjekt of [
+    ergebnis.elBezuege,
+    ergebnis.nachlass,
+    ergebnis.rueckerstattung,
+  ]) {
+    ergaenzeQuellenAusweis(dokument, abschnitt, wertObjekt, optionen);
+  }
 
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-beteiligung';
 
-  setzeZeile(dokument, tabelle, 'Kumulierte EL-Bezüge', ergebnis.elBezuege);
+  setzeZeile(dokument, tabelle, 'Kumulierte EL-Bezüge', ergebnis.elBezuege, undefined, optionen);
   setzeZeile(
     dokument,
     tabelle,
     `EL-Bezüge der letzten ${ergebnis.rueckerstattung.jahre ?? 10} Jahre`,
     ergebnis.elLetzteJahre,
+    undefined,
+    optionen,
   );
-  setzeZeile(dokument, tabelle, 'Nachlass', ergebnis.nachlass);
+  setzeZeile(dokument, tabelle, 'Nachlass', ergebnis.nachlass, undefined, optionen);
   setzeZeile(
     dokument,
     tabelle,
     'EL-Rückerstattung durch Erben',
     ergebnis.rueckerstattung,
     `${formatiereChf(ergebnis.rueckerstattung.wert)} — ${ergebnis.rueckerstattung.begruendung ?? ''}`,
+    optionen,
   );
   setzeZeile(
     dokument,
     tabelle,
     'Pflichtteil (½ des gesetzlichen Erbanspruchs)',
     ergebnis.pflichtteil,
+    undefined,
+    optionen,
   );
   setzeZeile(
     dokument,
@@ -102,6 +133,7 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis) {
       (ergebnis.sozialhilfeRueckgriff.begrenzt
         ? ` (gefordert ${formatiereChf(ergebnis.sozialhilfeRueckgriff.gefordert)}, begrenzt auf den Pflichtteil)`
         : ''),
+    optionen,
   );
 
   abschnitt.append(tabelle);

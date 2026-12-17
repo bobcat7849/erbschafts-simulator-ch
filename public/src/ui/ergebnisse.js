@@ -5,6 +5,8 @@
 
 import { rundeChf } from '../eingabe.js';
 import { WEGE, WEG_LABEL } from '../engines/prognose.js';
+import { ergaenzeQuellenAusweis } from './quellen.js';
+import { erstelleBegriffsLinks } from './terminologie.js';
 
 const FARBEN = {
   erbfall: '#1f4e79',
@@ -161,7 +163,7 @@ export function rendereSvgZeitreihe(vergleich, optionen = {}) {
  * Ergebnisbereich. Alle Werte werden nur für die Anzeige auf ganze Franken
  * gerundet (C-004); die Engine-Werte bleiben ungerundet.
  */
-export function rendereErgebnisse(dokument, behaelter, vergleich) {
+export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {}) {
   if (!dokument || !behaelter || !vergleich) return;
 
   let abschnitt = dokument.getElementById?.('ergebnis-vergleich');
@@ -180,6 +182,30 @@ export function rendereErgebnisse(dokument, behaelter, vergleich) {
   const titel = dokument.createElement('h3');
   titel.textContent = 'Vergleich der Übertragungswege';
   abschnitt.append(titel);
+
+  if (optionen.stichtag) {
+    const stichtag = dokument.createElement('p');
+    stichtag.className = 'stichtag-hinweis';
+    stichtag.textContent = `Kantonsmodell-Stichtag: ${optionen.stichtag}`;
+    abschnitt.append(stichtag);
+  }
+
+  const begriffe = erstelleBegriffsLinks(dokument, [
+    'Erbfall',
+    'Schenkung',
+    'Gemischte Schenkung',
+    'Prognosezeitraum',
+    'Erbschaftssteuer',
+    'Schenkungssteuer',
+    'Handänderungssteuer',
+    'Grundstückgewinnsteuer',
+    'Liegenschaftssteuer',
+    'Vermögenssteuer',
+    'Eigenmietwert',
+    'Ergänzungsleistungen (EL)',
+    'Pflichtteil',
+  ]);
+  if (begriffe) abschnitt.append(begriffe);
 
   const zeitraum = dokument.createElement('p');
   const start = vergleich.heimJahr ?? vergleich.wege?.[WEGE[0]]?.heimJahr;
@@ -223,6 +249,7 @@ export function rendereErgebnisse(dokument, behaelter, vergleich) {
           ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
           : wertObjekt.quelle;
       }
+      ergaenzeQuellenAusweis(dokument, zelle, wertObjekt, optionen);
       zeile.append(zelle);
     }
     koerper.append(zeile);
@@ -234,6 +261,13 @@ export function rendereErgebnisse(dokument, behaelter, vergleich) {
   zeitreihe.className = 'zeitreihe';
   zeitreihe.innerHTML = rendereSvgZeitreihe(vergleich);
   abschnitt.append(zeitreihe);
+
+  for (const weg of WEGE) {
+    const kumulierte = vergleich.wege?.[weg]?.reihe?.[0]?.kumulierteKosten;
+    if (kumulierte) {
+      ergaenzeQuellenAusweis(dokument, abschnitt, kumulierte, optionen);
+    }
+  }
 
   const hinweise = [];
   for (const weg of WEGE) {

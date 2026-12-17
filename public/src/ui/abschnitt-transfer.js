@@ -3,6 +3,8 @@
 // benötigt ein Dokument-Objekt.
 
 import { rundeChf } from '../eingabe.js';
+import { ergaenzeQuellenAusweis } from './quellen.js';
+import { erstelleBegriffsLinks } from './terminologie.js';
 
 const WEG_LABEL = {
   erbfall: 'Erbfall',
@@ -21,7 +23,7 @@ function formatiereProzent(wert) {
   return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 2 }).format(wert)} %`;
 }
 
-function setzeZeile(dokument, tabelle, label, text, provenance) {
+function setzeZeile(dokument, tabelle, label, text, provenance, optionen = {}) {
   const zeile = dokument.createElement('tr');
   const kopf = dokument.createElement('th');
   kopf.scope = 'row';
@@ -33,6 +35,7 @@ function setzeZeile(dokument, tabelle, label, text, provenance) {
       ? `${provenance.quelle} (Stand ${provenance.stand})`
       : provenance.quelle;
   }
+  ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
   zeile.append(kopf, zelle);
   tabelle.append(zeile);
 }
@@ -45,7 +48,7 @@ function wertText(wert) {
  * Rendert die einmaligen Steuern und Abgaben eines Übertragungswegs in den
  * Ergebnisbereich (ersetzt einen früheren Transfer-Abschnitt).
  */
-export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
+export function rendereAbschnittTransfer(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter || !ergebnis) return;
 
   let abschnitt = dokument.getElementById?.('ergebnis-transfer');
@@ -65,6 +68,20 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
   titel.textContent = `Einmalige Steuern und Abgaben — ${WEG_LABEL[ergebnis.weg] ?? ergebnis.weg}`;
   abschnitt.append(titel);
 
+  const begriffe = erstelleBegriffsLinks(dokument, [
+    'Erbfall',
+    'Schenkung',
+    'Gemischte Schenkung',
+    'Erbschaftssteuer',
+    'Schenkungssteuer',
+    'Bemessungssatz',
+    'Steuerwert',
+    'Verkehrswert',
+    'Handänderungssteuer',
+    'Grundstückgewinnsteuer',
+  ]);
+  if (begriffe) abschnitt.append(begriffe);
+
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-transfer';
 
@@ -75,6 +92,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
     `${wertText(ergebnis.erbSchenkungsSteuer.wert)}` +
       (ergebnis.erbSchenkungsSteuer.befreit ? ' (befreit)' : ''),
     ergebnis.erbSchenkungsSteuer,
+    optionen,
   );
 
   setzeZeile(
@@ -83,6 +101,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
     'Steuerbare Zuwendung',
     wertText(ergebnis.steuerbareZuwendung.wert),
     ergebnis.steuerbareZuwendung,
+    optionen,
   );
 
   if (ergebnis.gemischteSchenkung) {
@@ -97,9 +116,10 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
           ? ` (${formatiereProzent(gemischt.differenzProzent.wert)})`
           : ''),
       gemischt.bejaht,
+      optionen,
     );
     if (gemischt.ausweis) {
-      setzeZeile(dokument, tabelle, 'Ausweis', gemischt.ausweis, gemischt.bejaht);
+      setzeZeile(dokument, tabelle, 'Ausweis', gemischt.ausweis, gemischt.bejaht, optionen);
     }
   }
 
@@ -110,6 +130,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
     `${wertText(ergebnis.handaenderungssteuer.wert)}` +
       (ergebnis.handaenderungssteuer.befreit ? ' (befreit)' : ''),
     ergebnis.handaenderungssteuer,
+    optionen,
   );
 
   if (ergebnis.notariatsgebuehr) {
@@ -119,6 +140,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
       'Notariatsgebühr',
       wertText(ergebnis.notariatsgebuehr.wert),
       ergebnis.notariatsgebuehr,
+      optionen,
     );
   }
   if (ergebnis.grundbuchgebuehr) {
@@ -128,6 +150,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
       'Grundbuchgebühr',
       wertText(ergebnis.grundbuchgebuehr.wert),
       ergebnis.grundbuchgebuehr,
+      optionen,
     );
   }
 
@@ -137,6 +160,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis) {
     'Grundstückgewinnsteuer',
     `Aufschub: ${ergebnis.grundstueckgewinnsteuer.aufschub.wert}`,
     ergebnis.grundstueckgewinnsteuer.aufschub,
+    optionen,
   );
 
   abschnitt.append(tabelle);

@@ -152,6 +152,7 @@ async function zeigeVergleich(dokument, eingabe) {
       dokument,
       dokument.getElementById('ergebnis'),
       vergleich,
+      { stichtag: kantonModell.stichtag },
     );
   } catch (fehler) {
     const behaelter = dokument.getElementById('ergebnis');
@@ -177,6 +178,7 @@ async function zeigeLaufendeKosten(dokument, eingabe) {
       dokument,
       dokument.getElementById('ergebnis'),
       ergebnis,
+      { stichtag: kantonModell.stichtag },
     );
   } catch (fehler) {
     const behaelter = dokument.getElementById('ergebnis');
@@ -198,6 +200,7 @@ async function zeigeTransfer(dokument, eingabe) {
       dokument,
       dokument.getElementById('ergebnis'),
       ergebnis,
+      { stichtag: kantonModell.stichtag },
     );
   } catch (fehler) {
     const behaelter = dokument.getElementById('ergebnis');
@@ -224,6 +227,7 @@ async function zeigePflegeheimUndEl(dokument, eingabe) {
       dokument,
       dokument.getElementById('ergebnis'),
       { pflegeheim, el },
+      { stichtag: kantonModell.stichtag },
     );
   } catch (fehler) {
     const behaelter = dokument.getElementById('ergebnis');
@@ -254,6 +258,7 @@ async function zeigeBeteiligung(dokument, eingabe) {
       dokument,
       dokument.getElementById('ergebnis'),
       ergebnis,
+      { stichtag: kantonModell.stichtag },
     );
   } catch (fehler) {
     const behaelter = dokument.getElementById('ergebnis');

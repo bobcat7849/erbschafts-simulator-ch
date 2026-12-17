@@ -219,3 +219,29 @@ section {
 .vergleich-hinweise {
   font-size: 0.9rem;
 }
+
+.glossar-begriffe,
+.glossar-hinweis,
+.stichtag-hinweis {
+  font-size: 0.85rem;
+  color: #555;
+  margin: 0.35rem 0;
+}
+
+.quellen-ausweis {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #555;
+}
+
+.quellen-ausweis summary {
+  cursor: pointer;
+}
+
+.quellen-ausweis p {
+  margin: 0.15rem 0;
+}
+
+.glossar-link {
+  text-decoration: underline;
+}

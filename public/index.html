@@ -9,7 +9,7 @@
 <body>
   <header class="kopf">
     <h1>Erbschafts-Simulator Schweiz</h1>
-    <p class="untertitel">Hausübertragung vergleichen: Erbfall, Schenkung und gemischte Schenkung für die Kantone Bern und Zürich.</p>
+    <p class="untertitel">Hausübertragung vergleichen: <a href="glossar.html#erbfall">Erbfall</a>, <a href="glossar.html#schenkung">Schenkung</a> und <a href="glossar.html#gemischte-schenkung">gemischte Schenkung</a> für die Kantone Bern und Zürich.</p>
     <nav aria-label="Seiten">
       <a href="glossar.html">Glossar</a>
     </nav>
@@ -53,6 +53,7 @@
               <option value="schenkung">Schenkung</option>
               <option value="gemischte-schenkung">Gemischte Schenkung</option>
             </select>
+            <p class="feldhilfe"><a href="glossar.html#erbfall">Erbfall</a>, <a href="glossar.html#schenkung">Schenkung</a> oder <a href="glossar.html#gemischte-schenkung">gemischte Schenkung</a>.</p>
           </div>
           <div class="feld" id="feld-gegenleistung" hidden>
             <label for="gegenleistungChf">Gegenleistung (CHF)</label>
@@ -135,6 +136,7 @@
           <div class="feld">
             <label for="hotellerieBetreuungChfTag">Hotellerie-/Betreuungstaxe (CHF pro Tag)</label>
             <input id="hotellerieBetreuungChfTag" name="hotellerieBetreuungChfTag" type="number" min="1" step="0.01" inputmode="decimal" value="100">
+            <p class="feldhilfe"><a href="glossar.html#hotellerietaxe">Hotellerietaxe</a> und <a href="glossar.html#betreuungstaxe">Betreuungstaxe</a> zulasten des Bewohners.</p>
           </div>
           <div class="feld">
             <label for="prognosejahre">Prognosejahre</label>
@@ -160,8 +162,9 @@
     <section id="ergebnis" aria-labelledby="ergebnis-titel">
       <h2 id="ergebnis-titel">Ergebnis</h2>
       <p class="platzhalter">Die Vergleichsansicht erscheint nach «Berechnen» hier.</p>
+      <p class="glossar-hinweis">Fachbegriffe im <a href="glossar.html">Glossar</a> nachschlagen.</p>
       <aside class="disclaimer" role="note" aria-label="Haftungsausschluss">
-        <p>Dieser Simulator ersetzt keine Rechts-/Steuerberatung. Er verwendet vereinfachte Kantonsmodelle mit benanntem Stichtag; alle Ergebnisse sind unverbindliche Orientierung.</p>
+        <p>Dieser Simulator ersetzt keine Rechts-/Steuerberatung und ersetzt keine Rechts-, Steuer- oder Sozialberatung; unverbindliche Orientierung auf Basis vereinfachter Kantonsmodelle. Er verwendet vereinfachte Kantonsmodelle mit benanntem Stichtag.</p>
       </aside>
     </section>
   </main>

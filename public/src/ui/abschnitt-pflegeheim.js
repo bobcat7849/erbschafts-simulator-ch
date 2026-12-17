@@ -3,6 +3,8 @@
 // importierbar; benötigt ein Dokument-Objekt.
 
 import { rundeChf } from '../eingabe.js';
+import { ergaenzeQuellenAusweis } from './quellen.js';
+import { erstelleBegriffsLinks } from './terminologie.js';
 
 function formatiereChf(wert) {
   const gerundet = rundeChf(wert);
@@ -18,26 +20,25 @@ function formatiereChfTag(wert) {
   }).format(wert)} CHF/Tag`;
 }
 
-function setzeZelle(dokument, zeile, text, quelle, stand) {
+function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
   const zelle = dokument.createElement('td');
   zelle.textContent = text;
-  if (quelle) {
-    zelle.title = stand ? `${quelle} (Stand ${stand})` : quelle;
+  if (provenance?.quelle) {
+    zelle.title = provenance.stand
+      ? `${provenance.quelle} (Stand ${provenance.stand})`
+      : provenance.quelle;
+  }
+  if (provenance) {
+    ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
   }
   zeile.append(zelle);
 }
 
-function wertZelle(dokument, zeile, wertObjekt, formatiere) {
-  setzeZelle(
-    dokument,
-    zeile,
-    formatiere(wertObjekt.wert),
-    wertObjekt.quelle,
-    wertObjekt.stand,
-  );
+function wertZelle(dokument, zeile, wertObjekt, formatiere, optionen = {}) {
+  setzeZelle(dokument, zeile, formatiere(wertObjekt.wert), wertObjekt, optionen);
 }
 
-function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere) {
+function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere, optionen = {}) {
   const zeile = dokument.createElement('tr');
   const kopf = dokument.createElement('th');
   kopf.scope = 'row';
@@ -49,6 +50,7 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere) {
       ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
       : wertObjekt.quelle;
   }
+  ergaenzeQuellenAusweis(dokument, zelle, wertObjekt, optionen);
   zeile.append(kopf, zelle);
   tabelle.append(zeile);
 }
@@ -59,7 +61,7 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere) {
  * @param {object} behaelter Ergebnisbereich
  * @param {{ pflegeheim: object, el: object }} ergebnis
  */
-export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
+export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter || !ergebnis?.pflegeheim || !ergebnis?.el) return;
 
   let abschnitt = dokument.getElementById?.('ergebnis-pflegeheim');
@@ -80,16 +82,31 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
     `Pflegeheimkosten und Ergänzungsleistungen — Pflegestufe ${ergebnis.pflegeheim.pflegestufe}`;
   abschnitt.append(titel);
 
+  const begriffe = erstelleBegriffsLinks(dokument, [
+    'Pflegestufe',
+    'Pflegebeitrag nach Plateaus',
+    'Eigenanteil Pflege',
+    'Restfinanzierung',
+    'Tagestaxe',
+    'Hotellerietaxe',
+    'Betreuungstaxe',
+    'Ergänzungsleistungen (EL)',
+    'Vermögensverzehr',
+    'Vermögensschwelle',
+  ]);
+  if (begriffe) abschnitt.append(begriffe);
+
   const heim = ergebnis.pflegeheim;
   const heimTabelle = dokument.createElement('table');
   heimTabelle.className = 'tabelle-pflegeheim';
-  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', heim.okpBeitrag, formatiereChfTag);
+  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', heim.okpBeitrag, formatiereChfTag, optionen);
   setzeZeile(
     dokument,
     heimTabelle,
     `Anerkannte Pflegekosten (Faktor ${heim.anerkanntePflegekosten.faktor}${heim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
     heim.anerkanntePflegekosten,
     formatiereChfTag,
+    optionen,
   );
   setzeZeile(
     dokument,
@@ -97,6 +114,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
     `Eigenanteil (max. ${formatiereChfTag(heim.eigenanteil.deckel).replace(' CHF/Tag', '')})${heim.eigenanteil.gedeckelt ? ', gedeckelt' : ''}`,
     heim.eigenanteil,
     formatiereChfTag,
+    optionen,
   );
   setzeZeile(
     dokument,
@@ -104,6 +122,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
     'Restfinanzierung',
     heim.restfinanzierung,
     formatiereChfTag,
+    optionen,
   );
   setzeZeile(
     dokument,
@@ -111,6 +130,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
     'Hotellerie-/Betreuungstaxe (zulasten Bewohner)',
     heim.hotellerieBetreuung,
     formatiereChfTag,
+    optionen,
   );
   abschnitt.append(heimTabelle);
 
@@ -144,14 +164,14 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
   for (const zeile of ergebnis.el.reihe) {
     const tr = dokument.createElement('tr');
     setzeZelle(dokument, tr, String(zeile.jahr));
-    wertZelle(dokument, tr, zeile.vermoegen, formatiereChf);
-    wertZelle(dokument, tr, zeile.tagestaxeJahr, formatiereChf);
-    wertZelle(dokument, tr, zeile.persoenlicheAuslagen, formatiereChf);
-    wertZelle(dokument, tr, zeile.kvgPraemie, formatiereChf);
-    wertZelle(dokument, tr, zeile.ausgaben, formatiereChf);
-    wertZelle(dokument, tr, zeile.renten, formatiereChf);
-    wertZelle(dokument, tr, zeile.vermoegensverzehr, formatiereChf);
-    wertZelle(dokument, tr, zeile.elAnspruch, formatiereChf);
+    wertZelle(dokument, tr, zeile.vermoegen, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.tagestaxeJahr, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.persoenlicheAuslagen, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.kvgPraemie, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.ausgaben, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.renten, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.vermoegensverzehr, formatiereChf, optionen);
+    wertZelle(dokument, tr, zeile.elAnspruch, formatiereChf, optionen);
     koerper.append(tr);
   }
   elTabelle.append(koerper);
@@ -161,6 +181,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis) {
   summe.className = 'summe-el';
   summe.textContent = `EL-Bezug kumuliert: ${formatiereChf(ergebnis.el.kumuliert.wert)}`;
   abschnitt.append(summe);
+  ergaenzeQuellenAusweis(dokument, abschnitt, ergebnis.el.kumuliert, optionen);
 
   if (Array.isArray(ergebnis.el.hinweise) && ergebnis.el.hinweise.length > 0) {
     const liste = dokument.createElement('ul');
