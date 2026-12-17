@@ -167,3 +167,55 @@ section {
   margin: 0;
   padding-left: 1.25rem;
 }
+
+.tabelle-vergleich,
+.tabelle-transfer,
+.tabelle-laufende-kosten,
+.tabelle-pflegeheim,
+.tabelle-el,
+.tabelle-beteiligung {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+  background: #fff;
+}
+
+.tabelle-vergleich th,
+.tabelle-vergleich td,
+.tabelle-transfer th,
+.tabelle-transfer td,
+.tabelle-laufende-kosten th,
+.tabelle-laufende-kosten td,
+.tabelle-pflegeheim th,
+.tabelle-pflegeheim td,
+.tabelle-el th,
+.tabelle-el td,
+.tabelle-beteiligung th,
+.tabelle-beteiligung td {
+  border: 1px solid var(--farbe-rand);
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+}
+
+.zeitreihe {
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+.zeitreihe-svg {
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--farbe-rand);
+}
+
+.zeitreihe-svg text {
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  fill: var(--farbe-text);
+}
+
+.vergleich-hinweise {
+  font-size: 0.9rem;
+}

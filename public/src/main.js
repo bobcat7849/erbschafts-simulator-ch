@@ -16,6 +16,8 @@ import { berechneEL } from './engines/el.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { berechneBeteiligung } from './engines/beteiligung.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
+import { berechneVergleich } from './engines/prognose.js';
+import { rendereErgebnisse } from './ui/ergebnisse.js';
 
 const WEG_LABEL = {
   erbfall: 'Erbfall',
@@ -134,6 +136,31 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
     liste.append(punkt);
   }
   behaelter.append(ueberschrift, liste);
+}
+
+async function zeigeVergleich(dokument, eingabe) {
+  try {
+    const { kantonModelle, bund } = await ladeKantonsmodelle();
+    const kantonModell = kantonModelle[eingabe.kanton];
+    if (!kantonModell) return;
+    const vergleich = berechneVergleich({
+      eingabe,
+      kantonModell,
+      bundModell: bund,
+    });
+    rendereErgebnisse(
+      dokument,
+      dokument.getElementById('ergebnis'),
+      vergleich,
+    );
+  } catch (fehler) {
+    const behaelter = dokument.getElementById('ergebnis');
+    if (!behaelter) return;
+    const meldung = dokument.createElement('p');
+    meldung.className = 'meldung-titel';
+    meldung.textContent = 'Vergleich der Übertragungswege konnte nicht berechnet werden.';
+    behaelter.append(meldung);
+  }
 }
 
 async function zeigeLaufendeKosten(dokument, eingabe) {
@@ -295,6 +322,7 @@ export function starteApp(dokument = globalThis.document) {
         dokument.getElementById('eingabe-zusammenfassung'),
         ergebnis.eingabe,
       );
+      await zeigeVergleich(dokument, ergebnis.eingabe);
       await zeigeLaufendeKosten(dokument, ergebnis.eingabe);
       await zeigeTransfer(dokument, ergebnis.eingabe);
       await zeigePflegeheimUndEl(dokument, ergebnis.eingabe);
