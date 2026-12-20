@@ -58,10 +58,11 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere, optionen =
 export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter || !ergebnis?.pflegeheim || !ergebnis?.el) return;
 
-  let abschnitt = dokument.getElementById?.('ergebnis-pflegeheim');
+  const abschnittId = `ergebnis-pflegeheim${optionen.abschnittIdSuffix ?? ''}`;
+  let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
-    abschnitt.id = 'ergebnis-pflegeheim';
+    abschnitt.id = abschnittId;
     const disclaimer = behaelter.querySelector?.('.disclaimer');
     if (disclaimer) {
       behaelter.insertBefore(abschnitt, disclaimer);
@@ -73,7 +74,8 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, option
 
   const titel = dokument.createElement('h3');
   titel.textContent =
-    `Pflegeheimkosten und Ergänzungsleistungen — Pflegestufe ${ergebnis.pflegeheim.pflegestufe}`;
+    `Pflegeheimkosten und Ergänzungsleistungen — Pflegestufe ${ergebnis.pflegeheim.pflegestufe}` +
+    (optionen.wegLabel ? ` — ${optionen.wegLabel}` : '');
   abschnitt.append(titel);
 
   const begriffe = erstelleBegriffsLinks(dokument, [

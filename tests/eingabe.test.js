@@ -10,7 +10,6 @@ import { pathToFileURL } from 'node:url';
 import {
   AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR,
   rundeChf,
-  sichtbareFelder,
   validiereEingabe,
 } from '../public/src/eingabe.js';
 
@@ -172,9 +171,12 @@ test('T2.3: unplausible Werte zeigen je einen Hinweis und bleiben gueltig', () =
     },
     {
       name: 'Gegenleistung gleich Verkehrswert',
-      eingabe: fixture({
-        uebertragung: { jahr: 2027, gegenleistungChf: 800000 },
-      }),
+      eingabe: {
+        ...fixture({
+          uebertragung: { jahr: 2027, gegenleistungChf: 800000 },
+        }),
+        weg: undefined,
+      },
       feld: 'uebertragung.gegenleistungChf',
     },
   ];
@@ -191,20 +193,22 @@ test('T2.3: unplausible Werte zeigen je einen Hinweis und bleiben gueltig', () =
   assert.ok(AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR < 200000);
 });
 
-// T2.4 — Bedingte Felder als pure Funktion.
-test('T2.4: sichtbareFelder steuert Gegenleistung und Wohnrecht je Weg', () => {
-  assert.deepEqual(sichtbareFelder('erbfall'), {
-    gegenleistung: false,
-    wohnrecht: false,
+// T2.4 — Kein Übertragungsweg-Dropdown; gemeinsame Eingaben für alle drei Wege.
+test('T2.4: kein Weg-Dropdown, Gegenleistung und Wohnrecht bleiben sichtbar und erhalten', async () => {
+  const ergebnis = validiereEingabe({
+    ...fixture(),
+    weg: undefined,
+    uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
+    nutzung: { form: 'selbstbewohnt', wohnrecht: 'wohnrecht-oder-niessbrauch' },
   });
-  assert.deepEqual(sichtbareFelder('schenkung'), {
-    gegenleistung: false,
-    wohnrecht: true,
-  });
-  assert.deepEqual(sichtbareFelder('gemischte-schenkung'), {
-    gegenleistung: true,
-    wohnrecht: true,
-  });
+  assert.equal(ergebnis.gueltig, true);
+  assert.equal(ergebnis.eingabe.uebertragung.gegenleistungChf, 600000);
+  assert.equal(ergebnis.eingabe.nutzung.wohnrecht, 'wohnrecht-oder-niessbrauch');
+
+  const html = await readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /<select[^>]*id="weg"|name="weg"/);
+  assert.doesNotMatch(html, /id="feld-gegenleistung"[^>]*hidden/);
+  assert.doesNotMatch(html, /id="feld-wohnrecht"[^>]*hidden/);
 });
 
 // T2.5 — Statisches Markup enthaelt alle FR-Felder.
@@ -217,10 +221,10 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /Kanton am Liegenschaftsort/,
     /value="BE"/,
     /value="ZH"/,
-    /Weg der Übertragung/,
     /Erbfall/,
     /Schenkung/,
-    /Gemischte Schenkung/,
+    /gemischte Schenkung/i,
+    /Gegenleistung/,
     /Jahr der Übertragung/,
     /Jahr des Pflegeheim-Eintritts/,
     /Monat des Pflegeheim-Eintritts \(optional\)/,
@@ -315,6 +319,5 @@ test('T2.8: eingabe.js laesst sich in Node ohne DOM importieren', async () => {
   const url = pathToFileURL(path.join(ROOT, 'public', 'src', 'eingabe.js')).href;
   const modul = await import(url);
   assert.equal(typeof modul.validiereEingabe, 'function');
-  assert.equal(typeof modul.sichtbareFelder, 'function');
   assert.equal(typeof modul.rundeChf, 'function');
 });

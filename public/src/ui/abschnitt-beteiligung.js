@@ -33,10 +33,11 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride, optionen
 export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter || !ergebnis) return;
 
-  let abschnitt = dokument.getElementById?.('ergebnis-beteiligung');
+  const abschnittId = `ergebnis-beteiligung${optionen.abschnittIdSuffix ?? ''}`;
+  let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
-    abschnitt.id = 'ergebnis-beteiligung';
+    abschnitt.id = abschnittId;
     const disclaimer = behaelter.querySelector?.('.disclaimer');
     if (disclaimer) {
       behaelter.insertBefore(abschnitt, disclaimer);

@@ -67,13 +67,13 @@ Begründung gegen die GitHub-Pages/CI-Constraints:
 
 ### 4.1 Eingabe-Datenmodell (`eingabe.js`)
 
-Ein Formular liefert die Eingaben; alle drei Wege werden aus denselben Eingaben abgeleitet (FR-015):
+Ein Formular liefert die Eingaben; alle drei Wege werden aus denselben Eingaben abgeleitet (FR-015). Das Formular wählt keinen Übertragungsweg: Gegenleistung und Wohnrecht sind immer sichtbar, `weg` setzt der Vergleich je Szenario.
 
 ```js
 {
   kanton: "BE" | "ZH",
   liegenschaft: { verkehrswertChf, steuerwertChf, hypothekChf },          // FR-001
-  weg: "erbfall" | "schenkung" | "gemischte-schenkung",                   // FR-003
+  weg: "erbfall" | "schenkung" | "gemischte-schenkung",                   // FR-003 (je Szenario)
   uebertragung: { jahr, gegenleistungChf },                              // FR-004 (Erbfall: Todesjahr)
   heimEintritt: { jahr, monatOptional },                                 // FR-004
   konstellation: { beziehung: "direktes-kind", zivilstand: "verwitwet" }, // FR-005, E2

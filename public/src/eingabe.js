@@ -37,14 +37,6 @@ export const KANTONE = ['BE', 'ZH'];
 export const WOHNRECHT_VARIANTEN = ['keins', 'wohnrecht-oder-niessbrauch'];
 export const BEMESSUNGSSATZ_MODI = ['kanton', 'eigener-satz'];
 
-export function sichtbareFelder(weg) {
-  const lebzeitig = weg === 'schenkung' || weg === 'gemischte-schenkung';
-  return {
-    gegenleistung: weg === 'gemischte-schenkung',
-    wohnrecht: lebzeitig,
-  };
-}
-
 // Kaufmännische Rundung auf ganze Franken, nur für die Anzeige (C-004).
 export function rundeChf(betrag) {
   const zahl = Number(betrag);
@@ -82,14 +74,11 @@ export function normalisiereEingabe(roh = {}) {
   const nutzung = quelle.nutzung ?? {};
   const annahmen = quelle.annahmen ?? {};
 
+  // Der Übertragungsweg wird im Vergleich je Szenario gesetzt (FR-003/FR-015);
+  // das Formular erhebt Gegenleistung und Wohnrecht immer, alle drei Wege
+  // nutzen dieselben Eingaben.
   const weg = quelle.weg ?? 'erbfall';
-  const sichtbar = sichtbareFelder(weg);
-
-  const wohnrechtRoh = nutzung.wohnrecht ?? 'keins';
-  const wohnrecht = sichtbar.wohnrecht
-    ? wohnrechtRoh
-    : 'keins';
-
+  const wohnrecht = nutzung.wohnrecht ?? 'keins';
   const gegenleistungRoh =
     quelle.uebertragung?.gegenleistungChf ??
     quelle.gegenleistungChf;
@@ -115,9 +104,7 @@ export function normalisiereEingabe(roh = {}) {
     weg,
     uebertragung: {
       jahr: jahrOderNull(uebertragung.jahr),
-      gegenleistungChf: sichtbar.gegenleistung
-        ? zuZahl(gegenleistungRoh, 0)
-        : 0,
+      gegenleistungChf: zuZahl(gegenleistungRoh, 0),
     },
     heimEintritt: {
       jahr: jahrOderNull(heimEintritt.jahr),
@@ -286,7 +273,6 @@ export function validiereEingabe(roh = {}) {
   // Massgebender Wert ist der Verkehrswert: Ab Gegenleistung ≥ Verkehrswert
   // liegt keine gemischte Schenkung mehr vor (entgeltlicher Erwerb).
   if (
-    eingabe.weg === 'gemischte-schenkung' &&
     Number.isFinite(u.gegenleistungChf) &&
     Number.isFinite(l.verkehrswertChf) &&
     l.verkehrswertChf > 0 &&
@@ -294,7 +280,7 @@ export function validiereEingabe(roh = {}) {
   ) {
     hinweis(
       'uebertragung.gegenleistungChf',
-      'Die Gegenleistung erreicht oder übersteigt den Verkehrswert — es liegt keine Schenkung mehr vor (entgeltlicher Erwerb).',
+      'Die Gegenleistung erreicht oder übersteigt den Verkehrswert — für die gemischte Schenkung liegt keine Schenkung mehr vor (entgeltlicher Erwerb).',
     );
   }
 

@@ -40,10 +40,11 @@ function wertText(wert) {
 export function rendereAbschnittTransfer(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter || !ergebnis) return;
 
-  let abschnitt = dokument.getElementById?.('ergebnis-transfer');
+  const abschnittId = `ergebnis-transfer${optionen.abschnittIdSuffix ?? ''}`;
+  let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
-    abschnitt.id = 'ergebnis-transfer';
+    abschnitt.id = abschnittId;
     const disclaimer = behaelter.querySelector?.('.disclaimer');
     if (disclaimer) {
       behaelter.insertBefore(abschnitt, disclaimer);

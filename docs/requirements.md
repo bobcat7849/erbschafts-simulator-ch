@@ -72,7 +72,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 |----|-------|------------|-----------|--------|
 | FR-001 | Liegenschaftswerte erfassen | Als Privatperson möchte ich Verkehrswert, Steuerwert und allfällige Hypothek des Hauses erfassen, damit Steuern und EL auf den massgebenden Wertgrundlagen beruhen. | High | Offen |
 | FR-002 | Kanton wählen | Als Privatperson möchte ich den Kanton am Liegenschaftsort wählen (V1: Bern oder Zürich), damit die Regeln des richtigen Kantonsmodells gelten. | High | Offen |
-| FR-003 | Übertragungsform wählen | Als Privatperson möchte ich zwischen Erbfall, Schenkung und gemischter Schenkung (mit Kaufpreis/Gegenleistung) wählen, damit alle drei Wege berechnet und verglichen werden. | High | Offen |
+| FR-003 | Übertragungsangaben erfassen | Als Privatperson möchte ich die Angaben für Erbfall, Schenkung und gemischte Schenkung (mit Kaufpreis/Gegenleistung) erfassen, damit alle drei Wege automatisch berechnet und verglichen werden. | High | Offen |
 | FR-004 | Zeitpunkte erfassen | Als Privatperson möchte ich Zeitpunkt der Übertragung und Zeitpunkt des Pflegeheim-Eintritts (Jahr, optional Monat) angeben, damit die Reihenfolge der Ereignisse die Folgen bestimmt. | High | Offen |
 | FR-005 | Familienkonstellation erfassen | Als Privatperson möchte ich Beziehung zum Elternteil (V1: direktes Kind) und dessen Zivilstand (V1: verwitwet) angeben, damit Freibeträge, Pflichtteile und EL-Rechnung stimmen. | High | Offen |
 | FR-006 | Finanzlage erfassen | Als Privatperson möchte ich Renten (AHV/IV, Pensionskasse) und übriges Reinvermögen des Elternteils erfassen, damit EL-Anspruch und Kostbeteiligung berechenbar sind. | High | Offen |

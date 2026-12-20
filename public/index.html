@@ -46,19 +46,11 @@
 
         <fieldset>
           <legend>Übertragung</legend>
-          <div class="feld">
-            <label for="weg">Weg der Übertragung</label>
-            <select id="weg" name="weg">
-              <option value="erbfall" selected>Erbfall</option>
-              <option value="schenkung">Schenkung</option>
-              <option value="gemischte-schenkung">Gemischte Schenkung</option>
-            </select>
-            <p class="feldhilfe"><a href="glossar.html#erbfall">Erbfall</a>, <a href="glossar.html#schenkung">Schenkung</a> oder <a href="glossar.html#gemischte-schenkung">gemischte Schenkung</a>.</p>
-          </div>
-          <div class="feld" id="feld-gegenleistung" hidden>
-            <label for="gegenleistungChf">Gegenleistung (CHF)</label>
+          <p class="feldhilfe">Alle drei Wege — <a href="glossar.html#erbfall">Erbfall</a>, <a href="glossar.html#schenkung">Schenkung</a> und <a href="glossar.html#gemischte-schenkung">gemischte Schenkung</a> — werden mit denselben Angaben berechnet und verglichen.</p>
+          <div class="feld" id="feld-gegenleistung">
+            <label for="gegenleistungChf">Gegenleistung (CHF, nur gemischte Schenkung)</label>
             <input id="gegenleistungChf" name="gegenleistungChf" type="number" min="0" step="1" inputmode="numeric" value="600000">
-            <p class="feldhilfe">Nur bei gemischter Schenkung: Kaufpreis bzw. Gegenleistung.</p>
+            <p class="feldhilfe">Kaufpreis bzw. Gegenleistung; nur für die gemischte Schenkung massgebend.</p>
           </div>
           <div class="feld">
             <label for="uebertragungJahr">Jahr der Übertragung (bei Erbfall: Todesjahr)</label>
@@ -88,12 +80,13 @@
             <label for="nutzungForm">Nutzung des Hauses</label>
             <input id="nutzungForm" type="text" value="Selbstbewohnt" readonly aria-readonly="true">
           </div>
-          <div class="feld" id="feld-wohnrecht" hidden>
+          <div class="feld" id="feld-wohnrecht">
             <label for="wohnrecht">Wohnrecht/Niessbrauch bei lebzeitiger Übertragung</label>
             <select id="wohnrecht" name="wohnrecht">
               <option value="keins" selected>Ohne Vorbehalt</option>
               <option value="wohnrecht-oder-niessbrauch">Mit vorbehaltenem Wohnrecht oder Niessbrauch</option>
             </select>
+            <p class="feldhilfe">Gilt für Schenkung und gemischte Schenkung; beim Erbfall ohne Wirkung.</p>
           </div>
         </fieldset>
 

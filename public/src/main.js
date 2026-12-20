@@ -1,18 +1,13 @@
 // public/src/main.js — Orchestrierung der Eingabe (Ticket #2.2).
 // Zustandsloser Import in Node muss ohne DOM möglich bleiben.
 
-import { validiereEingabe, sichtbareFelder } from './eingabe.js';
+import { validiereEingabe } from './eingabe.js';
 import { ladeKantonsmodelle } from './kantone.js';
-import { berechneLaufendeKosten } from './engines/laufende-kosten.js';
 import { rendereAbschnittLaufendeKosten } from './ui/abschnitt-laufende-kosten.js';
-import { berechneTransfer } from './engines/transfer.js';
 import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
-import { berechnePflegeheim } from './engines/pflegeheim.js';
-import { berechneEL } from './engines/el.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
-import { berechneBeteiligung } from './engines/beteiligung.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
-import { berechneVergleich, WEG_LABEL } from './engines/prognose.js';
+import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
 import { formatiereChf, rendereErgebnisse } from './ui/ergebnisse.js';
 
 function formWert(form, name) {
@@ -29,7 +24,6 @@ export function sammleRohEingabe(form) {
       steuerwertChf: formWert(form, 'steuerwertChf'),
       hypothekChf: formWert(form, 'hypothekChf'),
     },
-    weg: formWert(form, 'weg'),
     uebertragung: {
       jahr: formWert(form, 'uebertragungJahr'),
       gegenleistungChf: formWert(form, 'gegenleistungChf'),
@@ -54,14 +48,6 @@ export function sammleRohEingabe(form) {
       bemessungssatzProzent: formWert(form, 'bemessungssatzProzent'),
     },
   };
-}
-
-function aktualisiereSichtbareFelder(dokument, weg) {
-  const sichtbar = sichtbareFelder(weg);
-  const gegenleistung = dokument.getElementById('feld-gegenleistung');
-  if (gegenleistung) gegenleistung.hidden = !sichtbar.gegenleistung;
-  const wohnrecht = dokument.getElementById('feld-wohnrecht');
-  if (wohnrecht) wohnrecht.hidden = !sichtbar.wohnrecht;
 }
 
 function aktualisiereBemessungssatzFeld(dokument, modus) {
@@ -98,11 +84,8 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
     `Liegenschaft: Verkehrswert ${formatiereChf(eingabe.liegenschaft.verkehrswertChf)}, ` +
       `Steuerwert ${formatiereChf(eingabe.liegenschaft.steuerwertChf)}, ` +
       `Hypothek ${formatiereChf(eingabe.liegenschaft.hypothekChf)}`,
-    `Weg: ${WEG_LABEL[eingabe.weg] ?? eingabe.weg}`,
-    `Übertragung: Jahr ${eingabe.uebertragung.jahr}` +
-      (eingabe.weg === 'gemischte-schenkung'
-        ? `, Gegenleistung ${formatiereChf(eingabe.uebertragung.gegenleistungChf)}`
-        : ''),
+    `Übertragung: Jahr ${eingabe.uebertragung.jahr}, ` +
+      `Gegenleistung ${formatiereChf(eingabe.uebertragung.gegenleistungChf)} (gemischte Schenkung)`,
     `Pflegeheim-Eintritt: Jahr ${eingabe.heimEintritt.jahr}` +
       (eingabe.heimEintritt.monatOptional !== null
         ? `, Monat ${eingabe.heimEintritt.monatOptional}`
@@ -131,134 +114,58 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
   behaelter.append(ueberschrift, liste);
 }
 
-async function zeigeVergleich(dokument, eingabe) {
+async function zeigeErgebnisse(dokument, eingabe) {
+  const behaelter = dokument.getElementById('ergebnis');
+  if (!behaelter) return;
   try {
     const { kantonModelle, bund } = await ladeKantonsmodelle();
     const kantonModell = kantonModelle[eingabe.kanton];
     if (!kantonModell) return;
+    const optionen = { stichtag: kantonModell.stichtag };
     const vergleich = berechneVergleich({
       eingabe,
       kantonModell,
       bundModell: bund,
     });
-    rendereErgebnisse(
-      dokument,
-      dokument.getElementById('ergebnis'),
-      vergleich,
-      { stichtag: kantonModell.stichtag },
-    );
-  } catch (fehler) {
-    const behaelter = dokument.getElementById('ergebnis');
-    if (!behaelter) return;
-    const meldung = dokument.createElement('p');
-    meldung.className = 'meldung-titel';
-    meldung.textContent = 'Vergleich der Übertragungswege konnte nicht berechnet werden.';
-    behaelter.append(meldung);
-  }
-}
+    rendereErgebnisse(dokument, behaelter, vergleich, optionen);
 
-async function zeigeLaufendeKosten(dokument, eingabe) {
-  try {
-    const { kantonModelle, bund } = await ladeKantonsmodelle();
-    const kantonModell = kantonModelle[eingabe.kanton];
-    if (!kantonModell) return;
-    const ergebnis = berechneLaufendeKosten({
-      eingabe,
-      kantonModell,
-      bundModell: bund,
-    });
-    rendereAbschnittLaufendeKosten(
-      dokument,
-      dokument.getElementById('ergebnis'),
-      ergebnis,
-      { stichtag: kantonModell.stichtag },
-    );
+    // Alle drei Wege werden aus denselben Eingaben berechnet und mit ihren
+    // Detailabschnitten ausgewiesen (FR-003, FR-015, design.md §6).
+    for (const weg of WEGE) {
+      const ergebnis = vergleich.wege[weg];
+      const wegOptionen = {
+        ...optionen,
+        abschnittIdSuffix: `-${weg}`,
+        wegLabel: WEG_LABEL[weg],
+      };
+      rendereAbschnittLaufendeKosten(
+        dokument,
+        behaelter,
+        ergebnis.laufendeKosten,
+        wegOptionen,
+      );
+      rendereAbschnittTransfer(dokument, behaelter, ergebnis.transfer, wegOptionen);
+      if (ergebnis.pflegeheim) {
+        rendereAbschnittPflegeheim(
+          dokument,
+          behaelter,
+          { pflegeheim: ergebnis.pflegeheim, el: ergebnis.el },
+          wegOptionen,
+        );
+      } else {
+        dokument.getElementById?.(`ergebnis-pflegeheim-${weg}`)?.remove?.();
+      }
+      rendereAbschnittBeteiligung(
+        dokument,
+        behaelter,
+        ergebnis.beteiligung,
+        wegOptionen,
+      );
+    }
   } catch (fehler) {
-    const behaelter = dokument.getElementById('ergebnis');
-    if (!behaelter) return;
     const meldung = dokument.createElement('p');
     meldung.className = 'meldung-titel';
-    meldung.textContent = 'Laufende Kosten konnten nicht berechnet werden.';
-    behaelter.append(meldung);
-  }
-}
-
-async function zeigeTransfer(dokument, eingabe) {
-  try {
-    const { kantonModelle } = await ladeKantonsmodelle();
-    const kantonModell = kantonModelle[eingabe.kanton];
-    if (!kantonModell) return;
-    const ergebnis = berechneTransfer(eingabe, kantonModell);
-    rendereAbschnittTransfer(
-      dokument,
-      dokument.getElementById('ergebnis'),
-      ergebnis,
-      { stichtag: kantonModell.stichtag },
-    );
-  } catch (fehler) {
-    const behaelter = dokument.getElementById('ergebnis');
-    if (!behaelter) return;
-    const meldung = dokument.createElement('p');
-    meldung.className = 'meldung-titel';
-    meldung.textContent = 'Einmalige Steuern und Abgaben konnten nicht berechnet werden.';
-    behaelter.append(meldung);
-  }
-}
-
-async function zeigePflegeheimUndEl(dokument, eingabe) {
-  try {
-    const { kantonModelle, bund } = await ladeKantonsmodelle();
-    const kantonModell = kantonModelle[eingabe.kanton];
-    if (!kantonModell) return;
-    const pflegeheim = berechnePflegeheim({ eingabe, bundModell: bund });
-    const el = berechneEL({
-      eingabe,
-      kantonModell,
-      bundModell: bund,
-    });
-    rendereAbschnittPflegeheim(
-      dokument,
-      dokument.getElementById('ergebnis'),
-      { pflegeheim, el },
-      { stichtag: kantonModell.stichtag },
-    );
-  } catch (fehler) {
-    const behaelter = dokument.getElementById('ergebnis');
-    if (!behaelter) return;
-    const meldung = dokument.createElement('p');
-    meldung.className = 'meldung-titel';
-    meldung.textContent = 'Pflegeheimkosten und EL konnten nicht berechnet werden.';
-    behaelter.append(meldung);
-  }
-}
-
-async function zeigeBeteiligung(dokument, eingabe) {
-  try {
-    const { kantonModelle, bund } = await ladeKantonsmodelle();
-    const kantonModell = kantonModelle[eingabe.kanton];
-    if (!kantonModell) return;
-    const el = berechneEL({
-      eingabe,
-      kantonModell,
-      bundModell: bund,
-    });
-    const ergebnis = berechneBeteiligung({
-      eingabe,
-      bundModell: bund,
-      elVerlauf: el,
-    });
-    rendereAbschnittBeteiligung(
-      dokument,
-      dokument.getElementById('ergebnis'),
-      ergebnis,
-      { stichtag: kantonModell.stichtag },
-    );
-  } catch (fehler) {
-    const behaelter = dokument.getElementById('ergebnis');
-    if (!behaelter) return;
-    const meldung = dokument.createElement('p');
-    meldung.className = 'meldung-titel';
-    meldung.textContent = 'Beteiligung des Kindes konnte nicht berechnet werden.';
+    meldung.textContent = 'Ergebnisse konnten nicht berechnet werden.';
     behaelter.append(meldung);
   }
 }
@@ -291,11 +198,6 @@ export function starteApp(dokument = globalThis.document) {
 
   zeigeKantonsmodell(dokument);
 
-  const wegFeld = dokument.getElementById('weg');
-  const sichtbarkeit = () => aktualisiereSichtbareFelder(dokument, wegFeld?.value);
-  sichtbarkeit();
-  wegFeld?.addEventListener('change', sichtbarkeit);
-
   const bemessungssatzFeld = dokument.getElementById('bemessungssatzModus');
   const satzSichtbarkeit = () =>
     aktualisiereBemessungssatzFeld(dokument, bemessungssatzFeld?.value);
@@ -326,11 +228,7 @@ export function starteApp(dokument = globalThis.document) {
         dokument.getElementById('eingabe-zusammenfassung'),
         ergebnis.eingabe,
       );
-      await zeigeVergleich(dokument, ergebnis.eingabe);
-      await zeigeLaufendeKosten(dokument, ergebnis.eingabe);
-      await zeigeTransfer(dokument, ergebnis.eingabe);
-      await zeigePflegeheimUndEl(dokument, ergebnis.eingabe);
-      await zeigeBeteiligung(dokument, ergebnis.eingabe);
+      await zeigeErgebnisse(dokument, ergebnis.eingabe);
     } else {
       dokument.getElementById('eingabe-zusammenfassung')?.replaceChildren();
     }

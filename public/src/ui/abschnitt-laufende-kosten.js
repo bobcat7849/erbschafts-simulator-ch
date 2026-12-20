@@ -31,10 +31,11 @@ function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
 export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, optionen = {}) {
   if (!dokument || !behaelter) return;
 
-  let abschnitt = dokument.getElementById?.('ergebnis-laufende-kosten');
+  const abschnittId = `ergebnis-laufende-kosten${optionen.abschnittIdSuffix ?? ''}`;
+  let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
-    abschnitt.id = 'ergebnis-laufende-kosten';
+    abschnitt.id = abschnittId;
     const disclaimer = behaelter.querySelector?.('.disclaimer');
     if (disclaimer) {
       behaelter.insertBefore(abschnitt, disclaimer);
@@ -45,7 +46,9 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, op
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = 'Laufende Kosten je Jahr und Eigentümer';
+  titel.textContent =
+    'Laufende Kosten je Jahr und Eigentümer' +
+    (optionen.wegLabel ? ` — ${optionen.wegLabel}` : '');
   abschnitt.append(titel);
 
   const begriffe = erstelleBegriffsLinks(dokument, [
