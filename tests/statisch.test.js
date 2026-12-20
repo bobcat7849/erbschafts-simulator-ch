@@ -50,6 +50,8 @@ test('T1.1: alle Referenzen in public/ lösen sich im Checkout auf', async () =>
   assert.ok(referenzen.length > 0, 'mindestens eine Referenz in public/ erwartet');
   for (const { datei, referenz } of referenzen) {
     if (referenz.startsWith('#') || referenz.startsWith('mailto:')) continue;
+    // Zentrale Portal-Ressource (same-origin /feedback.js), nicht Teil dieses Repos.
+    if (referenz === '/feedback.js') continue;
     const ohneAnhang = referenz.split('#')[0].split('?')[0];
     assert.ok(ohneAnhang.length > 0, `leere Referenz in ${path.relative(ROOT, datei)}`);
     const ziel = path.resolve(path.dirname(datei), ohneAnhang);
@@ -64,6 +66,9 @@ test('T1.1: alle Referenzen in public/ lösen sich im Checkout auf', async () =>
 test('T1.2: public/ enthält nur relative Pfade und keine externen URLs', async () => {
   const referenzen = await öffentlicheReferenzen();
   for (const { datei, referenz } of referenzen) {
+    // Einzige erlaubte root-absolute Referenz: zentrales Feedback-Skript des
+    // Portals (same-origin, keine Drittanbieter-URL).
+    if (referenz === '/feedback.js') continue;
     assert.ok(
       !/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(referenz),
       `externe oder absolute Referenz ${referenz} in ${path.relative(ROOT, datei)}`,
@@ -174,4 +179,18 @@ test('T1.8: public/src/main.js lässt sich in Node ohne DOM importieren', async 
   const url = pathToFileURL(path.join(PUBLIC, 'src', 'main.js')).href;
   const modul = await import(url);
   assert.equal(typeof modul.starteApp, 'function');
+});
+
+// T1.9 — Zentrales Feedback-Skript des Portals eingebunden (wie alle Portal-Seiten).
+test('T1.9: index.html lädt /feedback.js genau einmal direkt vor </body>', async () => {
+  const index = await readFile(path.join(PUBLIC, 'index.html'), 'utf8');
+  assert.equal(
+    (index.match(/\/feedback\.js/g) ?? []).length,
+    1,
+    'genau eine /feedback.js-Referenz erwartet',
+  );
+  assert.match(
+    index,
+    /<script src="\/feedback\.js" data-bob-page="Erbschafts-Simulator Schweiz" defer><\/script>\s*<\/body>/,
+  );
 });
