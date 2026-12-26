@@ -9,7 +9,7 @@ import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { rendereAbschnittEl } from './ui/abschnitt-el.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
-import { ergebnisseIdentisch, rendereErgebnisse } from './ui/ergebnisse.js';
+import { laufendeKostenAnzeigeIdentisch, rendereErgebnisse } from './ui/ergebnisse.js';
 
 function formWert(form, name) {
   const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
@@ -93,7 +93,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
     const laufendeIdentisch =
       Boolean(ersteErgebnis?.laufendeKosten) &&
       WEGE.every((weg) =>
-        ergebnisseIdentisch(
+        laufendeKostenAnzeigeIdentisch(
           vergleich.wege[weg]?.laufendeKosten,
           ersteErgebnis.laufendeKosten,
         ),
@@ -121,7 +121,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
     const pflegeheimIrgendeinWeg = WEGE.map(
       (weg) => vergleich.wege[weg]?.pflegeheim,
     ).find(Boolean);
-    if (pflegeheimIrgendeinWeg) {
+    if (ersteErgebnis?.pflegeheim) {
       rendereAbschnittPflegeheim(
         dokument,
         behaelter,
@@ -132,8 +132,17 @@ async function zeigeErgebnisse(dokument, eingabe) {
       dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();
     }
 
-    // Je Weg unterschiedlich: Transfer, EL (Ereignisfolge, E9) und
-    // Beteiligung des Kindes (FR-008–FR-010, FR-013, FR-014).
+    // Einmalige Steuern und Abgaben in einer gemeinsamen Tabelle über alle
+    // Wege (FR-008–FR-010): Zeile je Position, Spalte je Weg.
+    rendereAbschnittTransfer(
+      dokument,
+      behaelter,
+      WEGE.map((weg) => vergleich.wege[weg].transfer),
+      optionen,
+    );
+
+    // Je Weg unterschiedlich: EL (Ereignisfolge, E9) und
+    // Beteiligung des Kindes (FR-013, FR-014).
     for (const weg of WEGE) {
       const ergebnis = vergleich.wege[weg];
       const wegOptionen = {
@@ -149,7 +158,6 @@ async function zeigeErgebnisse(dokument, eingabe) {
           wegOptionen,
         );
       }
-      rendereAbschnittTransfer(dokument, behaelter, ergebnis.transfer, wegOptionen);
       rendereAbschnittEl(dokument, behaelter, ergebnis.el, {
         ...wegOptionen,
         pflegestufe:

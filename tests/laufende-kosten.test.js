@@ -13,6 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { berechneLaufendeKosten } from '../public/src/engines/laufende-kosten.js';
+import { laufendeKostenAnzeigeIdentisch } from '../public/src/ui/ergebnisse.js';
 
 function beFixture() {
   return {
@@ -217,6 +218,58 @@ test('T5.2: Wohnrecht lässt den Eigenmietwert-Effekt beim Elternteil, übrige P
     assert.equal(zeile.eigenmietwertEffekt.eigentuemer, 'kind');
   }
   assert.equal(ohneWohnrecht.kumuliert.elternteil.wert, 0);
+});
+
+// T5.2c — Anzeige-Gleichheit der Laufenden Kosten über die Wege: nur
+// sichtbare Felder zählen; der entfallene Eigenmietwert (0, Modellgrenze
+// C-002) macht die Tabellen nicht unterschiedlich.
+test('T5.2c: laufendeKostenAnzeigeIdentisch — Erbfall vs Schenkung mit Wohnrecht', () => {
+  // Heimeintritt vor der Eigenmietwert-Grenze: der Eigenmietwert-Effekt
+  // bleibt mit Wohnrecht beim Elternteil → Tabellen unterscheiden sich.
+  const fruehErbfall = berechneLaufendeKosten({
+    eingabe: eingabe({ weg: 'erbfall', wohnrecht: 'wohnrecht-oder-niessbrauch' }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+  });
+  const fruehSchenkung = berechneLaufendeKosten({
+    eingabe: eingabe({
+      weg: 'schenkung',
+      wohnrecht: 'wohnrecht-oder-niessbrauch',
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+  });
+  assert.equal(
+    laufendeKostenAnzeigeIdentisch(fruehErbfall, fruehSchenkung),
+    false,
+    'mit wirksamem Eigenmietwert unterscheiden sich die Tabellen je Weg',
+  );
+
+  // Heimeintritt nach der Eigenmietwert-Grenze (1.1.2029): der Eigenmietwert-
+  // Effekt ist überall 0, die Tabellen sehen identisch aus.
+  const spaetErbfall = berechneLaufendeKosten({
+    eingabe: eingabe({
+      weg: 'erbfall',
+      wohnrecht: 'wohnrecht-oder-niessbrauch',
+      heimJahr: 2037,
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+  });
+  const spaetSchenkung = berechneLaufendeKosten({
+    eingabe: eingabe({
+      weg: 'schenkung',
+      wohnrecht: 'wohnrecht-oder-niessbrauch',
+      heimJahr: 2037,
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+  });
+  assert.equal(
+    laufendeKostenAnzeigeIdentisch(spaetErbfall, spaetSchenkung),
+    true,
+    'der unsichtbare Eigenmietwert-Zusatz darf keine Wiederholung auslösen',
+  );
 });
 
 // T5.3 — Liegenschaftssteuer BE/ZH.

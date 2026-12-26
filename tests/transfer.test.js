@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { berechneTransfer } from '../public/src/engines/transfer.js';
+import { rendereAbschnittTransfer } from '../public/src/ui/abschnitt-transfer.js';
 
 function beFixture() {
   return {
@@ -309,4 +310,80 @@ test('T4.10: jeder Ergebniswert trägt nicht-leere quelle und stand', () => {
       );
     }
   }
+});
+
+// T4.12 — Gemeinsame Transfer-Tabelle über alle Wege (Renderer).
+function transferKnoten(tag) {
+  return {
+    tagName: tag,
+    kinder: [],
+    textContent: '',
+    className: '',
+    title: '',
+    scope: '',
+    id: '',
+    append(...kinder) {
+      this.kinder.push(...kinder);
+    },
+    replaceChildren() {
+      this.kinder = [];
+    },
+  };
+}
+
+function transferFakeDokument() {
+  return {
+    createElement(tag) {
+      return transferKnoten(tag);
+    },
+    getElementById() {
+      return undefined;
+    },
+  };
+}
+
+test('T4.12: gemeinsame Transfer-Tabelle — Spalte je Weg, fehlende Positionen «—»', () => {
+  const dokument = transferFakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittTransfer(
+    dokument,
+    behaelter,
+    [
+      berechneTransfer(eingabe({ kanton: 'BE', weg: 'erbfall' }), beFixture()),
+      berechneTransfer(eingabe({ kanton: 'BE', weg: 'schenkung' }), beFixture()),
+      berechneTransfer(
+        eingabe({
+          kanton: 'BE',
+          weg: 'gemischte-schenkung',
+          gegenleistungChf: 600000,
+        }),
+        beFixture(),
+      ),
+    ],
+  );
+
+  const section = behaelter.kinder[0];
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  assert.ok(tabelle, 'Transfer-Tabelle fehlt');
+  const kopfZeile = tabelle.kinder
+    .find((kind) => kind.tagName === 'thead')
+    .kinder[0];
+  assert.deepEqual(
+    kopfZeile.kinder.map((zelle) => zelle.textContent),
+    ['Position', 'Erbfall', 'Schenkung', 'Gemischte Schenkung'],
+  );
+
+  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
+  const reihen = koerper.kinder;
+  const gemischtReihe = reihen.find(
+    (zeile) => zeile.kinder[0].textContent === 'Gemischte Schenkung',
+  );
+  assert.ok(gemischtReihe, 'Zeile «Gemischte Schenkung» fehlt');
+  assert.equal(gemischtReihe.kinder[1].textContent, '—');
+  assert.equal(gemischtReihe.kinder[2].textContent, '—');
+  assert.match(gemischtReihe.kinder[3].textContent, /bejaht/);
+
+  const listen = section.kinder.filter((kind) => kind.tagName === 'ul');
+  assert.equal(listen.length, 1, 'GGSt-Hinweise einmal statt je Weg');
+  assert.equal(listen[0].kinder.length, 2);
 });

@@ -1,5 +1,7 @@
 // public/src/ui/abschnitt-transfer.js — Ergebnis-Abschnitt der Transfer-Engine
-// (FR-008, FR-009, FR-010; C-004 Anzeige ganze Franken). DOM-Frei importierbar;
+// (FR-008, FR-009, FR-010; C-004 Anzeige ganze Franken). Eine gemeinsame
+// Tabelle über alle drei Übertragungswege: Zeilen = Vereinigung der
+// Positionen, Spalte je Weg, fehlende Positionen «—». DOM-frei importierbar;
 // benötigt ein Dokument-Objekt.
 
 import { WEG_LABEL } from '../engines/prognose.js';
@@ -12,11 +14,77 @@ function formatiereProzent(wert) {
   return `${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 2 }).format(wert)} %`;
 }
 
-function setzeZeile(dokument, tabelle, label, text, provenance, optionen = {}) {
-  const zeile = dokument.createElement('tr');
-  const kopf = dokument.createElement('th');
-  kopf.scope = 'row';
-  kopf.textContent = label;
+function wertText(wert) {
+  return typeof wert === 'number' ? formatiereChf(wert) : String(wert ?? '—');
+}
+
+/**
+ * Baut die Positionen (label/text/provenance) eines Transfer-Ergebnisses.
+ * Reine Funktion, ohne DOM — die Reihenfolge entspricht der früheren
+ * Weg-Tabelle.
+ */
+export function baueTransferZeilen(ergebnis) {
+  const zeilen = [
+    {
+      label: 'Erb-/Schenkungssteuer',
+      text: `${wertText(ergebnis.erbSchenkungsSteuer.wert)}` +
+        (ergebnis.erbSchenkungsSteuer.befreit ? ' (befreit)' : ''),
+      provenance: ergebnis.erbSchenkungsSteuer,
+    },
+    {
+      label: 'Steuerbare Zuwendung',
+      text: wertText(ergebnis.steuerbareZuwendung.wert),
+      provenance: ergebnis.steuerbareZuwendung,
+    },
+  ];
+  if (ergebnis.gemischteSchenkung) {
+    const gemischt = ergebnis.gemischteSchenkung;
+    zeilen.push({
+      label: 'Gemischte Schenkung',
+      text: `${gemischt.bejaht.wert ? 'bejaht' : 'verneint'} · ` +
+        `Differenz ${wertText(gemischt.differenz.wert)}` +
+        (gemischt.differenzProzent
+          ? ` (${formatiereProzent(gemischt.differenzProzent.wert)})`
+          : ''),
+      provenance: gemischt.bejaht,
+    });
+    if (gemischt.ausweis) {
+      zeilen.push({
+        label: 'Ausweis',
+        text: gemischt.ausweis,
+        provenance: gemischt.bejaht,
+      });
+    }
+  }
+  zeilen.push({
+    label: 'Handänderungssteuer',
+    text: `${wertText(ergebnis.handaenderungssteuer.wert)}` +
+      (ergebnis.handaenderungssteuer.befreit ? ' (befreit)' : ''),
+    provenance: ergebnis.handaenderungssteuer,
+  });
+  if (ergebnis.notariatsgebuehr) {
+    zeilen.push({
+      label: 'Notariatsgebühr',
+      text: wertText(ergebnis.notariatsgebuehr.wert),
+      provenance: ergebnis.notariatsgebuehr,
+    });
+  }
+  if (ergebnis.grundbuchgebuehr) {
+    zeilen.push({
+      label: 'Grundbuchgebühr',
+      text: wertText(ergebnis.grundbuchgebuehr.wert),
+      provenance: ergebnis.grundbuchgebuehr,
+    });
+  }
+  zeilen.push({
+    label: 'Grundstückgewinnsteuer',
+    text: `Aufschub: ${ergebnis.grundstueckgewinnsteuer.aufschub.wert}`,
+    provenance: ergebnis.grundstueckgewinnsteuer.aufschub,
+  });
+  return zeilen;
+}
+
+function setzeZelle(dokument, zeile, text, provenance, optionen) {
   const zelle = dokument.createElement('td');
   zelle.textContent = text;
   if (provenance?.quelle) {
@@ -24,23 +92,28 @@ function setzeZeile(dokument, tabelle, label, text, provenance, optionen = {}) {
       ? `${provenance.quelle} (Stand ${provenance.stand})`
       : provenance.quelle;
   }
-  ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
-  zeile.append(kopf, zelle);
-  tabelle.append(zeile);
-}
-
-function wertText(wert) {
-  return typeof wert === 'number' ? formatiereChf(wert) : String(wert ?? '—');
+  if (provenance) {
+    ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
+  }
+  zeile.append(zelle);
 }
 
 /**
- * Rendert die einmaligen Steuern und Abgaben eines Übertragungswegs in den
- * Ergebnisbereich (ersetzt einen früheren Transfer-Abschnitt).
+ * Rendert die einmaligen Steuern und Abgaben aller Übertragungswege in
+ * einer gemeinsamen Tabelle: Spalte je Weg, Zeile je Position.
+ * @param {object} dokument Dokument-Objekt
+ * @param {object} behaelter Ergebnisbereich
+ * @param {Array} transfers Transfer-Ergebnisse je Weg (Reihenfolge = WEGE)
  */
-export function rendereAbschnittTransfer(dokument, behaelter, ergebnis, optionen = {}) {
-  if (!dokument || !behaelter || !ergebnis) return;
+export function rendereAbschnittTransfer(dokument, behaelter, transfers, optionen = {}) {
+  if (
+    !dokument || !behaelter ||
+    !Array.isArray(transfers) || transfers.length === 0
+  ) {
+    return;
+  }
 
-  const abschnittId = `ergebnis-transfer${optionen.abschnittIdSuffix ?? ''}`;
+  const abschnittId = 'ergebnis-transfer';
   let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
@@ -55,7 +128,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis, optionen
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = `Einmalige Steuern und Abgaben — ${WEG_LABEL[ergebnis.weg] ?? ergebnis.weg}`;
+  titel.textContent = 'Einmalige Steuern und Abgaben — alle Übertragungswege';
   abschnitt.append(titel);
 
   const begriffe = erstelleBegriffsLinks(dokument, [
@@ -72,97 +145,71 @@ export function rendereAbschnittTransfer(dokument, behaelter, ergebnis, optionen
   ]);
   if (begriffe) abschnitt.append(begriffe);
 
+  const zeilenJeWeg = transfers.map((transfer) => ({
+    weg: transfer.weg,
+    zeilen: baueTransferZeilen(transfer),
+  }));
+
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-transfer';
+  const kopf = dokument.createElement('thead');
+  const kopfZeile = dokument.createElement('tr');
+  const eckenKopf = dokument.createElement('th');
+  eckenKopf.scope = 'col';
+  eckenKopf.textContent = 'Position';
+  kopfZeile.append(eckenKopf);
+  for (const { weg } of zeilenJeWeg) {
+    const th = dokument.createElement('th');
+    th.scope = 'col';
+    th.textContent = WEG_LABEL[weg] ?? weg;
+    kopfZeile.append(th);
+  }
+  kopf.append(kopfZeile);
+  tabelle.append(kopf);
 
-  setzeZeile(
-    dokument,
-    tabelle,
-    'Erb-/Schenkungssteuer',
-    `${wertText(ergebnis.erbSchenkungsSteuer.wert)}` +
-      (ergebnis.erbSchenkungsSteuer.befreit ? ' (befreit)' : ''),
-    ergebnis.erbSchenkungsSteuer,
-    optionen,
-  );
-
-  setzeZeile(
-    dokument,
-    tabelle,
-    'Steuerbare Zuwendung',
-    wertText(ergebnis.steuerbareZuwendung.wert),
-    ergebnis.steuerbareZuwendung,
-    optionen,
-  );
-
-  if (ergebnis.gemischteSchenkung) {
-    const gemischt = ergebnis.gemischteSchenkung;
-    setzeZeile(
-      dokument,
-      tabelle,
-      'Gemischte Schenkung',
-      `${gemischt.bejaht.wert ? 'bejaht' : 'verneint'} · ` +
-        `Differenz ${wertText(gemischt.differenz.wert)}` +
-        (gemischt.differenzProzent
-          ? ` (${formatiereProzent(gemischt.differenzProzent.wert)})`
-          : ''),
-      gemischt.bejaht,
-      optionen,
-    );
-    if (gemischt.ausweis) {
-      setzeZeile(dokument, tabelle, 'Ausweis', gemischt.ausweis, gemischt.bejaht, optionen);
+  const koerper = dokument.createElement('tbody');
+  const reihenfolge = [];
+  for (const { zeilen } of zeilenJeWeg) {
+    for (const zeile of zeilen) {
+      if (!reihenfolge.some((eintrag) => eintrag.label === zeile.label)) {
+        reihenfolge.push(zeile);
+      }
     }
   }
-
-  setzeZeile(
-    dokument,
-    tabelle,
-    'Handänderungssteuer',
-    `${wertText(ergebnis.handaenderungssteuer.wert)}` +
-      (ergebnis.handaenderungssteuer.befreit ? ' (befreit)' : ''),
-    ergebnis.handaenderungssteuer,
-    optionen,
-  );
-
-  if (ergebnis.notariatsgebuehr) {
-    setzeZeile(
-      dokument,
-      tabelle,
-      'Notariatsgebühr',
-      wertText(ergebnis.notariatsgebuehr.wert),
-      ergebnis.notariatsgebuehr,
-      optionen,
-    );
+  for (const vorlage of reihenfolge) {
+    const zeile = dokument.createElement('tr');
+    const kopf = dokument.createElement('th');
+    kopf.scope = 'row';
+    kopf.textContent = vorlage.label;
+    zeile.append(kopf);
+    for (const { weg, zeilen } of zeilenJeWeg) {
+      const treffer = zeilen.find((eintrag) => eintrag.label === vorlage.label);
+      setzeZelle(
+        dokument,
+        zeile,
+        treffer ? treffer.text : '—',
+        treffer ? treffer.provenance : null,
+        optionen,
+      );
+    }
+    koerper.append(zeile);
   }
-  if (ergebnis.grundbuchgebuehr) {
-    setzeZeile(
-      dokument,
-      tabelle,
-      'Grundbuchgebühr',
-      wertText(ergebnis.grundbuchgebuehr.wert),
-      ergebnis.grundbuchgebuehr,
-      optionen,
-    );
-  }
-
-  setzeZeile(
-    dokument,
-    tabelle,
-    'Grundstückgewinnsteuer',
-    `Aufschub: ${ergebnis.grundstueckgewinnsteuer.aufschub.wert}`,
-    ergebnis.grundstueckgewinnsteuer.aufschub,
-    optionen,
-  );
-
+  tabelle.append(koerper);
   abschnitt.append(tabelle);
 
-  const zusatzHinweise = [
-    ergebnis.grundstueckgewinnsteuer.hinweis,
-    ergebnis.grundstueckgewinnsteuer.latenteSteuerHinweis,
-  ].filter((text) => typeof text === 'string' && text.trim() !== '');
-
-  if (zusatzHinweise.length > 0) {
+  // Die GGSt-Hinweise sind für alle Wege gleich — einmal statt dreimal.
+  const zusatzTexte = new Set();
+  for (const transfer of transfers) {
+    for (const text of [
+      transfer.grundstueckgewinnsteuer?.hinweis,
+      transfer.grundstueckgewinnsteuer?.latenteSteuerHinweis,
+    ]) {
+      if (typeof text === 'string' && text.trim() !== '') zusatzTexte.add(text);
+    }
+  }
+  if (zusatzTexte.size > 0) {
     const liste = dokument.createElement('ul');
-    for (const text of zusatzHinweise) {
+    for (const text of zusatzTexte) {
       const punkt = dokument.createElement('li');
       punkt.textContent = text;
       liste.append(punkt);

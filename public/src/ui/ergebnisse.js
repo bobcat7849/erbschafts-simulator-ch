@@ -29,13 +29,33 @@ const VERGLEICH_ZEILEN = [
 ];
 
 /**
- * Vergleicht zwei Engine-Ergebnisse (reine Datenobjekte) auf Inhaltsgleichheit.
- * Die Engines sind zustandslose reine Funktionen; gleiches JSON heisst
- * gleicher Inhalt. Genutzt, um weg-unabhängige Abschnitte einmal statt
- * dreimal zu rendern.
+ * Vergleicht zwei Laufende-Kosten-Ergebnisse auf Anzeige-Gleichheit: nur die
+ * Felder, die die Tabelle zeigt (Jahr, Eigentümer, die fünf Werte und die
+ * Kennzeichnung). Provenanz-Zusätze, die keine sichtbare Zeile ändern
+ * (z. B. die Zuordnung eines entfallenen Eigenmietwerts), machen die
+ * Tabellen nicht unterschiedlich. Genutzt, um die Tabelle einmal statt
+ * dreimal zu rendern, wenn sie je Weg gleich aussieht.
  */
-export function ergebnisseIdentisch(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
+export function laufendeKostenAnzeigeIdentisch(a, b) {
+  const projiziere = (ergebnis) => ({
+    reihe: (ergebnis?.reihe ?? []).map((zeile) => [
+      zeile.jahr,
+      zeile.eigentuemer,
+      zeile.liegenschaftssteuer?.wert,
+      zeile.vermoegenssteuerEffekt?.wert,
+      zeile.eigenmietwertEffekt?.wert,
+      zeile.unterhaltsVersicherung?.wert,
+      zeile.gesamt?.wert,
+      zeile.kennzeichnung?.art ?? null,
+      zeile.kennzeichnung?.text ?? null,
+    ]),
+    kumuliert: [
+      ergebnis?.kumuliert?.elternteil?.wert,
+      ergebnis?.kumuliert?.kind?.wert,
+      ergebnis?.kumuliert?.gesamt?.wert,
+    ],
+  });
+  return JSON.stringify(projiziere(a)) === JSON.stringify(projiziere(b));
 }
 
 function svgZahl(wert) {
