@@ -255,23 +255,6 @@ section {
   margin: 0.15rem 0;
 }
 
-.vergleich-unterschiede {
-  margin-top: 0.75rem;
-}
-
-.vergleich-unterschiede h4 {
-  margin: 0 0 0.25rem;
-}
-
-.vergleich-unterschiede ul {
-  margin: 0;
-  padding-left: 1.25rem;
-}
-
-.vergleich-unterschiede li {
-  margin: 0.15rem 0;
-}
-
 .glossar-link {
   text-decoration: underline;
 }

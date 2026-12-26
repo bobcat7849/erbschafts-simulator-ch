@@ -38,46 +38,6 @@ export function ergebnisseIdentisch(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/**
- * Baut die Liste «Unterschiede zwischen den Wegen» (FR-015): Kennzahlen mit
- * abweichenden Werten werden je Weg aufgeschlüsselt, identische Kennzahlen
- * erscheinen einmal mit dem gemeinsamen Wert (keine Wiederholung).
- */
-export function erstelleUnterschiedeListe(dokument, vergleich) {
-  if (!dokument || typeof dokument.createElement !== 'function' || !vergleich?.wege) {
-    return null;
-  }
-  const zeilenTexte = [];
-  for (const [label, schluessel] of VERGLEICH_ZEILEN) {
-    const formatiert = WEGE.map(
-      (weg) => formatiereChf(vergleich.wege?.[weg]?.summen?.[schluessel]?.wert),
-    );
-    if (formatiert.every((wert) => wert === formatiert[0])) {
-      zeilenTexte.push(`${label}: in allen Wegen gleich (${formatiert[0]})`);
-    } else {
-      zeilenTexte.push(
-        `${label}: ` +
-          WEGE.map(
-            (weg, index) => `${WEG_LABEL[weg]} ${formatiert[index]}`,
-          ).join(' · '),
-      );
-    }
-  }
-  const behaelter = dokument.createElement('div');
-  behaelter.className = 'vergleich-unterschiede';
-  const titel = dokument.createElement('h4');
-  titel.textContent = 'Unterschiede zwischen den Wegen';
-  behaelter.append(titel);
-  const liste = dokument.createElement('ul');
-  for (const text of zeilenTexte) {
-    const punkt = dokument.createElement('li');
-    punkt.textContent = text;
-    liste.append(punkt);
-  }
-  behaelter.append(liste);
-  return behaelter;
-}
-
 function svgZahl(wert) {
   return Number.isFinite(wert) ? Math.round(wert * 100) / 100 : 0;
 }
@@ -295,9 +255,6 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
-
-  const unterschiede = erstelleUnterschiedeListe(dokument, vergleich);
-  if (unterschiede) abschnitt.append(unterschiede);
 
   const zeitreihe = dokument.createElement('div');
   zeitreihe.className = 'zeitreihe';
