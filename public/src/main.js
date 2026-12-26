@@ -6,9 +6,10 @@ import { ladeKantonsmodelle } from './kantone.js';
 import { rendereAbschnittLaufendeKosten } from './ui/abschnitt-laufende-kosten.js';
 import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
+import { rendereAbschnittEl } from './ui/abschnitt-el.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
-import { rendereErgebnisse } from './ui/ergebnisse.js';
+import { ergebnisseIdentisch, rendereErgebnisse } from './ui/ergebnisse.js';
 
 function formWert(form, name) {
   const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
@@ -85,8 +86,54 @@ async function zeigeErgebnisse(dokument, eingabe) {
     });
     rendereErgebnisse(dokument, behaelter, vergleich, optionen);
 
-    // Alle drei Wege werden aus denselben Eingaben berechnet und mit ihren
-    // Detailabschnitten ausgewiesen (FR-003, FR-015, design.md §6).
+    // Weg-unabhängige Abschnitte einmal statt dreimal: die Pflegeheim-Engine
+    // kennt den Übertragungsweg nicht, die laufenden Kosten hängen nur über
+    // einen vorbehaltenen Wohnrecht vom Weg ab (FR-011, FR-012).
+    const ersteErgebnis = vergleich.wege[WEGE[0]];
+    const laufendeIdentisch =
+      Boolean(ersteErgebnis?.laufendeKosten) &&
+      WEGE.every((weg) =>
+        ergebnisseIdentisch(
+          vergleich.wege[weg]?.laufendeKosten,
+          ersteErgebnis.laufendeKosten,
+        ),
+      );
+    // Der Behälter wird zwischen zwei Berechnungen nie geleert: beim Wechsel
+    // zwischen identisch (eine unsuffixierte Section) und unterschiedlich
+    // (drei suffixierte) entfernen wir die jeweils andere Variante, sonst
+    // blieben Werte der vorherigen Berechnung stehen.
+    if (laufendeIdentisch) {
+      for (const weg of WEGE) {
+        dokument.getElementById?.(`ergebnis-laufende-kosten-${weg}`)?.remove?.();
+      }
+      rendereAbschnittLaufendeKosten(
+        dokument,
+        behaelter,
+        ersteErgebnis.laufendeKosten,
+        optionen,
+      );
+    } else {
+      dokument.getElementById?.('ergebnis-laufende-kosten')?.remove?.();
+    }
+    // Die Pflegeheim-Engine kennt den Weg nicht — bei Erbfall vor Heimeintritt
+    // hat nur dieser Weg kein Ergebnis; dann nehmen wir das eines anderen Wegs
+    // (die Werte sind wegen der weg-unabhängigen Engine identisch).
+    const pflegeheimIrgendeinWeg = WEGE.map(
+      (weg) => vergleich.wege[weg]?.pflegeheim,
+    ).find(Boolean);
+    if (pflegeheimIrgendeinWeg) {
+      rendereAbschnittPflegeheim(
+        dokument,
+        behaelter,
+        pflegeheimIrgendeinWeg,
+        optionen,
+      );
+    } else {
+      dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();
+    }
+
+    // Je Weg unterschiedlich: Transfer, EL (Ereignisfolge, E9) und
+    // Beteiligung des Kindes (FR-008–FR-010, FR-013, FR-014).
     for (const weg of WEGE) {
       const ergebnis = vergleich.wege[weg];
       const wegOptionen = {
@@ -94,23 +141,20 @@ async function zeigeErgebnisse(dokument, eingabe) {
         abschnittIdSuffix: `-${weg}`,
         wegLabel: WEG_LABEL[weg],
       };
-      rendereAbschnittLaufendeKosten(
-        dokument,
-        behaelter,
-        ergebnis.laufendeKosten,
-        wegOptionen,
-      );
-      rendereAbschnittTransfer(dokument, behaelter, ergebnis.transfer, wegOptionen);
-      if (ergebnis.pflegeheim) {
-        rendereAbschnittPflegeheim(
+      if (!laufendeIdentisch) {
+        rendereAbschnittLaufendeKosten(
           dokument,
           behaelter,
-          { pflegeheim: ergebnis.pflegeheim, el: ergebnis.el },
+          ergebnis.laufendeKosten,
           wegOptionen,
         );
-      } else {
-        dokument.getElementById?.(`ergebnis-pflegeheim-${weg}`)?.remove?.();
       }
+      rendereAbschnittTransfer(dokument, behaelter, ergebnis.transfer, wegOptionen);
+      rendereAbschnittEl(dokument, behaelter, ergebnis.el, {
+        ...wegOptionen,
+        pflegestufe:
+          ergebnis.pflegeheim?.pflegestufe ?? eingabe.annahmen?.pflegestufe,
+      });
       rendereAbschnittBeteiligung(
         dokument,
         behaelter,

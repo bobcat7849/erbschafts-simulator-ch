@@ -1,12 +1,14 @@
-// public/src/ui/abschnitt-pflegeheim.js — Ergebnis-Abschnitt Heimkosten und
-// Ergänzungsleistungen (FR-012, FR-013; C-004 Anzeige ganze Franken). DOM-frei
-// importierbar; benötigt ein Dokument-Objekt.
+// public/src/ui/abschnitt-pflegeheim.js — Ergebnis-Abschnitt Pflegeheimkosten
+// (FR-012; C-004 Anzeige ganze Franken). Die Heimkosten sind weg-unabhängig
+// (die Engine kennt den Übertragungsweg nicht) und werden einmal gerendert.
+// Die EL-Jahresreihe lebt in abschnitt-el.js, weil sie je Weg unterschiedlich
+// ist. DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
 import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
 import { erstelleBegriffsLinks } from './terminologie.js';
 
-function formatiereChfTag(wert) {
+export function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';
   return `${new Intl.NumberFormat('de-CH', {
     minimumFractionDigits: 2,
@@ -14,7 +16,7 @@ function formatiereChfTag(wert) {
   }).format(wert)} CHF/Tag`;
 }
 
-function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
+export function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
   const zelle = dokument.createElement('td');
   zelle.textContent = text;
   if (provenance?.quelle) {
@@ -28,7 +30,7 @@ function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
   zeile.append(zelle);
 }
 
-function wertZelle(dokument, zeile, wertObjekt, formatiere, optionen = {}) {
+export function wertZelle(dokument, zeile, wertObjekt, formatiere, optionen = {}) {
   setzeZelle(dokument, zeile, formatiere(wertObjekt.wert), wertObjekt, optionen);
 }
 
@@ -50,15 +52,17 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere, optionen =
 }
 
 /**
- * Rendert die Heimkosten-Aufschlüsselung und die EL-Jahresreihe.
+ * Rendert die Heimkosten-Aufschlüsselung (OKP-Beitrag, anerkannte
+ * Pflegekosten, Eigenanteil, Restfinanzierung, Hotellerie-/Betreuungstaxe)
+ * ohne Weg-Zusatz — die Werte sind in allen Übertragungswegen identisch.
  * @param {object} dokument Dokument-Objekt
  * @param {object} behaelter Ergebnisbereich
- * @param {{ pflegeheim: object, el: object }} ergebnis
+ * @param {object} pflegeheim Ergebnis der Pflegeheim-Engine
  */
-export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, optionen = {}) {
-  if (!dokument || !behaelter || !ergebnis?.pflegeheim || !ergebnis?.el) return;
+export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, optionen = {}) {
+  if (!dokument || !behaelter || !pflegeheim) return;
 
-  const abschnittId = `ergebnis-pflegeheim${optionen.abschnittIdSuffix ?? ''}`;
+  const abschnittId = 'ergebnis-pflegeheim';
   let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
@@ -73,9 +77,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, option
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent =
-    `Pflegeheimkosten und Ergänzungsleistungen — Pflegestufe ${ergebnis.pflegeheim.pflegestufe}` +
-    (optionen.wegLabel ? ` — ${optionen.wegLabel}` : '');
+  titel.textContent = `Pflegeheimkosten — Pflegestufe ${pflegeheim.pflegestufe}`;
   abschnitt.append(titel);
 
   const begriffe = erstelleBegriffsLinks(dokument, [
@@ -86,29 +88,25 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, option
     'Tagestaxe',
     'Hotellerietaxe',
     'Betreuungstaxe',
-    'Ergänzungsleistungen (EL)',
-    'Vermögensverzehr',
-    'Vermögensschwelle',
   ]);
   if (begriffe) abschnitt.append(begriffe);
 
-  const heim = ergebnis.pflegeheim;
   const heimTabelle = dokument.createElement('table');
   heimTabelle.className = 'tabelle-pflegeheim';
-  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', heim.okpBeitrag, formatiereChfTag, optionen);
+  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', pflegeheim.okpBeitrag, formatiereChfTag, optionen);
   setzeZeile(
     dokument,
     heimTabelle,
-    `Anerkannte Pflegekosten (Faktor ${heim.anerkanntePflegekosten.faktor}${heim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
-    heim.anerkanntePflegekosten,
+    `Anerkannte Pflegekosten (Faktor ${pflegeheim.anerkanntePflegekosten.faktor}${pflegeheim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
+    pflegeheim.anerkanntePflegekosten,
     formatiereChfTag,
     optionen,
   );
   setzeZeile(
     dokument,
     heimTabelle,
-    `Eigenanteil (max. ${formatiereChfTag(heim.eigenanteil.deckel).replace(' CHF/Tag', '')})${heim.eigenanteil.gedeckelt ? ', gedeckelt' : ''}`,
-    heim.eigenanteil,
+    `Eigenanteil (max. ${formatiereChfTag(pflegeheim.eigenanteil.deckel).replace(' CHF/Tag', '')})${pflegeheim.eigenanteil.gedeckelt ? ', gedeckelt' : ''}`,
+    pflegeheim.eigenanteil,
     formatiereChfTag,
     optionen,
   );
@@ -116,7 +114,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, option
     dokument,
     heimTabelle,
     'Restfinanzierung',
-    heim.restfinanzierung,
+    pflegeheim.restfinanzierung,
     formatiereChfTag,
     optionen,
   );
@@ -124,73 +122,9 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, ergebnis, option
     dokument,
     heimTabelle,
     'Hotellerie-/Betreuungstaxe (zulasten Bewohner)',
-    heim.hotellerieBetreuung,
+    pflegeheim.hotellerieBetreuung,
     formatiereChfTag,
     optionen,
   );
   abschnitt.append(heimTabelle);
-
-  const elTitel = dokument.createElement('h4');
-  elTitel.textContent = 'Ergänzungsleistungen je Jahr';
-  abschnitt.append(elTitel);
-
-  const elTabelle = dokument.createElement('table');
-  elTabelle.className = 'tabelle-el';
-  const kopf = dokument.createElement('thead');
-  const kopfZeile = dokument.createElement('tr');
-  for (const spalte of [
-    'Jahr',
-    'Vermögen',
-    'Tagestaxe',
-    'Auslagen',
-    'KVG-Prämie',
-    'Ausgaben',
-    'Renten',
-    'Vermögensverzehr',
-    'EL-Anspruch',
-  ]) {
-    const th = dokument.createElement('th');
-    th.textContent = spalte;
-    kopfZeile.append(th);
-  }
-  kopf.append(kopfZeile);
-  elTabelle.append(kopf);
-
-  const koerper = dokument.createElement('tbody');
-  for (const zeile of ergebnis.el.reihe) {
-    const tr = dokument.createElement('tr');
-    setzeZelle(dokument, tr, String(zeile.jahr));
-    wertZelle(dokument, tr, zeile.vermoegen, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.tagestaxeJahr, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.persoenlicheAuslagen, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.kvgPraemie, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.ausgaben, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.renten, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.vermoegensverzehr, formatiereChf, optionen);
-    wertZelle(dokument, tr, zeile.elAnspruch, formatiereChf, optionen);
-    koerper.append(tr);
-  }
-  elTabelle.append(koerper);
-  abschnitt.append(elTabelle);
-
-  const summe = dokument.createElement('p');
-  summe.className = 'summe-el';
-  summe.textContent = `EL-Bezug kumuliert: ${formatiereChf(ergebnis.el.kumuliert.wert)}`;
-  abschnitt.append(summe);
-  ergaenzeQuellenAusweis(dokument, abschnitt, ergebnis.el.kumuliert, optionen);
-
-  if (Array.isArray(ergebnis.el.hinweise) && ergebnis.el.hinweise.length > 0) {
-    const liste = dokument.createElement('ul');
-    for (const hinweis of ergebnis.el.hinweise) {
-      const punkt = dokument.createElement('li');
-      punkt.textContent = hinweis.text;
-      if (hinweis.quelle) {
-        punkt.title = hinweis.stand
-          ? `${hinweis.quelle} (Stand ${hinweis.stand})`
-          : hinweis.quelle;
-      }
-      liste.append(punkt);
-    }
-    abschnitt.append(liste);
-  }
 }

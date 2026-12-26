@@ -877,6 +877,38 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
     Object.keys(labels).length,
     'Berechnungs-Ausweis hat nicht je Kennzahl einen Eintrag',
   );
+
+  // Unterschiede-Liste: identische Zeilen einmal mit gemeinsamem Wert,
+  // abweichende Zeilen je Weg aufgeschlüsselt (FR-015).
+  const unterschiede = findeKlasse(behaelter, 'vergleich-unterschiede');
+  assert.ok(unterschiede, 'Unterschiede-Liste fehlt im Vergleichsabschnitt');
+  const unterschiedeTitel = unterschiede.kinder.find(
+    (kind) => kind.tagName === 'h4',
+  );
+  assert.equal(
+    unterschiedeTitel?.textContent,
+    'Unterschiede zwischen den Wegen',
+    'Unterschiede-Liste trägt die falsche Überschrift',
+  );
+  const unterschiedeEintraege = unterschiede.kinder.find(
+    (kind) => kind.tagName === 'ul',
+  );
+  assert.equal(
+    unterschiedeEintraege?.kinder.length,
+    Object.keys(labels).length,
+    'Unterschiede-Liste hat nicht je Kennzahl einen Eintrag',
+  );
+  const unterschiedeTexte = unterschiedeEintraege.kinder.map((punkt) =>
+    normalisiere(punkt.textContent),
+  );
+  assert.ok(
+    unterschiedeTexte.some((text) => text.includes('in allen Wegen gleich')),
+    'Die weg-unabhängigen Laufenden Kosten werden wiederholt statt einmal',
+  );
+  assert.ok(
+    unterschiedeTexte.some((text) => text.includes('10 800 CHF')),
+    'Die gemischte Schenkung weicht bei den einmaligen Steuern ab und muss aufgeschlüsselt sein',
+  );
 });
 
 // T8.8 — SVG-Zeitreihe (pure Renderfunktion).
