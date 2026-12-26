@@ -7,7 +7,7 @@
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
-import { erstelleBegriffsLinks } from './terminologie.js';
+import { erstelleBegriffsLinks, findeTerminologieEintrag } from './terminologie.js';
 
 function formatiereProzent(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -181,6 +181,9 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
     const kopf = dokument.createElement('th');
     kopf.scope = 'row';
     kopf.textContent = vorlage.label;
+    // Tooltip mit der Erklärung, wenn die Position einen Glossarbegriff hat.
+    const eintrag = findeTerminologieEintrag(vorlage.label);
+    if (eintrag?.definition) kopf.title = eintrag.definition;
     zeile.append(kopf);
     for (const { weg, zeilen } of zeilenJeWeg) {
       const treffer = zeilen.find((eintrag) => eintrag.label === vorlage.label);

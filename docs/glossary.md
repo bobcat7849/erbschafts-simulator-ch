@@ -12,14 +12,16 @@ Die Begriffe hier sind die verbindlichen Namen; die in der Spalte «Vermeiden» 
 | Eigenmietwert | Steuerbarer fiktiver Mietwert selbstbewohnten Wohneigentums; steuerbar bis 31.12.2028, schweizweit abgeschafft per 1.1.2029. | |
 | EL-Rückerstattung durch Erben | Nach dem Tod der EL-beziehenden Person schulden die Erben die EL der letzten 10 Jahre, soweit der Nachlass CHF 40 000 übersteigt (Art. 16a/16b ELG, seit 1.1.2021; bei Ehepaaren erst beim Zweitverstorbenen). | |
 | Erbfall | Übertragung des Hauses mit dem Tod des Eigentümers, von Gesetzes wegen oder per letztwilliger Verfügung. | |
+| Erb-/Schenkungssteuer | Gemeinsame Position für die kantonale Steuer auf dem Erwerb von Todes wegen (Erbschaftssteuer) bzw. auf unentgeltliche Zuwendungen unter Lebenden (Schenkungssteuer); direkte Nachkommen sind in Bern und Zürich befreit. | |
 | Erbschaftssteuer | Kantionale (teils gemeindliche) Steuer auf dem Erwerb von Todes wegen; direkte Nachkommen in Bern und Zürich befreit. | |
 | Erbvorbezug | Lebzeitige Zuwendung an einen künftigen gesetzlichen Erben, die im Erbfall auf dessen Erbteil angerechnet (ausgeglichen) wird (Art. 626/627 ZGB). | Erbvoraus, Vorempfang |
 | Ergänzungsleistungen (EL) | Bedarfsabhängige Leistungen von Bund und Kanton zur AHV/IV; im Heim zählen Tagestaxe, persönliche Auslagen und KVG-Prämien gegen Renten und Vermögensverzehr. | |
 | Gemischte Schenkung | Übertragung gegen Gegenleistung, die unter dem Verkehrswert liegt; die nicht gedeckte Differenz gilt als Zuwendung (Vermutung ab ca. 25 % Differenz, BGE 2C_785/2020). | Teilschenkung, Schenkkauf |
-| Grundstückgewinnsteuer | Kantionale Steuer auf dem Gewinn bei entgeltlicher Veräusserung; bei Erbfall, Schenkung, Erbvorbezug und gemischter Schenkung vollständiger Aufschub (BGer 9C_271/2025); der Erwerber übernimmt die latente Steuer. | Liegenschaftsgewinnsteuer |
-| Handänderungssteuer | Kantionale Abgabe beim Eigentumswechsel an Liegenschaften; Bern 1.8 % (Nachkommen und Erbgang befreit), Zürich keine (abgeschafft per 1.1.2005). | |
+| Grundbuchgebühr | Gebühr für die Grundbuch-Umschreibung bei der lebzeitigen Übertragung (ZH: 1 ‰ des Verkehrswerts, min. CHF 100); im Erbfall nicht anfallend. | |
+| Grundstückgewinnsteuer | Kantionale Steuer auf dem Gewinn bei entgeltlicher Veräusserung; bei Erbfall, Schenkung, Erbvorbezug und gemischter Schenkung vollständiger Aufschub (BGer 9C_271/2025); der Erwerber übernimmt die latente Steuer. | Liegenschaftsgewinnsteuer || Handänderungssteuer | Kantionale Abgabe beim Eigentumswechsel an Liegenschaften; Bern 1.8 % (Nachkommen und Erbgang befreit), Zürich keine (abgeschafft per 1.1.2005). | |
 | Hotellerietaxe | Kosten für Wohnen und Verpflegung im Heim, voll zulasten des Bewohners. | Tarif SO |
 | Kantonsmodell | Versionierter Parametersatz je Kanton (Steuersätze und Befreiungen, Bemessung der gemischten Schenkung, EL-Parameter) mit Quelle und Stichtag. | Kantonprofil |
+| Notariatsgebühr | Gebühr des Notars für die Beurkundung der lebzeitigen Übertragung (ZH: 1 ‰ des Verkehrswerts, min. CHF 100); im Erbfall nicht anfallend. | |
 | Liegenschaftssteuer | Jährliche Objektsteuer auf dem vollen Grundstückswert ohne Schuldenabzug; Bern: fakultative Gemeindesteuer max. 1.5 ‰; Zürich: keine. | Liegenschaftensteuer, Grundsteuer |
 | Pfandeinbehalt | Sicherheiten (z. B. Grundpfand, Schuldbrief, Abtretung) zugunsten der EL- oder Fürsorgestelle für rückzahlbare Vorschüsse; im Simulator generisch, ohne kantonale Besonderheiten abgebildet (E7). | |
 | Pflegebeitrag nach Plateaus | OKP-Beitrag an die Pflegekosten im Heim in 12 Stufen (Plateaus zu 20 Minuten; CHF 9.60–115.20 pro Tag, Art. 7a Abs. 3 KLV), festgelegt nach Ermittlung des Pflegebedarfs; im Simulator generisch nach Bundesrecht abgebildet (E7). | Tarif ASP |
@@ -31,6 +33,7 @@ Die Begriffe hier sind die verbindlichen Namen; die in der Spalte «Vermeiden» 
 | Schenkung | Unentgeltliche Übertragung des Hauses zu Lebzeiten (Art. 239 OR); steuerbar am Liegenschaftsort. | |
 | Schenkungssteuer | Kantionale (teils gemeindliche) Steuer auf unentgeltlichen Zuwendungen unter Lebenden; meist gleicher Tarif wie bei der Erbschaftssteuer. | |
 | Sozialhilfe-Rückgriff auf Erben | Kantionale Rückerstattung bezogener Sozialhilfe aus dem Nachlass, für Nachkommen und Ehegatten in der Praxis meist auf den Pflichtteil begrenzt (SKOS-Richtlinien, kantonal verschieden). | |
+| Steuerbare Zuwendung | Steuerbasis der Erb-/Schenkungssteuer: beim Erbfall und bei der Schenkung der massgebende Wert der Liegenschaft (BE: amtlicher Wert; ZH: Verkehrswert), bei der gemischten Schenkung die nicht gedeckte Differenz zwischen Wert und Gegenleistung. | |
 | Steuerwert | Von der Steuerbehörde für die Vermögenssteuer angesetzter Wert der Liegenschaft; heisst im Kanton Bern «amtlicher Wert». Bern bemisst die Erb-/Schenkungsteuer danach, Zürich nach dem Verkehrswert. | |
 | Tagestaxe | Vom Heim verrechneter Tagespreis (Bestandteile: Pflegetaxe, Betreuungstaxe, Hotellerietaxe); für die EL gilt ein kantinaler Höchstbetrag (BE 180.55–203.55 je Pflegestufe; ZH 268.–). | EL-Heimtaxe |
 | Verkehrswert | Marktmässiger Wert der Liegenschaft im Zeitpunkt der Übertragung. | Marktwert |

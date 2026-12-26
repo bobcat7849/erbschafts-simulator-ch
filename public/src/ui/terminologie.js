@@ -15,6 +15,12 @@ export const TERMINOLOGIE = Object.freeze([
       'Übertragung des Hauses mit dem Tod des Eigentümers, von Gesetzes wegen oder per letztwilliger Verfügung.',
   },
   {
+    begriff: 'Erb-/Schenkungssteuer',
+    anker: 'erb-schenkungssteuer',
+    definition:
+      'Gemeinsame Position für die kantonale Steuer auf dem Erwerb von Todes wegen (Erbschaftssteuer) bzw. auf unentgeltliche Zuwendungen unter Lebenden (Schenkungssteuer); direkte Nachkommen sind in Bern und Zürich befreit.',
+  },
+  {
     begriff: 'Schenkung',
     anker: 'schenkung',
     definition:
@@ -69,6 +75,12 @@ export const TERMINOLOGIE = Object.freeze([
     definition: 'Marktmässiger Wert der Liegenschaft im Zeitpunkt der Übertragung.',
   },
   {
+    begriff: 'Steuerbare Zuwendung',
+    anker: 'steuerbare-zuwendung',
+    definition:
+      'Steuerbasis der Erb-/Schenkungssteuer: beim Erbfall und bei der Schenkung der massgebende Wert der Liegenschaft (BE: amtlicher Wert; ZH: Verkehrswert), bei der gemischten Schenkung die nicht gedeckte Differenz zwischen Wert und Gegenleistung.',
+  },
+  {
     begriff: 'Handänderungssteuer',
     anker: 'handaenderungssteuer',
     definition:
@@ -79,6 +91,12 @@ export const TERMINOLOGIE = Object.freeze([
     anker: 'grundstueckgewinnsteuer',
     definition:
       'Kantionale Steuer auf dem Gewinn bei entgeltlicher Veräusserung; bei Erbfall, Schenkung, Erbvorbezug und gemischter Schenkung vollständiger Aufschub (BGer 9C_271/2025); der Erwerber übernimmt die latente Steuer.',
+  },
+  {
+    begriff: 'Grundbuchgebühr',
+    anker: 'grundbuchgebuehr',
+    definition:
+      'Gebühr für die Grundbuch-Umschreibung bei der lebzeitigen Übertragung (ZH: 1 ‰ des Verkehrswerts, min. CHF 100); im Erbfall nicht anfallend.',
   },
   {
     begriff: 'Eigenmietwert',
@@ -200,6 +218,12 @@ export const TERMINOLOGIE = Object.freeze([
     anker: 'kantonsmodell',
     definition:
       'Versionierter Parametersatz je Kanton (Steuersätze und Befreiungen, Bemessung der gemischten Schenkung, EL-Parameter) mit Quelle und Stichtag.',
+  },
+  {
+    begriff: 'Notariatsgebühr',
+    anker: 'notariatsgebuehr',
+    definition:
+      'Gebühr des Notars für die Beurkundung der lebzeitigen Übertragung (ZH: 1 ‰ des Verkehrswerts, min. CHF 100); im Erbfall nicht anfallend.',
   },
   {
     begriff: 'Prognosezeitraum',
