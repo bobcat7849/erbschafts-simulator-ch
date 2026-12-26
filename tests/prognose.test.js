@@ -861,6 +861,22 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
       );
     });
   }
+
+  // Einklappbarer Berechnungsblock oberhalb der «Quelle und Stichtag»-Ausweise.
+  const berechnung = findeKlasse(behaelter, 'berechnungs-ausweis');
+  assert.ok(berechnung, 'Berechnungs-Ausweis fehlt im Vergleichsabschnitt');
+  const summary = berechnung.kinder.find((kind) => kind.tagName === 'summary');
+  assert.equal(
+    summary?.textContent,
+    'Berechnung der Kennzahlen',
+    'Berechnungs-Ausweis trägt die falsche Zusammenfassung',
+  );
+  const eintraege = berechnung.kinder.find((kind) => kind.tagName === 'ul');
+  assert.equal(
+    eintraege?.kinder.length,
+    Object.keys(labels).length,
+    'Berechnungs-Ausweis hat nicht je Kennzahl einen Eintrag',
+  );
 });
 
 // T8.8 — SVG-Zeitreihe (pure Renderfunktion).

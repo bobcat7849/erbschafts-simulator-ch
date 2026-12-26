@@ -235,6 +235,26 @@ section {
   margin: 0.15rem 0;
 }
 
+.berechnungs-ausweis {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  color: #555;
+}
+
+.berechnungs-ausweis summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.berechnungs-ausweis ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.berechnungs-ausweis li {
+  margin: 0.15rem 0;
+}
+
 .glossar-link {
   text-decoration: underline;
 }

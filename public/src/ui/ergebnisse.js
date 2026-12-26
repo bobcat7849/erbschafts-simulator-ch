@@ -190,21 +190,10 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
     abschnitt.append(stichtag);
   }
 
-  const begriffe = erstelleBegriffsLinks(dokument, [
-    'Erbfall',
-    'Schenkung',
-    'Gemischte Schenkung',
-    'Prognosezeitraum',
-    'Erbschaftssteuer',
-    'Schenkungssteuer',
-    'Handänderungssteuer',
-    'Grundstückgewinnsteuer',
-    'Liegenschaftssteuer',
-    'Vermögenssteuer',
-    'Eigenmietwert',
-    'Ergänzungsleistungen (EL)',
-    'Pflichtteil',
-  ]);
+  // Die Fachbegriffe sind in den Abschnitten verlinkt, wo sie relevant sind
+  // (Transfer, laufende Kosten, Pflegeheim/EL, Beteiligung); hier bleibt nur
+  // der Prognosezeitraum, der ausschliesslich hier gezeigt wird.
+  const begriffe = erstelleBegriffsLinks(dokument, ['Prognosezeitraum']);
   if (begriffe) abschnitt.append(begriffe);
 
   const zeitraum = dokument.createElement('p');
@@ -261,6 +250,32 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   zeitreihe.className = 'zeitreihe';
   zeitreihe.innerHTML = rendereSvgZeitreihe(vergleich);
   abschnitt.append(zeitreihe);
+
+  // Berechnung der Kennzahlen als einklappbarer Block oberhalb der
+  // «Quelle und Stichtag»-Ausweise (FR-015): je Kennzahl die Zusammensetzung.
+  const ersteSummen = vergleich.wege?.[WEGE[0]]?.summen ?? {};
+  const berechnungsZeilen = [];
+  for (const [label, schluessel] of VERGLEICH_ZEILEN) {
+    const formel = typeof ersteSummen[schluessel]?.quelle === 'string'
+      ? ersteSummen[schluessel].quelle
+      : '';
+    if (formel.trim() !== '') berechnungsZeilen.push(`${label}: ${formel}`);
+  }
+  if (berechnungsZeilen.length > 0) {
+    const berechnung = dokument.createElement('details');
+    berechnung.className = 'berechnungs-ausweis';
+    const berechnungSummary = dokument.createElement('summary');
+    berechnungSummary.textContent = 'Berechnung der Kennzahlen';
+    berechnung.append(berechnungSummary);
+    const berechnungsListe = dokument.createElement('ul');
+    for (const zeile of berechnungsZeilen) {
+      const punkt = dokument.createElement('li');
+      punkt.textContent = zeile;
+      berechnungsListe.append(punkt);
+    }
+    berechnung.append(berechnungsListe);
+    abschnitt.append(berechnung);
+  }
 
   for (const weg of WEGE) {
     const kumulierte = vergleich.wege?.[weg]?.reihe?.[0]?.kumulierteKosten;
