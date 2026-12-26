@@ -6,7 +6,7 @@
 // zustandslos je Jahr; diese Datei ist der einzige Eigentümer der Ereignisfolge:
 // - Jahresraster ab `heimEintritt.jahr` über `annahmen.prognosejahre` (Default 10)
 // - Übertragung vor/nach Heimeintritt (das Eigentumsende steuert EL und Kosten)
-// - Erbfall: das Todesjahr (`uebertragung.jahr`) beendet die Bewohner-Reihe;
+// - Erbfall: das Erbjahr (`erbfall.jahr`, sonst `uebertragung.jahr`) beendet die Bewohner-Reihe;
 //   Heimkosten und EL enden dort, Nachlass und EL-Rückerstattung werden im
 //   Todesjahr fällig. Liegt der Tod vor dem Heimeintritt, entfallen Heimkosten
 //   und Heim-EL; ausgewiesen wird der Nachlass-Mechanismus mit Hinweis.
@@ -102,7 +102,9 @@ export function berechnePrognose({
   };
 
   const istErbfall = weg === 'erbfall';
-  const todJahr = istErbfall ? uebertragungJahr : null;
+  const todJahr = istErbfall
+    ? (eingabe.erbfall?.jahr ?? uebertragungJahr)
+    : null;
   const erbfallVorEintritt = istErbfall && todJahr < heimJahr;
   const stichtag = verlangeText(
     istText(bundModell.stichtag) ? bundModell.stichtag : kantonModell.stichtag,

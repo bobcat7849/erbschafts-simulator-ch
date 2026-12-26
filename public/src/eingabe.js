@@ -103,6 +103,9 @@ export function normalisiereEingabe(roh = {}) {
     heimEintritt: {
       jahr: jahrOderNull(heimEintritt.jahr),
     },
+    erbfall: {
+      jahr: jahrOderNull((quelle.erbfall ?? {}).jahr),
+    },
     konstellation: {
       beziehung: 'direktes-kind',
       zivilstand: 'verwitwet',
@@ -176,6 +179,11 @@ export function validiereEingabe(roh = {}) {
     melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr fehlt.');
   } else if (!Number.isInteger(h.jahr) || h.jahr < 1900 || h.jahr > 2200) {
     melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr muss eine ganze Jahreszahl sein.');
+  }
+
+  const e = eingabe.erbfall;
+  if (e.jahr !== null && (!Number.isInteger(e.jahr) || e.jahr < 1900 || e.jahr > 2200)) {
+    melde('erbfall.jahr', 'Erbjahr muss eine ganze Jahreszahl sein.');
   }
 
   const f = eingabe.finanz;

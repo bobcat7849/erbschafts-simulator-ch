@@ -132,14 +132,15 @@ export function berechneBeteiligung({
   }
 
   const zeilen = liesElReihe(elVerlauf).sort((a, b) => a.jahr - b.jahr);
-  const todJahr = eingabe.uebertragung?.jahr;
+  const todJahr =
+    eingabe.erbfall?.jahr ?? eingabe.uebertragung?.jahr;
 
   let bezugsZeilen;
   let letzteJahreZeilen;
   let elBezuegeQuelle;
   if (weg === 'erbfall') {
     if (!Number.isInteger(todJahr)) {
-      throw new Error('uebertragung.jahr (Todesjahr) fehlt oder ist keine Jahreszahl');
+      throw new Error('erbfall.jahr (Todesjahr) fehlt oder ist keine Jahreszahl');
     }
     // design.md §5: das Todesjahr beendet die EL-Reihe des Erblassers.
     bezugsZeilen = zeilen.filter((zeile) => zeile.jahr < todJahr);

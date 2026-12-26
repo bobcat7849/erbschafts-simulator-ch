@@ -32,6 +32,9 @@ export function sammleRohEingabe(form) {
     heimEintritt: {
       jahr: formWert(form, 'heimEintrittJahr'),
     },
+    erbfall: {
+      jahr: formWert(form, 'erbfallJahr'),
+    },
     finanz: {
       ahvIvRenteChfJahr: formWert(form, 'ahvIvRenteChfJahr'),
       pkRenteChfJahr: formWert(form, 'pkRenteChfJahr'),

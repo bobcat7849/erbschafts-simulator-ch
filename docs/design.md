@@ -74,8 +74,9 @@ Ein Formular liefert die Eingaben; alle drei Wege werden aus denselben Eingaben 
   kanton: "BE" | "ZH",
   liegenschaft: { verkehrswertChf, steuerwertChf, hypothekChf },          // FR-001
   weg: "erbfall" | "schenkung" | "gemischte-schenkung",                   // FR-003 (je Szenario)
-  uebertragung: { jahr, gegenleistungChf },                              // FR-004 (Erbfall: Todesjahr)
+  uebertragung: { jahr, gegenleistungChf },                              // FR-004 (Schenkung/gemischte Schenkung)
   heimEintritt: { jahr },                                                 // FR-004
+  erbfall: { jahr },                                                      // FR-004 (Erbjahr/Todesjahr; sonst uebertragung.jahr)
   konstellation: { beziehung: "direktes-kind", zivilstand: "verwitwet" }, // FR-005, E2
   finanz: { ahvIvRenteChfJahr, pkRenteChfJahr, uebrigesReinvermoegenChf },// FR-006, E5
   nutzung: { form: "selbstbewohnt",
@@ -134,7 +135,7 @@ Referenzpunkt ist der Pflegeheim-Eintritt (Jahr; Jahresraster genügt, E4). Die 
 - **Selbstbewohnte Liegenschaft (E9)**: Solange der Elternteil Eigentümer und Bewohner ist, zählt das Haus nicht zum Reinvermögen der Vermögensschwelle (Art. 9a Abs. 2 ELG; die Hypothek darauf bleibt bei der Schwelle ausser Acht, Art. 2 Abs. 1 ELV) und im Vermögensverzehr nur mit dem CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG; beide SR 831.30, Fedlex `eli/cc/2007/804/20260101`, Stand 1.1.2026). Ab dem Heimeintrittsjahr gilt das Haus im Jahresraster als nicht mehr bewohnt und zählt netto nach Hypothek voll (Modellannahme, C-001). Nach Übertragung ist der Elternteil nicht mehr Eigentümer — das Haus zählt gar nicht.
 - **Übertragung vor Heimeintritt** (Schenkung/gemischte Schenkung): ab Übertragung zählt das Haus weder zur EL-Vermögensschwelle noch zum Verzehr (kein Eigentum, E9); das Kind trägt ab Übertragungsjahr die laufenden Kosten (E6).
 - **Übertragung nach Heimeintritt**: das Haus zählt bei Heimeintritt als nun unbewohntes Eigentum netto voll zum Vermögen (E9); jede spätere Übertragung verändert EL-Anspruch und Nachlass innerhalb der Reihe.
-- **Erbfall**: das Todesjahr (`uebertragung.jahr`) beendet die Bewohner-Reihe — Heimkosten und EL enden dort, Nachlass und EL-Rückerstattung durch Erben werden im selben Jahr fällig (FR-014). Liegt der Tod vor dem Heimeintritt, entfallen Heimkosten und Heim-EL in diesem Weg; ausgewiesen wird nur der Nachlass-Mechanismus (Hinweis auf die Inkonsistenz mit dem Prognosefenster).
+- **Erbfall**: das Erbjahr (`erbfall.jahr`, sonst das Übertragungsjahr) beendet die Bewohner-Reihe — Heimkosten und EL enden dort, Nachlass und EL-Rückerstattung durch Erben werden im selben Jahr fällig (FR-014). Liegt der Tod vor dem Heimeintritt, entfallen Heimkosten und Heim-EL in diesem Weg; ausgewiesen wird nur der Nachlass-Mechanismus (Hinweis auf die Inkonsistenz mit dem Prognosefenster).
 - **Wohnrecht/Niessbrauch (E3)**: bei lebzeitiger Übertragung mit Vorbehalt verbleibt der steuerliche Eigenmietwert-/Abzugseffekt beim Elternteil (dokumentierte Vereinfachung; Kantonsmodell regelt Details, C-001).
 - **Strukturbruch Eigenmietwert**: ab 1.1.2029 ist der Eigenmietwert-Effekt 0 und die Zeile in der Reihe gekennzeichnet (Modellgrenze nach requirements §3.1).
 - **EL-Anmeldung innert 6 Monaten** (Art. 12 Abs. 2 ELG) wird im Jahresraster vereinfacht: EL-Bezug ab Eintrittsjahr; Hinweis genügt (dokumentierte Modellannahme, C-001).

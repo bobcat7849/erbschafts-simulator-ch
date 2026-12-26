@@ -25,6 +25,7 @@ function basisEingabe({
   uebertragungJahr = 2027,
   gegenleistungChf = 0,
   heimJahr = 2028,
+  erbfallJahr = null,
   prognosejahre = 10,
   verkehrswertChf = 800000,
   steuerwertChf = 500000,
@@ -42,6 +43,7 @@ function basisEingabe({
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf },
     heimEintritt: { jahr: heimJahr },
+    erbfall: { jahr: erbfallJahr },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -463,6 +465,69 @@ test('T8.6: Prognosejahre einstellbar — 3 Jahre → 2028–2030, Summen Teilsu
   assert.equal(zehn.summen.elBezugKumuliert.wert, 10 * 50000);
 });
 
+// T8.3b — Erbjahr getrennt vom Schenkungsjahr (FR-004): erbfall.jahr steuert
+// das Todesjahr, uebertragung.jahr bleibt die lebzeitige Übertragung.
+test('T8.3b: erbfall.jahr ausserhalb des Fensters — keine Erbfall-Zeile im Prognosefenster', () => {
+  const { engines } = erstelleStubs();
+  const prognose = berechnePrognose({
+    eingabe: basisEingabe({
+      weg: 'erbfall',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      erbfallJahr: 2047,
+      prognosejahre: 5,
+    }),
+    kantonModell: { kanton: 'BE', stichtag: '2026-01-01' },
+    bundModell: { stichtag: '2026-01-01' },
+    engines,
+  });
+
+  // Das Todesjahr 2047 liegt nach dem 5-Jahres-Fenster: alle Zeilen sind
+  // Bewohner-Zeilen — keine Erbfall-Zeile, keine Endmarkierung.
+  assert.equal(prognose.reihe.length, 5);
+  for (const zeile of prognose.reihe) {
+    assert.notEqual(zeile.heimkosten, null, `${zeile.jahr}: Heimkosten`);
+    assert.notEqual(zeile.el, null, `${zeile.jahr}: EL`);
+    assert.equal(zeile.ereignis, undefined, `${zeile.jahr}: Erbfall-Zeile`);
+    assert.equal(zeile.ende, false, `${zeile.jahr}: Endmarkierung`);
+  }
+});
+
+// T8.3c — Erbjahr in-window (FR-004): die Erbfall-Zeile landet auf
+// erbfall.jahr (2030), nicht auf uebertragung.jahr (2027, Schenkungsjahr).
+test('T8.3c: Erbfall-Zeile am Erbjahr — Übertragungsjahr bleibt Schenkungsjahr', () => {
+  const { engines } = erstelleStubs();
+  const prognose = berechnePrognose({
+    eingabe: basisEingabe({
+      weg: 'erbfall',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      erbfallJahr: 2030,
+      prognosejahre: 5,
+    }),
+    kantonModell: { kanton: 'BE', stichtag: '2026-01-01' },
+    bundModell: { stichtag: '2026-01-01' },
+    engines,
+  });
+
+  assert.deepEqual(
+    prognose.reihe.filter((z) => z.heimkosten).map((z) => z.jahr),
+    [2028, 2029],
+  );
+  const zeile2030 = zeileFuer(prognose, 2030);
+  assert.equal(zeile2030.ereignis?.art, 'erbfall');
+  assert.ok(
+    zeile2030.kennzeichnung.some((k) => k.art === 'erbfall-todesjahr'),
+  );
+  for (const jahr of [2031, 2032]) {
+    assert.ok(
+      zeileFuer(prognose, jahr).kennzeichnung.some(
+        (k) => k.art === 'erbfall-reihe-beendet',
+      ),
+    );
+  }
+});
+
 // (b) Integration mit den echten Engines #4–#7 auf BE-Fixture.
 const BE_TAGESTAXE = [
   180.55, 182.7, 196.6, 203.55, 203.55, 203.55, 203.55, 203.55, 203.55,
@@ -655,7 +720,9 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
   const el = berechneEL({ eingabe: e, kantonModell, bundModell });
   const elReiheEffektiv =
     weg === 'erbfall'
-      ? el.reihe.filter((zeile) => zeile.jahr < e.uebertragung.jahr)
+      ? el.reihe.filter(
+          (zeile) => zeile.jahr < (e.erbfall?.jahr ?? e.uebertragung.jahr),
+        )
       : el.reihe;
   const beteiligung = berechneBeteiligung({
     eingabe: e,
@@ -682,7 +749,7 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
           0,
           Math.min(
             e.annahmen.prognosejahre,
-            e.uebertragung.jahr - e.heimEintritt.jahr,
+            (e.erbfall?.jahr ?? e.uebertragung.jahr) - e.heimEintritt.jahr,
           ),
         )
       : e.annahmen.prognosejahre;

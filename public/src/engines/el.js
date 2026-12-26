@@ -79,6 +79,14 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
   if (!Number.isInteger(uebertragungJahr)) {
     throw new Error('uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }
+  // E9-Eigentümerfrage: bei Schenkung ab Übertragungsjahr, im Erbfall ab
+  // Erbjahr (`erbfall.jahr`, sonst Übertragungsjahr als Todesjahr).
+  const besitzwechselJahr = eingabe.weg === 'erbfall'
+    ? (eingabe.erbfall?.jahr ?? uebertragungJahr)
+    : uebertragungJahr;
+  if (!Number.isInteger(besitzwechselJahr)) {
+    throw new Error('erbfall.jahr/uebertragung.jahr fehlt oder ist keine Jahreszahl');
+  }
   if (!Number.isInteger(prognosejahre) || prognosejahre < 1) {
     throw new Error('annahmen.prognosejahre muss mindestens 1 betragen');
   }
@@ -221,6 +229,7 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
     kantonModell,
     heimJahr,
     uebertragungJahr,
+    besitzwechselJahr,
     prognosejahre,
     stichtag,
     ahvIvRente,
@@ -262,7 +271,6 @@ function berechneZeile(kontext, jahr) {
     eingabe,
     kantonModell,
     heimJahr,
-    uebertragungJahr,
     stichtag,
     ahvIvRente,
     pkRente,
@@ -290,12 +298,13 @@ function berechneZeile(kontext, jahr) {
     renten,
     summenStand,
     heimTagestaxeChfTag,
+    besitzwechselJahr,
   } = kontext;
 
-  // Eigentum besteht, bis die Übertragung (Erbfall: Todesjahr) im Jahresraster
-  // wirksam wird (FR-004). Bewohnung endet mit dem Heimeintrittsjahr (E9,
-  // gepinnte Jahresraster-Annahme C-001).
-  const eigentuemer = jahr < uebertragungJahr;
+  // Eigentum besteht, bis die Übertragung (Schenkung) bzw. das Erbjahr
+  // im Jahresraster wirksam wird (FR-004). Bewohnung endet mit dem
+  // Heimeintrittsjahr (E9, gepinnte Jahresraster-Annahme C-001).
+  const eigentuemer = jahr < besitzwechselJahr;
   const bewohnt = selbstbewohnt && eigentuemer && jahr < heimJahr;
 
   // Art. 9a Abs. 2 ELG: bewohnte eigene Liegenschaft zählt nicht zum

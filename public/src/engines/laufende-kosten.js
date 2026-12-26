@@ -3,7 +3,8 @@
 //
 // Reine Funktion: Eingabe (§4.1) + Kantonsmodell + Bundesmodell → Jahresreihe ab
 // Heimeintritt über `annahmen.prognosejahre` Jahre, mit Eigentümerwechsel am
-// Übertragungsjahr und Wohnrechts-Variante (E3). Jeder Ergebniswert trägt
+// besitzwechselJahr (Schenkung: Übertragungsjahr; Erbfall: Erbjahr) und
+// Wohnrechts-Variante (E3). Jeder Ergebniswert trägt
 // `{ wert, quelle, stand }`; gerundet wird erst in der Anzeige (C-004).
 
 import {
@@ -67,8 +68,8 @@ function jahresEndeAb(bundModell) {
   };
 }
 
-function aktuellerEigentuemer(jahr, uebertragungJahr) {
-  return jahr >= uebertragungJahr ? EIGENTUEMER.KIND : EIGENTUEMER.ELTERNTEIL;
+function aktuellerEigentuemer(jahr, besitzwechselJahr) {
+  return jahr >= besitzwechselJahr ? EIGENTUEMER.KIND : EIGENTUEMER.ELTERNTEIL;
 }
 
 /**
@@ -90,6 +91,14 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
   const prognosejahre = eingabe.annahmen?.prognosejahre;
   if (!Number.isInteger(uebertragungJahr)) {
     throw new Error('uebertragung.jahr fehlt oder ist keine Jahreszahl');
+  }
+  // Eigentumswechsel: bei Schenkung am Übertragungsjahr, im Erbfall am
+  // Erbjahr (`erbfall.jahr`, sonst Übertragungsjahr als Todesjahr).
+  const besitzwechselJahr = eingabe.weg === 'erbfall'
+    ? (eingabe.erbfall?.jahr ?? uebertragungJahr)
+    : uebertragungJahr;
+  if (!Number.isInteger(besitzwechselJahr)) {
+    throw new Error('erbfall.jahr/uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }
   if (!Number.isInteger(heimJahr)) {
     throw new Error('heimEintritt.jahr fehlt oder ist keine Jahreszahl');
@@ -166,7 +175,7 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
 
   for (let index = 0; index < prognosejahre; index += 1) {
     const jahr = heimJahr + index;
-    const eigentuemer = aktuellerEigentuemer(jahr, uebertragungJahr);
+    const eigentuemer = aktuellerEigentuemer(jahr, besitzwechselJahr);
     const eigenmietwertEntfaellt = jahr >= emEnde.jahr;
     const emEigentuemer = wohnrechtVorbehalten
       ? EIGENTUEMER.ELTERNTEIL

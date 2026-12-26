@@ -26,6 +26,7 @@ function fixture(anpassung = {}) {
     weg: 'gemischte-schenkung',
     uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
     heimEintritt: { jahr: 2028 },
+    erbfall: { jahr: null },
     finanz: {
       ahvIvRenteChfJahr: 25000,
       pkRenteChfJahr: 20000,
@@ -51,6 +52,7 @@ test('T2.1: Fixture ergibt ein gueltiges §4.1-Eingabeobjekt mit allen Schluesse
     weg: 'gemischte-schenkung',
     uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
     heimEintritt: { jahr: 2028 },
+    erbfall: { jahr: null },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -92,6 +94,11 @@ test('T2.2: unbrauchbare Eingaben blockieren mit deutschen Meldungen', () => {
       name: 'fehlendes Uebertragungsjahr',
       eingabe: fixture({ uebertragung: { gegenleistungChf: 600000 } }),
       stichwort: /Übertragungsjahr/,
+    },
+    {
+      name: 'Erbjahr 1899',
+      eingabe: fixture({ erbfall: { jahr: 1899 } }),
+      stichwort: /Erbjahr/,
     },
     {
       name: 'negativer Verkehrswert',
@@ -226,6 +233,7 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /gemischte Schenkung/i,
     /Gegenleistung/,
     /Jahr der Übertragung/,
+    /Erbjahr \(bei Erbfall: Todesjahr\)/,
     /Jahr des Pflegeheim-Eintritts/,
     /Direktes Kind/,
     /Verwitwet/,
