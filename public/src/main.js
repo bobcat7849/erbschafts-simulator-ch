@@ -8,7 +8,7 @@ import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
-import { formatiereChf, rendereErgebnisse } from './ui/ergebnisse.js';
+import { rendereErgebnisse } from './ui/ergebnisse.js';
 
 function formWert(form, name) {
   const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
@@ -65,46 +65,6 @@ function zeigeListe(dokument, behaelter, titel, eintraege, klasse) {
   for (const text of eintraege) {
     const punkt = dokument.createElement('li');
     punkt.textContent = text;
-    liste.append(punkt);
-  }
-  behaelter.append(ueberschrift, liste);
-}
-
-function zeigeZusammenfassung(dokument, behaelter, eingabe) {
-  if (!behaelter) return;
-  behaelter.replaceChildren();
-  const ueberschrift = dokument.createElement('p');
-  ueberschrift.textContent = 'Erkannte Eingaben:';
-  ueberschrift.className = 'zusammenfassung-titel';
-  const liste = dokument.createElement('ul');
-
-  const zeilen = [
-    `Kanton: ${eingabe.kanton}`,
-    `Liegenschaft: Verkehrswert ${formatiereChf(eingabe.liegenschaft.verkehrswertChf)}, ` +
-      `Steuerwert ${formatiereChf(eingabe.liegenschaft.steuerwertChf)}, ` +
-      `Hypothek ${formatiereChf(eingabe.liegenschaft.hypothekChf)}`,
-    `Übertragung: Jahr ${eingabe.uebertragung.jahr}, ` +
-      `Gegenleistung ${formatiereChf(eingabe.uebertragung.gegenleistungChf)} (gemischte Schenkung)`,
-    `Pflegeheim-Eintritt: Jahr ${eingabe.heimEintritt.jahr}`,
-    'Konstellation: direktes Kind, verwitwet',
-    `Finanzlage: AHV/IV ${formatiereChf(eingabe.finanz.ahvIvRenteChfJahr)}, ` +
-      `Pensionskasse ${formatiereChf(eingabe.finanz.pkRenteChfJahr)}, ` +
-      `übriges Reinvermögen ${formatiereChf(eingabe.finanz.uebrigesReinvermoegenChf)}`,
-    `Nutzung: selbstbewohnt, Wohnrecht: ${
-      eingabe.nutzung.wohnrecht === 'keins' ? 'keins' : 'Wohnrecht/Niessbrauch'
-    }`,
-    `Annahmen: Pflegestufe ${eingabe.annahmen.pflegestufe}, ` +
-      `Hotellerie-/Betreuungstaxe ${formatiereChf(eingabe.annahmen.hotellerieBetreuungChfTag)}/Tag, ` +
-      `Prognosejahre ${eingabe.annahmen.prognosejahre}, ` +
-      `Bemessungssatz ${eingabe.annahmen.bemessungssatzModus}` +
-      (eingabe.annahmen.bemessungssatzModus === 'eigener-satz'
-        ? ` (${eingabe.annahmen.bemessungssatzProzent} %)`
-        : ''),
-  ];
-
-  for (const zeile of zeilen) {
-    const punkt = dokument.createElement('li');
-    punkt.textContent = zeile;
     liste.append(punkt);
   }
   behaelter.append(ueberschrift, liste);
@@ -219,14 +179,7 @@ export function starteApp(dokument = globalThis.document) {
       'hinweis-titel',
     );
     if (ergebnis.gueltig) {
-      zeigeZusammenfassung(
-        dokument,
-        dokument.getElementById('eingabe-zusammenfassung'),
-        ergebnis.eingabe,
-      );
       await zeigeErgebnisse(dokument, ergebnis.eingabe);
-    } else {
-      dokument.getElementById('eingabe-zusammenfassung')?.replaceChildren();
     }
   });
 }
