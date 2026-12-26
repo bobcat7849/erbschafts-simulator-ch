@@ -115,7 +115,6 @@ export function berechneTransfer(eingabe, kantonModell) {
     let zuwendung;
     let vermutungProzent = null;
     let vermutungGreift = null;
-    let ausweisText;
     let gemHinweis = null;
 
     if (
@@ -125,12 +124,9 @@ export function berechneTransfer(eingabe, kantonModell) {
       // BE: gemischte Schenkung bejaht bei Gegenleistung bis höchstens amtlichem Wert.
       bejaht = gegenleistung <= basis;
       zuwendung = bejaht ? differenz : 0;
-      ausweisText = bejaht
-        ? 'Gemischte Schenkung bejaht: Gegenleistung bis höchstens amtlicher Wert; steuerbar ist die Differenz zwischen Leistung und Gegenleistung.'
-        : 'Keine gemischte Schenkung: Gegenleistung übersteigt den amtlichen Wert (entgeltlicher Erwerb).';
       if (!bejaht) {
         gemHinweis =
-          'Entgeltlicher Erwerb: Gegenleistung übersteigt den amtlichen Wert; Differenz 0.';
+          'Gemischte Schenkung verneint: entgeltlicher Erwerb — Gegenleistung übersteigt den amtlichen Wert; Differenz 0.';
       }
     } else {
       // ZH: nicht gedeckte Differenz zum Verkehrswert; Vermutung ab der
@@ -143,11 +139,8 @@ export function berechneTransfer(eingabe, kantonModell) {
       vermutungGreift = differenzProzent >= schwelle;
       bejaht = vermutungGreift;
       zuwendung = bejaht ? differenz : 0;
-      ausweisText = bejaht
-        ? `Gemischte Schenkung vermutet: Differenz ${differenzProzent} % erreicht die Vermutungsgrenze von ${schwelle} % (BGE 2C_785/2020).`
-        : `Differenz ${differenzProzent} % liegt unter der Vermutungsgrenze von ${schwelle} %: Hinweis entgeltlicher Kauf (Bemessung nach Verkehrswert).`;
       if (!bejaht) {
-        gemHinweis = `Hinweis entgeltlicher Kauf: Differenz unter ${schwelle} % — Bemessung nach Verkehrswert.`;
+        gemHinweis = `Gemischte Schenkung verneint: Hinweis entgeltlicher Kauf — Differenz unter ${schwelle} %, Bemessung nach Verkehrswert.`;
       }
     }
 
@@ -175,7 +168,6 @@ export function berechneTransfer(eingabe, kantonModell) {
               gemParam.quelle,
               gemParam.stand,
             ),
-      ausweis: ausweisText,
       hinweis: gemHinweis,
     };
     if (gemHinweis) merkeHinweis(gemHinweis, gemParam.quelle, gemParam.stand);

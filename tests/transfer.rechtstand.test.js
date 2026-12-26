@@ -155,7 +155,7 @@ test('T4.11 ZH-3: gemischte Schenkung 580 000 — 27.5 % ≥ 25 %: Zuwendung 220
   assert.equal(ergebnis.gemischteSchenkung.vermutungGreift.wert, true);
   assert.equal(ergebnis.steuerbareZuwendung.wert, 220000);
   assert.equal(ergebnis.erbSchenkungsSteuer.wert, 0);
-  assert.match(ergebnis.gemischteSchenkung.ausweis, /25\s*%/);
+  assert.equal(ergebnis.gemischteSchenkung.vermutungProzent.wert, 25);
 });
 
 test('T4.11 ZH-4: gemischte Schenkung 620 000 — 22.5 % < 25 %: entgeltlicher Kauf, Zuwendung 0', async () => {

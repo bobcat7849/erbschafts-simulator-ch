@@ -89,36 +89,6 @@ async function zeigeErgebnisse(dokument, eingabe) {
     });
     rendereErgebnisse(dokument, behaelter, vergleich, optionen);
 
-    // Weg-unabhängige Abschnitte einmal statt dreimal: die Pflegeheim-Engine
-    // kennt den Übertragungsweg nicht, die laufenden Kosten unterscheiden
-    // sich je Weg nur in der Eigentümer-Zuordnung (FR-011, FR-012).
-    const ersteErgebnis = vergleich.wege[WEGE[0]];
-    rendereAbschnittLaufendeKosten(
-      dokument,
-      behaelter,
-      WEGE.map((weg) => ({
-        weg,
-        ergebnis: vergleich.wege[weg].laufendeKosten,
-      })),
-      optionen,
-    );
-    // Die Pflegeheim-Engine kennt den Weg nicht — bei Erbfall vor Heimeintritt
-    // hat nur dieser Weg kein Ergebnis; dann nehmen wir das eines anderen Wegs
-    // (die Werte sind wegen der weg-unabhängigen Engine identisch).
-    const pflegeheimIrgendeinWeg = WEGE.map(
-      (weg) => vergleich.wege[weg]?.pflegeheim,
-    ).find(Boolean);
-    if (ersteErgebnis?.pflegeheim) {
-      rendereAbschnittPflegeheim(
-        dokument,
-        behaelter,
-        pflegeheimIrgendeinWeg,
-        optionen,
-      );
-    } else {
-      dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();
-    }
-
     // Einmalige Steuern und Abgaben in einer gemeinsamen Tabelle über alle
     // Wege (FR-008–FR-010): Zeile je Position, Spalte je Weg.
     rendereAbschnittTransfer(
@@ -148,6 +118,36 @@ async function zeigeErgebnisse(dokument, eingabe) {
         ergebnis.beteiligung,
         wegOptionen,
       );
+    }
+
+    // Weg-unabhängige Abschnitte einmal statt dreifach und am Ende der
+    // Seite: die Pflegeheim-Engine kennt den Übertragungsweg nicht, die
+    // laufenden Kosten unterscheiden sich je Weg nur in der
+    // Eigentümer-Zuordnung (FR-011, FR-012).
+    rendereAbschnittLaufendeKosten(
+      dokument,
+      behaelter,
+      WEGE.map((weg) => ({
+        weg,
+        ergebnis: vergleich.wege[weg].laufendeKosten,
+      })),
+      optionen,
+    );
+    // Die Pflegeheim-Engine kennt den Weg nicht — bei Erbfall vor Heimeintritt
+    // hat nur dieser Weg kein Ergebnis; dann nehmen wir das eines anderen Wegs
+    // (die Werte sind wegen der weg-unabhängigen Engine identisch).
+    const pflegeheimIrgendeinWeg = WEGE.map(
+      (weg) => vergleich.wege[weg]?.pflegeheim,
+    ).find(Boolean);
+    if (pflegeheimIrgendeinWeg) {
+      rendereAbschnittPflegeheim(
+        dokument,
+        behaelter,
+        pflegeheimIrgendeinWeg,
+        optionen,
+      );
+    } else {
+      dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();
     }
   } catch (fehler) {
     const meldung = dokument.createElement('p');

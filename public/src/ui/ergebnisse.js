@@ -21,8 +21,11 @@ export function formatiereChf(wert) {
 }
 
 const VERGLEICH_ZEILEN = [
+  ['Nachlass', 'nachlass'],
+  ['Hausgegenwert bei lebzeitiger Übertragung', 'hausgegenwert'],
   ['Einmalige Steuern/Abgaben', 'einmaligeSteuernAbgaben'],
   ['Laufende Kosten kumuliert', 'laufendeKostenKumuliert'],
+  ['Heimkosten kumuliert', 'heimkostenKumuliert'],
   ['EL-Bezug kumuliert', 'elBezugKumuliert'],
   ['Beteiligung des Kindes', 'beteiligungKind'],
   ['Endposition am Prognosezeitraum', 'endposition'],
@@ -223,11 +226,32 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   tabelle.append(kopf);
 
   const koerper = dokument.createElement('tbody');
+  // Formeln je Kennzahl, eindeutig über alle Wege (z. B. Nachlass: Erbfall
+  // enthält das Haus, lebzeitige Wege nicht) — als Tooltip am Zeilenkopf und
+  // im einklappbaren Berechnungsblock.
+  const formelTexte = {};
+  for (const [label, schluessel] of VERGLEICH_ZEILEN) {
+    const texte = [];
+    for (const weg of WEGE) {
+      const formel = vergleich.wege?.[weg]?.summen?.[schluessel]?.quelle;
+      if (
+        typeof formel === 'string' &&
+        formel.trim() !== '' &&
+        !texte.includes(formel)
+      ) {
+        texte.push(formel);
+      }
+    }
+    if (texte.length > 0) formelTexte[schluessel] = texte;
+  }
   for (const [label, schluessel] of VERGLEICH_ZEILEN) {
     const zeile = dokument.createElement('tr');
     const kopfZelle = dokument.createElement('th');
     kopfZelle.scope = 'row';
     kopfZelle.textContent = label;
+    if (formelTexte[schluessel]) {
+      kopfZelle.title = formelTexte[schluessel].join(' · ');
+    }
     zeile.append(kopfZelle);
     for (const weg of WEGE) {
       const wertObjekt = vergleich.wege?.[weg]?.summen?.[schluessel];
@@ -252,14 +276,12 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   abschnitt.append(zeitreihe);
 
   // Berechnung der Kennzahlen als einklappbarer Block oberhalb der
-  // «Quelle und Stichtag»-Ausweise (FR-015): je Kennzahl die Zusammensetzung.
-  const ersteSummen = vergleich.wege?.[WEGE[0]]?.summen ?? {};
+  // «Quelle und Stichtag»-Ausweise (FR-015): je Kennzahl die Zusammensetzung,
+  // je Weg, wenn die Formel je Weg abweicht.
   const berechnungsZeilen = [];
   for (const [label, schluessel] of VERGLEICH_ZEILEN) {
-    const formel = typeof ersteSummen[schluessel]?.quelle === 'string'
-      ? ersteSummen[schluessel].quelle
-      : '';
-    if (formel.trim() !== '') berechnungsZeilen.push(`${label}: ${formel}`);
+    const texte = formelTexte[schluessel];
+    if (texte) berechnungsZeilen.push(`${label}: ${texte.join(' · ')}`);
   }
   if (berechnungsZeilen.length > 0) {
     const berechnung = dokument.createElement('details');

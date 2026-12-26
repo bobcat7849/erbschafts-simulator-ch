@@ -293,6 +293,11 @@ export function berechnePrognose({
       stichtag,
     );
 
+  // Kennzahl der Vergleichstabelle. Kopplung zur Endposition: die
+  // Endposition addiert summeEl aus der Prognose-Reihe; die Werte stimmen
+  // überein, weil el.js dieselben Fenstergrenzen nutzt und der Erbfall-Filter
+  // oben (jahr < todJahr) exakt den heimAktiven Zeilen entspricht. T8.7
+  // fängt ein Auseinanderlaufen.
   const elBezugKumuliert =
     beteiligung.elBezuege ??
     wertMitProvenance(
@@ -361,6 +366,19 @@ export function berechnePrognose({
     ),
   );
 
+  const heimkostenKumuliert = wertMitProvenance(
+    summeHeimkosten,
+    'Summe der Heimkosten über den Prognosezeitraum (FR-012)',
+    stichtag,
+  );
+  const hausgegenwert = wertMitProvenance(
+    weg === 'erbfall' ? 0 : hausNetto,
+    'Netto-Gegenwert des Hauses (Verkehrswert − Hypothek) bei lebzeitiger ' +
+      'Übertragung: das Haus liegt nicht im Nachlass und zählt deshalb ' +
+      'direkt zur Endposition (FR-015)',
+    stichtag,
+  );
+
   const hinweise = [];
   if (erbfallVorEintritt) {
     hinweise.push({
@@ -391,8 +409,11 @@ export function berechnePrognose({
     el,
     beteiligung,
     summen: {
+      nachlass: beteiligung.nachlass,
+      hausgegenwert,
       einmaligeSteuernAbgaben,
       laufendeKostenKumuliert,
+      heimkostenKumuliert,
       elBezugKumuliert,
       beteiligungKind,
       endposition,

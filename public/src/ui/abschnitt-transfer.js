@@ -48,13 +48,6 @@ export function baueTransferZeilen(ergebnis) {
           : ''),
       provenance: gemischt.bejaht,
     });
-    if (gemischt.ausweis) {
-      zeilen.push({
-        label: 'Ausweis',
-        text: gemischt.ausweis,
-        provenance: gemischt.bejaht,
-      });
-    }
   }
   zeilen.push({
     label: 'Handänderungssteuer',
@@ -200,12 +193,15 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
   tabelle.append(koerper);
   abschnitt.append(tabelle);
 
-  // Die GGSt-Hinweise sind für alle Wege gleich — einmal statt dreimal.
+  // Hinweise unter der Tabelle: GGSt-Hinweise sind für alle Wege gleich —
+  // einmal statt dreifach; der gemischte-Schenkungs-Hinweis (verneint:
+  // entgeltlicher Erwerb, Bemessung nach Verkehrswert) ergänzt die Zeile.
   const zusatzTexte = new Set();
   for (const transfer of transfers) {
     for (const text of [
       transfer.grundstueckgewinnsteuer?.hinweis,
       transfer.grundstueckgewinnsteuer?.latenteSteuerHinweis,
+      transfer.gemischteSchenkung?.hinweis,
     ]) {
       if (typeof text === 'string' && text.trim() !== '') zusatzTexte.add(text);
     }

@@ -216,7 +216,6 @@ test('T4.7: ZH gemischte Schenkung 580 000 — Differenz 220 000 = 27.5 %, Vermu
   assert.equal(ergebnis.steuerbareZuwendung.wert, 220000);
   assert.equal(ergebnis.erbSchenkungsSteuer.wert, 0);
   assert.equal(ergebnis.erbSchenkungsSteuer.befreit, true);
-  assert.match(ergebnis.gemischteSchenkung.ausweis, /25\s*%/);
   assert.equal(ergebnis.notariatsgebuehr.wert, 800);
   assert.equal(ergebnis.grundbuchgebuehr.wert, 800);
 });
@@ -234,7 +233,6 @@ test('T4.8: ZH gemischte Schenkung 620 000 — 22.5 % < 25 %: entgeltlicher Kauf
   assert.equal(ergebnis.steuerbareZuwendung.wert, 0);
   assert.match(ergebnis.gemischteSchenkung.hinweis, /entgeltlicher Kauf/);
   assert.match(ergebnis.gemischteSchenkung.hinweis, /Verkehrswert/);
-  assert.match(ergebnis.gemischteSchenkung.ausweis, /25\s*%/);
 });
 
 // T4.9 — ZH Gebühren 1 ‰ je, Mindest-Deckel CHF 100 je.
@@ -386,4 +384,43 @@ test('T4.12: gemeinsame Transfer-Tabelle — Spalte je Weg, fehlende Positionen 
   const listen = section.kinder.filter((kind) => kind.tagName === 'ul');
   assert.equal(listen.length, 1, 'GGSt-Hinweise einmal statt je Weg');
   assert.equal(listen[0].kinder.length, 2);
+});
+
+// T4.12b — Verneint-Pfad: Begründung in der Hinweisliste, nicht im Wert.
+test('T4.12b: gemeinsame Transfer-Tabelle, verneint — Hinweis «Gemischte Schenkung verneint» in der Liste', () => {
+  const dokument = transferFakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittTransfer(
+    dokument,
+    behaelter,
+    [
+      berechneTransfer(
+        eingabe({
+          kanton: 'BE',
+          weg: 'gemischte-schenkung',
+          gegenleistungChf: 850000,
+        }),
+        beFixture(),
+      ),
+    ],
+  );
+
+  const section = behaelter.kinder[0];
+  const koerper = section.kinder
+    .find((kind) => kind.tagName === 'table')
+    .kinder.find((kind) => kind.tagName === 'tbody');
+  const gemischtReihe = koerper.kinder.find(
+    (zeile) => zeile.kinder[0].textContent === 'Gemischte Schenkung',
+  );
+  assert.match(gemischtReihe.kinder[1].textContent, /verneint/);
+  assert.match(gemischtReihe.kinder[1].textContent, /Differenz 0/);
+
+  const listen = section.kinder.filter((kind) => kind.tagName === 'ul');
+  assert.equal(listen.length, 1);
+  const hinweisTexte = listen[0].kinder.map((punkt) => punkt.textContent);
+  const verneintText = hinweisTexte.find((text) =>
+    text.includes('Gemischte Schenkung verneint'),
+  );
+  assert.ok(verneintText, 'Verneint-Begründung fehlt in der Hinweisliste');
+  assert.match(verneintText, /amtlichen Wert/);
 });

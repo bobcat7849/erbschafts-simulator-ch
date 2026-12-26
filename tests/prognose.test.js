@@ -767,8 +767,11 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
     beteiligung.rueckerstattung.wert -
     beteiligung.sozialhilfeRueckgriff.wert;
   return {
+    nachlass: beteiligung.nachlass.wert,
+    hausgegenwert: weg === 'erbfall' ? 0 : hausNetto,
     einmaligeSteuernAbgaben: einmalig,
     laufendeKostenKumuliert: laufendeKumuliert,
+    heimkostenKumuliert: anzahlHeimJahre * heimJahrWert,
     elBezugKumuliert: elBezug,
     beteiligungKind,
     endposition,
@@ -867,8 +870,11 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
   });
 
   const labels = {
+    nachlass: 'Nachlass',
+    hausgegenwert: 'Hausgegenwert bei lebzeitiger Übertragung',
     einmaligeSteuernAbgaben: 'Einmalige Steuern/Abgaben',
     laufendeKostenKumuliert: 'Laufende Kosten kumuliert',
+    heimkostenKumuliert: 'Heimkosten kumuliert',
     elBezugKumuliert: 'EL-Bezug kumuliert',
     beteiligungKind: 'Beteiligung des Kindes',
     endposition: 'Endposition am Prognosezeitraum',
@@ -896,6 +902,13 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
   }
 
   // Handgerechnete Kontrollwerte für das BE-Fixture.
+  // Haus netto 600 000 (Verkehrswert 800 000 − Hypothek 200 000), übriges
+  // Reinvermögen 10 000: Erbfall-Nachlass enthält das Haus, lebzeitige Wege
+  // tragen es als Hausgegenwert.
+  assert.equal(erwartet.erbfall.nachlass, 610000);
+  assert.equal(erwartet.schenkung.nachlass, 10000);
+  assert.equal(erwartet.erbfall.hausgegenwert, 0);
+  assert.equal(erwartet.schenkung.hausgegenwert, 600000);
   assert.equal(erwartet.erbfall.laufendeKostenKumuliert, 43300);
   assert.equal(erwartet.erbfall.elBezugKumuliert, 0);
   assert.equal(erwartet.erbfall.einmaligeSteuernAbgaben, 0);
