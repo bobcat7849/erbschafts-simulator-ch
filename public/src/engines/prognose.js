@@ -372,11 +372,8 @@ export function berechnePrognose({
       stand: stichtag,
     });
   }
-  if (Array.isArray(transfer.hinweise)) hinweise.push(...transfer.hinweise);
-  if (Array.isArray(el.hinweise)) hinweise.push(...el.hinweise);
-  if (Array.isArray(beteiligung.hinweise)) {
-    hinweise.push(...beteiligung.hinweise);
-  }
+  // Die Fach-Hinweise der Transfer-, EL- und Beteiligung-Engines stehen
+  // bereits in ihren je-Weg-Abschnitten; hier würden sie nur dupliziert.
 
   return {
     weg,
