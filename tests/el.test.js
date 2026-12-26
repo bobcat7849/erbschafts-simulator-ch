@@ -155,7 +155,7 @@ function eingabe({
     },
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf: 0 },
-    heimEintritt: { jahr: heimJahr, monatOptional: null },
+    heimEintritt: { jahr: heimJahr },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,

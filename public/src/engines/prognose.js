@@ -4,7 +4,7 @@
 //
 // Reine Funktion, DOM-frei und in Node importierbar. Die Fach-Engines sind
 // zustandslos je Jahr; diese Datei ist der einzige Eigentümer der Ereignisfolge:
-// - Jahresraster ab `heimEintritt.jahr` über `annahmen.prognosejahre` (Default 5)
+// - Jahresraster ab `heimEintritt.jahr` über `annahmen.prognosejahre` (Default 10)
 // - Übertragung vor/nach Heimeintritt (das Eigentumsende steuert EL und Kosten)
 // - Erbfall: das Todesjahr (`uebertragung.jahr`) beendet die Bewohner-Reihe;
 //   Heimkosten und EL enden dort, Nachlass und EL-Rückerstattung werden im
@@ -88,7 +88,7 @@ export function berechnePrognose({
     throw new Error('uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }
 
-  // E4/FR-016: Prognosejahre ab Heimeintritt, Default 5 Jahre.
+  // E4/FR-016: Prognosejahre ab Heimeintritt, Default 10 Jahre.
   const prognosejahreRoh = eingabe.annahmen?.prognosejahre;
   const prognosejahre = Number.isInteger(prognosejahreRoh)
     ? prognosejahreRoh

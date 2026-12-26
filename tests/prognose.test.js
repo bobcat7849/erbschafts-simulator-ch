@@ -25,7 +25,7 @@ function basisEingabe({
   uebertragungJahr = 2027,
   gegenleistungChf = 0,
   heimJahr = 2028,
-  prognosejahre = 5,
+  prognosejahre = 10,
   verkehrswertChf = 800000,
   steuerwertChf = 500000,
   hypothekChf = 200000,
@@ -41,7 +41,7 @@ function basisEingabe({
     },
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf },
-    heimEintritt: { jahr: heimJahr, monatOptional: null },
+    heimEintritt: { jahr: heimJahr },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -417,8 +417,8 @@ test('T8.5: Strukturbruch 2029 — Eigenmietwert 2028 > 0, ab 2029 = 0 und Zeile
   }
 });
 
-// T8.6 — Prognosejahre einstellbar (E4/FR-016), Default 5.
-test('T8.6: Prognosejahre einstellbar — 3 Jahre → 2028–2030, Summen Teilsummen; ohne Eingabe Default 5', () => {
+// T8.6 — Prognosejahre einstellbar (E4/FR-016), Default 10.
+test('T8.6: Prognosejahre einstellbar — 3 Jahre → 2028–2030, Summen Teilsummen; ohne Eingabe Default 10', () => {
   const { engines } = erstelleStubs();
   const drei = berechnePrognose({
     eingabe: basisEingabe({
@@ -448,19 +448,19 @@ test('T8.6: Prognosejahre einstellbar — 3 Jahre → 2028–2030, Summen Teilsu
     heimJahr: 2028,
   });
   delete ohneEingabe.annahmen.prognosejahre;
-  const fuenf = berechnePrognose({
+  const zehn = berechnePrognose({
     eingabe: ohneEingabe,
     kantonModell: { kanton: 'BE', stichtag: '2026-01-01' },
     bundModell: { stichtag: '2026-01-01' },
     engines: erstelleStubs().engines,
   });
   assert.deepEqual(
-    fuenf.reihe.map((zeile) => zeile.jahr),
-    [2028, 2029, 2030, 2031, 2032],
+    zehn.reihe.map((zeile) => zeile.jahr),
+    Array.from({ length: 10 }, (_, index) => 2028 + index),
   );
-  assert.equal(fuenf.prognosejahre, 5);
-  assert.equal(fuenf.summen.laufendeKostenKumuliert.wert, 5000);
-  assert.equal(fuenf.summen.elBezugKumuliert.wert, 5 * 50000);
+  assert.equal(zehn.prognosejahre, 10);
+  assert.equal(zehn.summen.laufendeKostenKumuliert.wert, 10 * 1000);
+  assert.equal(zehn.summen.elBezugKumuliert.wert, 10 * 50000);
 });
 
 // (b) Integration mit den echten Engines #4–#7 auf BE-Fixture.

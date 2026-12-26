@@ -30,7 +30,7 @@ function eingabe({
     liegenschaft: { verkehrswertChf, steuerwertChf, hypothekChf: 0 },
     weg,
     uebertragung: { jahr: 2027, gegenleistungChf },
-    heimEintritt: { jahr: 2028, monatOptional: null },
+    heimEintritt: { jahr: 2028 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,

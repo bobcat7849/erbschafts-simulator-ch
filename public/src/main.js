@@ -30,7 +30,6 @@ export function sammleRohEingabe(form) {
     },
     heimEintritt: {
       jahr: formWert(form, 'heimEintrittJahr'),
-      monatOptional: formWert(form, 'heimEintrittMonat'),
     },
     finanz: {
       ahvIvRenteChfJahr: formWert(form, 'ahvIvRenteChfJahr'),
@@ -86,10 +85,7 @@ function zeigeZusammenfassung(dokument, behaelter, eingabe) {
       `Hypothek ${formatiereChf(eingabe.liegenschaft.hypothekChf)}`,
     `Übertragung: Jahr ${eingabe.uebertragung.jahr}, ` +
       `Gegenleistung ${formatiereChf(eingabe.uebertragung.gegenleistungChf)} (gemischte Schenkung)`,
-    `Pflegeheim-Eintritt: Jahr ${eingabe.heimEintritt.jahr}` +
-      (eingabe.heimEintritt.monatOptional !== null
-        ? `, Monat ${eingabe.heimEintritt.monatOptional}`
-        : ''),
+    `Pflegeheim-Eintritt: Jahr ${eingabe.heimEintritt.jahr}`,
     'Konstellation: direktes Kind, verwitwet',
     `Finanzlage: AHV/IV ${formatiereChf(eingabe.finanz.ahvIvRenteChfJahr)}, ` +
       `Pensionskasse ${formatiereChf(eingabe.finanz.pkRenteChfJahr)}, ` +

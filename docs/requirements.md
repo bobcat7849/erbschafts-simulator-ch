@@ -20,7 +20,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 | E1 | Kantone V1 | **Bern und Zürich** als Pilotkantone; Ausbau später. |
 | E2 | Empfänger/Konstellation | Nur **direktes Kind**; Elternteil **verwitwet** (Einzelperson). |
 | E3 | Nutzung/Wohnrecht | Haus **selbstbewohnt**; bei lebzeitiger Übertragung zwei Varianten: **ohne und mit vorbehaltenem Wohnrecht/Niessbrauch**; vermietet ausserhalb V1. |
-| E4 | Zeitpunkte/Prognose | **Jahresgenau** genügt; Prognosezeitraum einstellbar, **Default 5 Jahre** ab Pflegeheim-Eintritt. |
+| E4 | Zeitpunkte/Prognose | **Jahresgenau** genügt; Prognosezeitraum einstellbar, **Default 10 Jahre** ab Pflegeheim-Eintritt. |
 | E5 | Finanzdaten | **Einfache Erfassung** (wenige Felder: AHV/IV-Rente, Pensionskassenrente, übriges Reinvermögen) mit Plausibilitätshinweisen. |
 | E6 | Unterhaltskosten | **Inklusive Steuerfolgen**: Eigenmietwert-Effekt und Vermögenssteuer-Effekt je Eigentümer. |
 | E7 | Pflegeheimmodell | **Generisch nach Bundesrecht**: Eigenanteil max. CHF 23.00/Tag, OKP-Plateaus CHF 9.60–115.20/Tag (12 Stufen), EL-Rückerstattung durch Erben nach Art. 16a/16b ELG (10 Jahre, Nachlass > CHF 40 000). «Art. 441 Abs. 3 ZGB» und die Begriffe «Tarif ASP/SO», «Betragsgutschrift», «Pfandeinbehalt» sind kantonsspezifisch und **verworfen** bzw. nur generisch abgebildet. |
@@ -73,7 +73,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 | FR-001 | Liegenschaftswerte erfassen | Als Privatperson möchte ich Verkehrswert, Steuerwert und allfällige Hypothek des Hauses erfassen, damit Steuern und EL auf den massgebenden Wertgrundlagen beruhen. | High | Offen |
 | FR-002 | Kanton wählen | Als Privatperson möchte ich den Kanton am Liegenschaftsort wählen (V1: Bern oder Zürich), damit die Regeln des richtigen Kantonsmodells gelten. | High | Offen |
 | FR-003 | Übertragungsangaben erfassen | Als Privatperson möchte ich die Angaben für Erbfall, Schenkung und gemischte Schenkung (mit Kaufpreis/Gegenleistung) erfassen, damit alle drei Wege automatisch berechnet und verglichen werden. | High | Offen |
-| FR-004 | Zeitpunkte erfassen | Als Privatperson möchte ich Zeitpunkt der Übertragung und Zeitpunkt des Pflegeheim-Eintritts (Jahr, optional Monat) angeben, damit die Reihenfolge der Ereignisse die Folgen bestimmt. | High | Offen |
+| FR-004 | Zeitpunkte erfassen | Als Privatperson möchte ich Zeitpunkt der Übertragung und Zeitpunkt des Pflegeheim-Eintritts (Jahr) angeben, damit die Reihenfolge der Ereignisse die Folgen bestimmt. | High | Offen |
 | FR-005 | Familienkonstellation erfassen | Als Privatperson möchte ich Beziehung zum Elternteil (V1: direktes Kind) und dessen Zivilstand (V1: verwitwet) angeben, damit Freibeträge, Pflichtteile und EL-Rechnung stimmen. | High | Offen |
 | FR-006 | Finanzlage erfassen | Als Privatperson möchte ich Renten (AHV/IV, Pensionskasse) und übriges Reinvermögen des Elternteils erfassen, damit EL-Anspruch und Kostbeteiligung berechenbar sind. | High | Offen |
 | FR-007 | Nutzung und Wohnrecht erfassen | Als Privatperson möchte ich angeben, wie das Haus genutzt wird (V1: selbstbewohnt) und ob bei lebzeitiger Übertragung ein Wohnrecht oder Niessbrauch vorbehalten bleibt, damit Bewertung und EL-Rechnung korrekt sind. | High | Offen |

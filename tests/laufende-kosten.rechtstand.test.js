@@ -33,7 +33,7 @@ function eingabe(kanton) {
     },
     weg: 'schenkung',
     uebertragung: { jahr: 2027, gegenleistungChf: 0 },
-    heimEintritt: { jahr: 2028, monatOptional: null },
+    heimEintritt: { jahr: 2028 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,

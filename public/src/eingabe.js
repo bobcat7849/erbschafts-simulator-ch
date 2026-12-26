@@ -16,7 +16,7 @@ import { WEGE } from './engines/prognose.js';
 
 export { WEGE };
 
-export const STANDARD_PROGNOSEJAHRE = 5;
+export const STANDARD_PROGNOSEJAHRE = 10;
 
 export const AHV_IV_PLAUSIBILITAETSGRENZE_CHF_JAHR = 60000;
 
@@ -53,12 +53,6 @@ function zuZahl(wert, fallback = 0) {
 }
 
 function jahrOderNull(wert) {
-  if (wert === undefined || wert === null || wert === '') return null;
-  const zahl = Number(wert);
-  return Number.isFinite(zahl) ? zahl : Number.NaN;
-}
-
-function monatOderNull(wert) {
   if (wert === undefined || wert === null || wert === '') return null;
   const zahl = Number(wert);
   return Number.isFinite(zahl) ? zahl : Number.NaN;
@@ -108,7 +102,6 @@ export function normalisiereEingabe(roh = {}) {
     },
     heimEintritt: {
       jahr: jahrOderNull(heimEintritt.jahr),
-      monatOptional: monatOderNull(heimEintritt.monatOptional),
     },
     konstellation: {
       beziehung: 'direktes-kind',
@@ -183,12 +176,6 @@ export function validiereEingabe(roh = {}) {
     melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr fehlt.');
   } else if (!Number.isInteger(h.jahr) || h.jahr < 1900 || h.jahr > 2200) {
     melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr muss eine ganze Jahreszahl sein.');
-  }
-  if (
-    h.monatOptional !== null &&
-    (!Number.isInteger(h.monatOptional) || h.monatOptional < 1 || h.monatOptional > 12)
-  ) {
-    melde('heimEintritt.monatOptional', 'Monat des Pflegeheimeintritts muss zwischen 1 und 12 liegen.');
   }
 
   const f = eingabe.finanz;

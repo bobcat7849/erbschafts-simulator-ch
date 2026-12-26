@@ -75,13 +75,13 @@ Ein Formular liefert die Eingaben; alle drei Wege werden aus denselben Eingaben 
   liegenschaft: { verkehrswertChf, steuerwertChf, hypothekChf },          // FR-001
   weg: "erbfall" | "schenkung" | "gemischte-schenkung",                   // FR-003 (je Szenario)
   uebertragung: { jahr, gegenleistungChf },                              // FR-004 (Erbfall: Todesjahr)
-  heimEintritt: { jahr, monatOptional },                                 // FR-004
+  heimEintritt: { jahr },                                                 // FR-004
   konstellation: { beziehung: "direktes-kind", zivilstand: "verwitwet" }, // FR-005, E2
   finanz: { ahvIvRenteChfJahr, pkRenteChfJahr, uebrigesReinvermoegenChf },// FR-006, E5
   nutzung: { form: "selbstbewohnt",
              wohnrecht: "keins" | "wohnrecht-oder-niessbrauch" },         // FR-007, E3
   annahmen: { pflegestufe: 1..12, hotellerieBetreuungChfTag,
-             prognosejahre: 5, bemessungssatzModus: "kanton" }            // FR-016, E4
+             prognosejahre, bemessungssatzModus: "kanton" }            // FR-016, E4
 }
 ```
 
@@ -129,7 +129,7 @@ OKP-Plateaus als 12-Werte-Array (CHF 9.60–115.20/Tag, Art. 7a Abs. 3 KLV), `ei
 
 ## 5 Ereignisfolge und Prognose (FR-004, E4)
 
-Referenzpunkt ist der Pflegeheim-Eintritt (Jahr, Monat optional; Jahresraster genügt, E4). Die Reihe läuft `annahmen.prognosejahre` Jahre (Default 5) ab Heimeintritt.
+Referenzpunkt ist der Pflegeheim-Eintritt (Jahr; Jahresraster genügt, E4). Die Reihe läuft `annahmen.prognosejahre` Jahre ab Heimeintritt.
 
 - **Selbstbewohnte Liegenschaft (E9)**: Solange der Elternteil Eigentümer und Bewohner ist, zählt das Haus nicht zum Reinvermögen der Vermögensschwelle (Art. 9a Abs. 2 ELG; die Hypothek darauf bleibt bei der Schwelle ausser Acht, Art. 2 Abs. 1 ELV) und im Vermögensverzehr nur mit dem CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG; beide SR 831.30, Fedlex `eli/cc/2007/804/20260101`, Stand 1.1.2026). Ab dem Heimeintrittsjahr gilt das Haus im Jahresraster als nicht mehr bewohnt und zählt netto nach Hypothek voll (Modellannahme, C-001). Nach Übertragung ist der Elternteil nicht mehr Eigentümer — das Haus zählt gar nicht.
 - **Übertragung vor Heimeintritt** (Schenkung/gemischte Schenkung): ab Übertragung zählt das Haus weder zur EL-Vermögensschwelle noch zum Verzehr (kein Eigentum, E9); das Kind trägt ab Übertragungsjahr die laufenden Kosten (E6).

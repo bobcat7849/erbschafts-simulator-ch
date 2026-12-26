@@ -50,7 +50,7 @@ test('T2.1: Fixture ergibt ein gueltiges §4.1-Eingabeobjekt mit allen Schluesse
     },
     weg: 'gemischte-schenkung',
     uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
-    heimEintritt: { jahr: 2028, monatOptional: null },
+    heimEintritt: { jahr: 2028 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -227,7 +227,6 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /Gegenleistung/,
     /Jahr der Übertragung/,
     /Jahr des Pflegeheim-Eintritts/,
-    /Monat des Pflegeheim-Eintritts \(optional\)/,
     /Direktes Kind/,
     /Verwitwet/,
     /Selbstbewohnt/,
@@ -300,9 +299,9 @@ test('T2.5b: eigener Bemessungssatz — 0–100 % plausibilisiert, kanton bleibt
 });
 
 // T2.6 — Default Prognosejahre (E4).
-test('T2.6: Prognosejahre haben ohne Eingabe den Default 5', () => {
+test('T2.6: Prognosejahre haben ohne Eingabe den Default 10', () => {
   const ergebnis = validiereEingabe({});
-  assert.equal(ergebnis.eingabe.annahmen.prognosejahre, 5);
+  assert.equal(ergebnis.eingabe.annahmen.prognosejahre, 10);
 });
 
 // T2.7 — Rundungs-Helfer (C-004, kaufmaennische Rundung auf ganze Franken).

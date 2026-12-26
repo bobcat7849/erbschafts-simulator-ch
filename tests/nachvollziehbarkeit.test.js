@@ -207,7 +207,7 @@ function eingabe(extra = {}) {
     },
     weg: 'gemischte-schenkung',
     uebertragung: { jahr: 2029, gegenleistungChf: 400000 },
-    heimEintritt: { jahr: 2028, monatOptional: null },
+    heimEintritt: { jahr: 2028 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
