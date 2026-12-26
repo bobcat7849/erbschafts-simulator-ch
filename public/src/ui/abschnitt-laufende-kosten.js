@@ -1,6 +1,9 @@
 // public/src/ui/abschnitt-laufende-kosten.js — Ergebnis-Abschnitt der
-// Laufende-Kosten-Engine (FR-011, E6, C-002, C-004). Anzeige rundet ganze Franken.
+// Laufende-Kosten-Engine (FR-011, E6, C-002, C-004). Eine gemeinsame Tabelle
+// über alle drei Übertragungswege: Zeile je Jahr, Spalte je Kostenart, die
+// Eigentümer-Zuordnung je Weg in einer Spalte. Anzeige rundet ganze Franken.
 
+import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
 import { erstelleBegriffsLinks } from './terminologie.js';
@@ -25,13 +28,53 @@ function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
 }
 
 /**
- * Rendert die Jahresreihe der laufenden Kosten je Jahr und Eigentümer in den
- * Ergebnisbereich. DOM-Frei importierbar; benötigt ein Dokument-Objekt.
+ * Gruppiert die Eigentümer-Zuordnung einer Zeile über die Wege: gleiche
+ * Eigentümer zusammen, z. B. «Elternteil: Erbfall · Kind: Schenkung,
+ * Gemischte Schenkung»; bei allen gleich nur der Eigentümer.
  */
-export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, optionen = {}) {
-  if (!dokument || !behaelter) return;
+export function eigentuemerJeWeg(laufendeErgebnisse, index) {
+  const gruppen = new Map();
+  for (const { weg, ergebnis } of laufendeErgebnisse) {
+    const eigentuemer =
+      EIGENTUEMER_LABEL[ergebnis.reihe[index].eigentuemer] ??
+      ergebnis.reihe[index].eigentuemer;
+    const label = WEG_LABEL[weg] ?? weg;
+    const liste = gruppen.get(eigentuemer) ?? [];
+    liste.push(label);
+    gruppen.set(eigentuemer, liste);
+  }
+  if (gruppen.size === 1) {
+    return gruppen.keys().next().value;
+  }
+  return [...gruppen.entries()]
+    .map(([eigentuemer, wege]) => `${eigentuemer}: ${wege.join(', ')}`)
+    .join(' · ');
+}
 
-  const abschnittId = `ergebnis-laufende-kosten${optionen.abschnittIdSuffix ?? ''}`;
+/**
+ * Rendert die Jahresreihe der laufenden Kosten in einer gemeinsamen Tabelle
+ * über alle Wege. Die Kostenwerte je Jahr sind weg-unabhängig; je Weg
+ * unterschiedlich ist nur der Eigentümer (und damit die Zuordnung).
+ * @param {object} dokument Dokument-Objekt
+ * @param {object} behaelter Ergebnisbereich
+ * @param {Array} laufendeErgebnisse Objekte `{ weg, ergebnis }` je Weg
+ */
+export function rendereAbschnittLaufendeKosten(
+  dokument,
+  behaelter,
+  laufendeErgebnisse,
+  optionen = {},
+) {
+  if (
+    !dokument ||
+    !behaelter ||
+    !Array.isArray(laufendeErgebnisse) ||
+    laufendeErgebnisse.length === 0
+  ) {
+    return;
+  }
+
+  const abschnittId = 'ergebnis-laufende-kosten';
   let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
@@ -46,9 +89,7 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, op
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent =
-    'Laufende Kosten je Jahr und Eigentümer' +
-    (optionen.wegLabel ? ` — ${optionen.wegLabel}` : '');
+  titel.textContent = 'Laufende Kosten je Jahr — alle Übertragungswege';
   abschnitt.append(titel);
 
   const begriffe = erstelleBegriffsLinks(dokument, [
@@ -57,16 +98,18 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, op
     'Eigenmietwert',
     'Steuerwert',
     'Verkehrswert',
+    'Wohnrecht/Niessbrauch',
   ]);
   if (begriffe) abschnitt.append(begriffe);
 
+  const erste = laufendeErgebnisse[0].ergebnis;
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-laufende-kosten';
   const kopf = dokument.createElement('thead');
   const kopfZeile = dokument.createElement('tr');
   for (const spalte of [
     'Jahr',
-    'Eigentümer',
+    'Eigentümer je Weg',
     'Liegenschaftssteuer',
     'Vermögenssteuer-Effekt',
     'Eigenmietwert-Effekt',
@@ -82,10 +125,13 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, op
   tabelle.append(kopf);
 
   const koerper = dokument.createElement('tbody');
-  for (const zeile of ergebnis.reihe) {
+  for (let index = 0; index < erste.reihe.length; index += 1) {
+    const zeile = erste.reihe[index];
     const tr = dokument.createElement('tr');
     setzeZelle(dokument, tr, String(zeile.jahr));
-    setzeZelle(dokument, tr, EIGENTUEMER_LABEL[zeile.eigentuemer] ?? zeile.eigentuemer);
+    setzeZelle(dokument, tr, eigentuemerJeWeg(laufendeErgebnisse, index));
+    // Die Kostenwerte sind weg-unabhängig; der Eigentümer-Zusatz der
+    // Provenanz gilt je Weg und würde hier irreführen — weglassen.
     for (const komponente of [
       zeile.liegenschaftssteuer,
       zeile.vermoegenssteuerEffekt,
@@ -93,13 +139,8 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, op
       zeile.unterhaltsVersicherung,
       zeile.gesamt,
     ]) {
-      setzeZelle(
-        dokument,
-        tr,
-        formatiereChf(komponente.wert),
-        komponente,
-        optionen,
-      );
+      const { eigentuemer, ...provenance } = komponente;
+      setzeZelle(dokument, tr, formatiereChf(komponente.wert), provenance, optionen);
     }
     setzeZelle(dokument, tr, zeile.kennzeichnung?.text ?? '');
     koerper.append(tr);
@@ -110,15 +151,18 @@ export function rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnis, op
   const summen = dokument.createElement('p');
   summen.className = 'summe-laufende-kosten';
   summen.textContent =
-    `Kumuliert: Elternteil ${formatiereChf(ergebnis.kumuliert.elternteil.wert)} · ` +
-    `Kind ${formatiereChf(ergebnis.kumuliert.kind.wert)} · ` +
-    `Gesamt ${formatiereChf(ergebnis.kumuliert.gesamt.wert)}`;
+    'Kumuliert je Weg: ' +
+    laufendeErgebnisse
+      .map(({ weg, ergebnis }) => {
+        const label = WEG_LABEL[weg] ?? weg;
+        return (
+          `${label} ` +
+          `Elternteil ${formatiereChf(ergebnis.kumuliert.elternteil.wert)}` +
+          `/Kind ${formatiereChf(ergebnis.kumuliert.kind.wert)}`
+        );
+      })
+      .join(' · ') +
+    ` · Gesamt ${formatiereChf(erste.kumuliert.gesamt.wert)}`;
   abschnitt.append(summen);
-  for (const summe of [
-    ergebnis.kumuliert.elternteil,
-    ergebnis.kumuliert.kind,
-    ergebnis.kumuliert.gesamt,
-  ]) {
-    ergaenzeQuellenAusweis(dokument, abschnitt, summe, optionen);
-  }
+  ergaenzeQuellenAusweis(dokument, abschnitt, erste.kumuliert.gesamt, optionen);
 }

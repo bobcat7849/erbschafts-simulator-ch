@@ -4,56 +4,216 @@
 
 export const GLOSSAR_SEITE = 'glossar.html';
 
+// Die Definitionen dienen als Tooltip (title-Attribut) an den
+// Glossar-Links; glossar.html / docs/glossary.md bleiben die verbindliche
+// Quelle (NFR-003). Änderungen dort hier mitführen.
 export const TERMINOLOGIE = Object.freeze([
-  { begriff: 'Erbfall', anker: 'erbfall' },
-  { begriff: 'Schenkung', anker: 'schenkung' },
+  {
+    begriff: 'Erbfall',
+    anker: 'erbfall',
+    definition:
+      'Übertragung des Hauses mit dem Tod des Eigentümers, von Gesetzes wegen oder per letztwilliger Verfügung.',
+  },
+  {
+    begriff: 'Schenkung',
+    anker: 'schenkung',
+    definition:
+      'Unentgeltliche Übertragung des Hauses zu Lebzeiten (Art. 239 OR); steuerbar am Liegenschaftsort.',
+  },
   {
     begriff: 'Gemischte Schenkung',
     anker: 'gemischte-schenkung',
     varianten: ['gemischte Schenkung'],
+    definition:
+      'Übertragung gegen Gegenleistung, die unter dem Verkehrswert liegt; die nicht gedeckte Differenz gilt als Zuwendung (Vermutung ab ca. 25 % Differenz, BGE 2C_785/2020).',
   },
-  { begriff: 'Erbvorbezug', anker: 'erbvorbezug' },
-  { begriff: 'Pflichtteil', anker: 'pflichtteil' },
-  { begriff: 'Erbschaftssteuer', anker: 'erbschaftssteuer' },
-  { begriff: 'Schenkungssteuer', anker: 'schenkungssteuer' },
-  { begriff: 'Bemessungssatz', anker: 'bemessungssatz' },
-  { begriff: 'Steuerwert', anker: 'steuerwert' },
-  { begriff: 'Verkehrswert', anker: 'verkehrswert' },
-  { begriff: 'Handänderungssteuer', anker: 'handaenderungssteuer' },
-  { begriff: 'Grundstückgewinnsteuer', anker: 'grundstueckgewinnsteuer' },
-  { begriff: 'Eigenmietwert', anker: 'eigenmietwert' },
-  { begriff: 'Vermögenssteuer', anker: 'vermoegenssteuer' },
-  { begriff: 'Liegenschaftssteuer', anker: 'liegenschaftssteuer' },
+  {
+    begriff: 'Erbvorbezug',
+    anker: 'erbvorbezug',
+    definition:
+      'Lebzeitige Zuwendung an einen künftigen gesetzlichen Erben, die im Erbfall auf dessen Erbteil angerechnet (ausgeglichen) wird (Art. 626/627 ZGB).',
+  },
+  {
+    begriff: 'Pflichtteil',
+    anker: 'pflichtteil',
+    definition:
+      'Nicht entziehbarer Mindesterbteil von Nachkommen und Ehegatten; seit 1.1.2023 die Hälfte des gesetzlichen Erbanspruchs (Art. 470/471 ZGB).',
+  },
+  {
+    begriff: 'Erbschaftssteuer',
+    anker: 'erbschaftssteuer',
+    definition:
+      'Kantionale (teils gemeindliche) Steuer auf dem Erwerb von Todes wegen; direkte Nachkommen in Bern und Zürich befreit.',
+  },
+  {
+    begriff: 'Schenkungssteuer',
+    anker: 'schenkungssteuer',
+    definition:
+      'Kantionale (teils gemeindliche) Steuer auf unentgeltlichen Zuwendungen unter Lebenden; meist gleicher Tarif wie bei der Erbschaftssteuer.',
+  },
+  {
+    begriff: 'Bemessungssatz',
+    anker: 'bemessungssatz',
+    definition:
+      'Kantonal geregelter Massstab, mit dem die steuerbare Zuwendung einer gemischten Schenkung aus der Differenz zwischen Wert und Gegenleistung ermittelt wird (BE: Differenz zum amtlichen Wert; ZH: Differenz zum Verkehrswert).',
+  },
+  {
+    begriff: 'Steuerwert',
+    anker: 'steuerwert',
+    definition:
+      'Von der Steuerbehörde für die Vermögenssteuer angesetzter Wert der Liegenschaft; heisst im Kanton Bern «amtlicher Wert». Bern bemisst die Erb-/Schenkungsteuer danach, Zürich nach dem Verkehrswert.',
+  },
+  {
+    begriff: 'Verkehrswert',
+    anker: 'verkehrswert',
+    definition: 'Marktmässiger Wert der Liegenschaft im Zeitpunkt der Übertragung.',
+  },
+  {
+    begriff: 'Handänderungssteuer',
+    anker: 'handaenderungssteuer',
+    definition:
+      'Kantionale Abgabe beim Eigentumswechsel an Liegenschaften; Bern 1.8 % (Nachkommen und Erbgang befreit), Zürich keine (abgeschafft per 1.1.2005).',
+  },
+  {
+    begriff: 'Grundstückgewinnsteuer',
+    anker: 'grundstueckgewinnsteuer',
+    definition:
+      'Kantionale Steuer auf dem Gewinn bei entgeltlicher Veräusserung; bei Erbfall, Schenkung, Erbvorbezug und gemischter Schenkung vollständiger Aufschub (BGer 9C_271/2025); der Erwerber übernimmt die latente Steuer.',
+  },
+  {
+    begriff: 'Eigenmietwert',
+    anker: 'eigenmietwert',
+    definition:
+      'Steuerbarer fiktiver Mietwert selbstbewohnten Wohneigentums; steuerbar bis 31.12.2028, schweizweit abgeschafft per 1.1.2029.',
+  },
+  {
+    begriff: 'Vermögenssteuer',
+    anker: 'vermoegenssteuer',
+    definition:
+      'Jährliche Steuer von Kanton und Gemeinde auf dem Reinvermögen; die Liegenschaft zählt mit ihrem Steuerwert.',
+  },
+  {
+    begriff: 'Liegenschaftssteuer',
+    anker: 'liegenschaftssteuer',
+    definition:
+      'Jährliche Objektsteuer auf dem vollen Grundstückswert ohne Schuldenabzug; Bern: fakultative Gemeindesteuer max. 1.5 ‰; Zürich: keine.',
+  },
   {
     begriff: 'Ergänzungsleistungen (EL)',
     anker: 'ergaenzungsleistungen-el',
     varianten: ['Ergänzungsleistungen'],
+    definition:
+      'Bedarfsabhängige Leistungen von Bund und Kanton zur AHV/IV; im Heim zählen Tagestaxe, persönliche Auslagen und KVG-Prämien gegen Renten und Vermögensverzehr.',
   },
-  { begriff: 'Pflegebeitrag nach Plateaus', anker: 'pflegebeitrag-nach-plateaus' },
-  { begriff: 'Pflegestufe', anker: 'pflegestufe' },
-  { begriff: 'Eigenanteil Pflege', anker: 'eigenanteil-pflege' },
-  { begriff: 'Restfinanzierung', anker: 'restfinanzierung' },
-  { begriff: 'Tagestaxe', anker: 'tagestaxe' },
-  { begriff: 'Betreuungstaxe', anker: 'betreuungstaxe' },
-  { begriff: 'Hotellerietaxe', anker: 'hotellerietaxe' },
-  { begriff: 'Vermögensverzehr', anker: 'vermoegensverzehr' },
-  { begriff: 'Vermögensschwelle', anker: 'vermoegensschwelle' },
-  { begriff: 'Rückzahlbare Vorschüsse', anker: 'rueckzahlbare-vorschuesse' },
-  { begriff: 'Pfandeinbehalt', anker: 'pfandeinbehalt' },
+  {
+    begriff: 'Pflegebeitrag nach Plateaus',
+    anker: 'pflegebeitrag-nach-plateaus',
+    definition:
+      'OKP-Beitrag an die Pflegekosten im Heim in 12 Stufen (Plateaus zu 20 Minuten; CHF 9.60–115.20 pro Tag, Art. 7a Abs. 3 KLV), festgelegt nach Ermittlung des Pflegebedarfs; im Simulator generisch nach Bundesrecht abgebildet (E7).',
+  },
+  {
+    begriff: 'Pflegestufe',
+    anker: 'pflegestufe',
+    definition: 'Stufe 1–12, abgeleitet aus dem täglich ermittelten Pflegebedarf in Minuten.',
+  },
+  {
+    begriff: 'Eigenanteil Pflege',
+    anker: 'eigenanteil-pflege',
+    definition:
+      'Beteiligung des Bewohners an den Pflegekosten, bundesrechtlich gedeckelt auf max. CHF 23.00 pro Tag (20 % des höchsten OKP-Beitrags; Art. 25a Abs. 5 KVG, Art. 7c KLV); Kantone können sie ganz oder teilweise übernehmen.',
+  },
+  {
+    begriff: 'Restfinanzierung',
+    anker: 'restfinanzierung',
+    definition:
+      'Der nach OKP-Beitrag und Eigenanteil verbleibende Rest der anerkannten Pflegekosten, getragen von Kanton oder Gemeinde (Art. 25a Abs. 5 KVG).',
+  },
+  {
+    begriff: 'Tagestaxe',
+    anker: 'tagestaxe',
+    definition:
+      'Vom Heim verrechneter Tagespreis (Bestandteile: Pflegetaxe, Betreuungstaxe, Hotellerietaxe); für die EL gilt ein kantinaler Höchstbetrag (BE 180.55–203.55 je Pflegestufe; ZH 268.–).',
+  },
+  {
+    begriff: 'Betreuungstaxe',
+    anker: 'betreuungstaxe',
+    definition:
+      'Nicht krankenversicherungspflichtige Betreuungsleistungen des Heims, voll zulasten des Bewohners.',
+  },
+  {
+    begriff: 'Hotellerietaxe',
+    anker: 'hotellerietaxe',
+    definition: 'Kosten für Wohnen und Verpflegung im Heim, voll zulasten des Bewohners.',
+  },
+  {
+    begriff: 'Vermögensverzehr',
+    anker: 'vermoegensverzehr',
+    definition:
+      'EL-Anrechnung von Vermögen oberhalb des Freibetrags (CHF 30 000/50 000) als Einkommen; Basis 1/15 des über CHF 30 000 übersteigenden Vermögens, für Altersrentner 1/10, im Heim kantonale Erhöhung auf max. 1/5 pro Jahr (Art. 11 Abs. 1 lit. c und Abs. 2 ELG, SR 831.30); bewohnte eigene Liegenschaft nur mit dem über CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG).',
+  },
+  {
+    begriff: 'Vermögensschwelle',
+    anker: 'vermoegensschwelle',
+    definition:
+      'Reinvermögen, das für einen EL-Anspruch unterhalb der Schwelle liegen muss (alleinstehend CHF 100 000/200 000; exakt CHF 100 000 → kein Anspruch, Art. 9a Abs. 1 ELG, SR 831.30); eine selbstbewohnte Liegenschaft im Eigentum des Elternteils bleibt ausser Acht, solange er sie bewohnt (Art. 9a Abs. 2 ELG).',
+  },
+  {
+    begriff: 'Rückzahlbare Vorschüsse',
+    anker: 'rueckzahlbare-vorschuesse',
+    definition:
+      'Von der EL- oder Fürsorgestelle vorfinanzierte Heim- und Lebenshaltungskosten, die aus Nachzahlungen oder aus dem Nachlass zurückzuzahlen sind (Art. 22 ELV, kantonales Sozialrecht).',
+  },
+  {
+    begriff: 'Pfandeinbehalt',
+    anker: 'pfandeinbehalt',
+    definition:
+      'Sicherheiten (z. B. Grundpfand, Schuldbrief, Abtretung) zugunsten der EL- oder Fürsorgestelle für rückzahlbare Vorschüsse; im Simulator generisch, ohne kantonale Besonderheiten abgebildet (E7).',
+  },
   {
     begriff: 'EL-Rückerstattung durch Erben',
     anker: 'el-rueckerstattung-durch-erben',
     varianten: ['EL-Rückerstattung'],
+    definition:
+      'Nach dem Tod der EL-beziehenden Person schulden die Erben die EL der letzten 10 Jahre, soweit der Nachlass CHF 40 000 übersteigt (Art. 16a/16b ELG, seit 1.1.2021; bei Ehepaaren erst beim Zweitverstorbenen).',
   },
   {
     begriff: 'Sozialhilfe-Rückgriff auf Erben',
     anker: 'sozialhilfe-rueckgriff-auf-erben',
     varianten: ['Sozialhilfe-Rückgriff'],
+    definition:
+      'Kantionale Rückerstattung bezogener Sozialhilfe aus dem Nachlass, für Nachkommen und Ehegatten in der Praxis meist auf den Pflichtteil begrenzt (SKOS-Richtlinien, kantonal verschieden).',
   },
-  { begriff: 'Drittauszahlung', anker: 'drittauszahlung' },
-  { begriff: 'Verwandtenunterstützung', anker: 'verwandtenunterstuetzung' },
-  { begriff: 'Kantonsmodell', anker: 'kantonsmodell' },
-  { begriff: 'Prognosezeitraum', anker: 'prognosezeitraum' },
+  {
+    begriff: 'Drittauszahlung',
+    anker: 'drittauszahlung',
+    definition:
+      'Direkte Auszahlung von EL an Krankenversicherer und Heim statt an die bezugsberechtigte Person (Art. 21c ELV, seit 1.1.2021; Reihenfolge: KVG-Prämie, persönliche Auslagen, Heim bis zur Höhe der Tagestaxe).',
+  },
+  {
+    begriff: 'Verwandtenunterstützung',
+    anker: 'verwandtenunterstuetzung',
+    definition:
+      'Subsidiäre zivilrechtliche Unterhaltspflicht von Verwandten in Notlagen (Art. 328 ZGB); gegenüber Heimkosten in der Praxis selten durchgesetzt, wird als Hinweis ausgewiesen.',
+  },
+  {
+    begriff: 'Kantonsmodell',
+    anker: 'kantonsmodell',
+    definition:
+      'Versionierter Parametersatz je Kanton (Steuersätze und Befreiungen, Bemessung der gemischten Schenkung, EL-Parameter) mit Quelle und Stichtag.',
+  },
+  {
+    begriff: 'Prognosezeitraum',
+    anker: 'prognosezeitraum',
+    definition:
+      'Zeitraum ab Pflegeheim-Eintritt, über den laufende Kosten, EL-Bezug und Beteiligungen summiert werden (einstellbar; E4).',
+  },
+  {
+    begriff: 'Wohnrecht/Niessbrauch',
+    anker: 'wohnrecht-niessbrauch-des-elternteils',
+    varianten: ['Wohnrecht/Niessbrauch des Elternteils'],
+    definition:
+      'Bei lebzeitiger Übertragung vorbehaltenes Recht des Elternteils, selbst weiter im Haus zu wohnen (Wohnrecht, Art. 776 ff. ZGB) bzw. das Haus umfassend zu nutzen und die Erträge zu ziehen (Niessbrauch, Art. 745 ff. ZGB); wirkt im Modell auf die Zuordnung des Eigenmietwert-Effekts (E3, E6) und ist beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt.',
+  },
 ]);
 
 export function findeTerminologieEintrag(begriff) {
@@ -80,6 +240,10 @@ export function erstelleGlossarLink(dokument, begriff, text = begriff) {
   link.href = `${GLOSSAR_SEITE}#${eintrag.anker}`;
   link.className = 'glossar-link';
   link.textContent = text;
+  // Tooltip mit der Erklärung des Begriffs (NFR-003).
+  if (typeof eintrag.definition === 'string' && eintrag.definition !== '') {
+    link.title = eintrag.definition;
+  }
   return link;
 }
 

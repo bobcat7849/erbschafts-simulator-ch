@@ -9,7 +9,7 @@ import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { rendereAbschnittEl } from './ui/abschnitt-el.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
-import { laufendeKostenAnzeigeIdentisch, rendereErgebnisse } from './ui/ergebnisse.js';
+import { rendereErgebnisse } from './ui/ergebnisse.js';
 
 function formWert(form, name) {
   const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
@@ -90,34 +90,18 @@ async function zeigeErgebnisse(dokument, eingabe) {
     rendereErgebnisse(dokument, behaelter, vergleich, optionen);
 
     // Weg-unabhängige Abschnitte einmal statt dreimal: die Pflegeheim-Engine
-    // kennt den Übertragungsweg nicht, die laufenden Kosten hängen nur über
-    // einen vorbehaltenen Wohnrecht vom Weg ab (FR-011, FR-012).
+    // kennt den Übertragungsweg nicht, die laufenden Kosten unterscheiden
+    // sich je Weg nur in der Eigentümer-Zuordnung (FR-011, FR-012).
     const ersteErgebnis = vergleich.wege[WEGE[0]];
-    const laufendeIdentisch =
-      Boolean(ersteErgebnis?.laufendeKosten) &&
-      WEGE.every((weg) =>
-        laufendeKostenAnzeigeIdentisch(
-          vergleich.wege[weg]?.laufendeKosten,
-          ersteErgebnis.laufendeKosten,
-        ),
-      );
-    // Der Behälter wird zwischen zwei Berechnungen nie geleert: beim Wechsel
-    // zwischen identisch (eine unsuffixierte Section) und unterschiedlich
-    // (drei suffixierte) entfernen wir die jeweils andere Variante, sonst
-    // blieben Werte der vorherigen Berechnung stehen.
-    if (laufendeIdentisch) {
-      for (const weg of WEGE) {
-        dokument.getElementById?.(`ergebnis-laufende-kosten-${weg}`)?.remove?.();
-      }
-      rendereAbschnittLaufendeKosten(
-        dokument,
-        behaelter,
-        ersteErgebnis.laufendeKosten,
-        optionen,
-      );
-    } else {
-      dokument.getElementById?.('ergebnis-laufende-kosten')?.remove?.();
-    }
+    rendereAbschnittLaufendeKosten(
+      dokument,
+      behaelter,
+      WEGE.map((weg) => ({
+        weg,
+        ergebnis: vergleich.wege[weg].laufendeKosten,
+      })),
+      optionen,
+    );
     // Die Pflegeheim-Engine kennt den Weg nicht — bei Erbfall vor Heimeintritt
     // hat nur dieser Weg kein Ergebnis; dann nehmen wir das eines anderen Wegs
     // (die Werte sind wegen der weg-unabhängigen Engine identisch).
@@ -153,14 +137,6 @@ async function zeigeErgebnisse(dokument, eingabe) {
         abschnittIdSuffix: `-${weg}`,
         wegLabel: WEG_LABEL[weg],
       };
-      if (!laufendeIdentisch) {
-        rendereAbschnittLaufendeKosten(
-          dokument,
-          behaelter,
-          ergebnis.laufendeKosten,
-          wegOptionen,
-        );
-      }
       rendereAbschnittEl(dokument, behaelter, ergebnis.el, {
         ...wegOptionen,
         pflegestufe:

@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { berechneLaufendeKosten } from '../public/src/engines/laufende-kosten.js';
-import { laufendeKostenAnzeigeIdentisch } from '../public/src/ui/ergebnisse.js';
+import { rendereAbschnittLaufendeKosten } from '../public/src/ui/abschnitt-laufende-kosten.js';
 
 function beFixture() {
   return {
@@ -105,6 +105,7 @@ function eingabe({
   wohnrecht = 'keins',
   uebertragungJahr = 2027,
   heimJahr = 2028,
+  erbfallJahr = null,
   prognosejahre = 5,
 } = {}) {
   return {
@@ -117,6 +118,7 @@ function eingabe({
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf: 0 },
     heimEintritt: { jahr: heimJahr },
+    erbfall: { jahr: erbfallJahr },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -220,56 +222,109 @@ test('T5.2: Wohnrecht lässt den Eigenmietwert-Effekt beim Elternteil, übrige P
   assert.equal(ohneWohnrecht.kumuliert.elternteil.wert, 0);
 });
 
-// T5.2c — Anzeige-Gleichheit der Laufenden Kosten über die Wege: nur
-// sichtbare Felder zählen; der entfallene Eigenmietwert (0, Modellgrenze
-// C-002) macht die Tabellen nicht unterschiedlich.
-test('T5.2c: laufendeKostenAnzeigeIdentisch — Erbfall vs Schenkung mit Wohnrecht', () => {
-  // Heimeintritt vor der Eigenmietwert-Grenze: der Eigenmietwert-Effekt
-  // bleibt mit Wohnrecht beim Elternteil → Tabellen unterscheiden sich.
-  const fruehErbfall = berechneLaufendeKosten({
-    eingabe: eingabe({ weg: 'erbfall', wohnrecht: 'wohnrecht-oder-niessbrauch' }),
-    kantonModell: beFixture(),
-    bundModell: bundFixture(),
-  });
-  const fruehSchenkung = berechneLaufendeKosten({
-    eingabe: eingabe({
-      weg: 'schenkung',
-      wohnrecht: 'wohnrecht-oder-niessbrauch',
-    }),
-    kantonModell: beFixture(),
-    bundModell: bundFixture(),
-  });
-  assert.equal(
-    laufendeKostenAnzeigeIdentisch(fruehErbfall, fruehSchenkung),
-    false,
-    'mit wirksamem Eigenmietwert unterscheiden sich die Tabellen je Weg',
+// T5.2c — Gemeinsame Laufende-Kosten-Tabelle (Renderer): Eigentümer je Weg.
+function lkKnoten(tag) {
+  return {
+    tagName: tag,
+    kinder: [],
+    textContent: '',
+    className: '',
+    title: '',
+    scope: '',
+    id: '',
+    append(...kinder) {
+      this.kinder.push(...kinder);
+    },
+    replaceChildren() {
+      this.kinder = [];
+    },
+    insertBefore(kind, vorher) {
+      const index = this.kinder.indexOf(vorher);
+      if (index === -1) this.kinder.push(kind);
+      else this.kinder.splice(index, 0, kind);
+    },
+  };
+}
+
+function lkFakeDokument() {
+  return {
+    createElement(tag) {
+      return lkKnoten(tag);
+    },
+    getElementById() {
+      return undefined;
+    },
+  };
+}
+
+test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
+  const dokument = lkFakeDokument();
+  const behaelter = dokument.createElement('section');
+  const ergebnisse = [
+    { weg: 'erbfall', ergebnis: berechneLaufendeKosten({
+      eingabe: eingabe({
+        weg: 'erbfall',
+        erbfallJahr: 2046,
+        heimJahr: 2037,
+        wohnrecht: 'wohnrecht-oder-niessbrauch',
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }) },
+    { weg: 'schenkung', ergebnis: berechneLaufendeKosten({
+      eingabe: eingabe({
+        weg: 'schenkung',
+        heimJahr: 2037,
+        wohnrecht: 'wohnrecht-oder-niessbrauch',
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }) },
+    { weg: 'gemischte-schenkung', ergebnis: berechneLaufendeKosten({
+      eingabe: eingabe({
+        weg: 'gemischte-schenkung',
+        heimJahr: 2037,
+        wohnrecht: 'wohnrecht-oder-niessbrauch',
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }) },
+  ];
+  rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnisse);
+
+  const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-laufende-kosten');
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  const kopfZeile = tabelle.kinder
+    .find((kind) => kind.tagName === 'thead')
+    .kinder[0];
+  assert.deepEqual(
+    kopfZeile.kinder.map((zelle) => zelle.textContent),
+    [
+      'Jahr',
+      'Eigentümer je Weg',
+      'Liegenschaftssteuer',
+      'Vermögenssteuer-Effekt',
+      'Eigenmietwert-Effekt',
+      'Unterhalt/Versicherung',
+      'Gesamt',
+      'Hinweis',
+    ],
   );
 
-  // Heimeintritt nach der Eigenmietwert-Grenze (1.1.2029): der Eigenmietwert-
-  // Effekt ist überall 0, die Tabellen sehen identisch aus.
-  const spaetErbfall = berechneLaufendeKosten({
-    eingabe: eingabe({
-      weg: 'erbfall',
-      wohnrecht: 'wohnrecht-oder-niessbrauch',
-      heimJahr: 2037,
-    }),
-    kantonModell: beFixture(),
-    bundModell: bundFixture(),
-  });
-  const spaetSchenkung = berechneLaufendeKosten({
-    eingabe: eingabe({
-      weg: 'schenkung',
-      wohnrecht: 'wohnrecht-oder-niessbrauch',
-      heimJahr: 2037,
-    }),
-    kantonModell: beFixture(),
-    bundModell: bundFixture(),
-  });
-  assert.equal(
-    laufendeKostenAnzeigeIdentisch(spaetErbfall, spaetSchenkung),
-    true,
-    'der unsichtbare Eigenmietwert-Zusatz darf keine Wiederholung auslösen',
+  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
+  assert.equal(koerper.kinder.length, ergebnisse[0].ergebnis.reihe.length);
+  // Erbfall: Eigentümer wechselt erst am Erbjahr 2046 — die Zeilen 2037+ sind
+  // elternteil, Schenkung und gemischte Schenkung kind.
+  const ersteEigentuemerZelle = koerper.kinder[0].kinder[1].textContent;
+  assert.match(ersteEigentuemerZelle, /Elternteil: Erbfall/);
+  assert.match(ersteEigentuemerZelle, /Kind: Schenkung, Gemischte Schenkung/);
+
+  const summen = section.kinder.find(
+    (kind) => kind.className === 'summe-laufende-kosten',
   );
+  assert.match(summen.textContent, /Erbfall/);
+  assert.match(summen.textContent, /Schenkung/);
+  assert.match(summen.textContent, /Gemischte Schenkung/);
 });
 
 // T5.3 — Liegenschaftssteuer BE/ZH.
