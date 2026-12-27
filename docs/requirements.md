@@ -19,7 +19,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 |----|---------|--------------|
 | E1 | Kantone V1 | **Bern und Zürich** als Pilotkantone; Ausbau später. |
 | E2 | Empfänger/Konstellation | Nur **direktes Kind**; Elternteil **verwitwet** (Einzelperson). |
-| E3 | Nutzung/Wohnrecht | Haus **selbstbewohnt**; bei lebzeitiger Übertragung zwei Varianten: **ohne und mit vorbehaltenem Wohnrecht/Niessbrauch**; vermietet ausserhalb V1. |
+| E3 | Nutzung/Wohnrecht | Haus **selbstbewohnt**; bei lebzeitiger Übertragung zwei Varianten: **ohne und mit vorbehaltenem Wohnrecht** (Niessbrauch bewusst abgegrenzt, nicht im Modell); vermietet ausserhalb V1. |
 | E4 | Zeitpunkte/Prognose | **Jahresgenau** genügt; Prognosezeitraum einstellbar, **Default 10 Jahre** ab Pflegeheim-Eintritt. |
 | E5 | Finanzdaten | **Einfache Erfassung** (wenige Felder: AHV/IV-Rente, Pensionskassenrente, übriges Reinvermögen) mit Plausibilitätshinweisen. |
 | E6 | Unterhaltskosten | **Inklusive Steuerfolgen**: Eigenmietwert-Effekt und Vermögenssteuer-Effekt je Eigentümer. |
@@ -78,7 +78,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 | FR-004 | Zeitpunkte erfassen | Als Privatperson möchte ich das Jahr der lebzeitigen Übertragung (Schenkung/gemischte Schenkung), die Gegenleistung, das Wohnrecht und den Pflegeheim-Eintritt angeben, damit die Reihenfolge der Ereignisse die Folgen bestimmt; das Erbjahr ergibt sich als Ende des Prognosezeitraums (E11). | High | Offen |
 | FR-005 | Familienkonstellation erfassen | Als Privatperson möchte ich Beziehung zum Elternteil (V1: direktes Kind) und dessen Zivilstand (V1: verwitwet) angeben, damit Freibeträge, Pflichtteile und EL-Rechnung stimmen. | High | Offen |
 | FR-006 | Finanzlage erfassen | Als Privatperson möchte ich Renten (AHV/IV, Pensionskasse) und übriges Reinvermögen des Elternteils erfassen, damit EL-Anspruch und Kostbeteiligung berechenbar sind. | High | Offen |
-| FR-007 | Nutzung und Wohnrecht erfassen | Als Privatperson möchte ich angeben, wie das Haus genutzt wird (V1: selbstbewohnt) und ob bei lebzeitiger Übertragung ein Wohnrecht oder Niessbrauch vorbehalten bleibt, damit Bewertung und EL-Rechnung korrekt sind. | High | Offen |
+| FR-007 | Nutzung und Wohnrecht erfassen | Als Privatperson möchte ich angeben, wie das Haus genutzt wird (V1: selbstbewohnt) und ob bei lebzeitiger Übertragung ein Wohnrecht vorbehalten bleibt, damit Bewertung und EL-Rechnung korrekt sind. | High | Offen |
 | FR-008 | Erb- und Schenkungssteuer berechnen | Als Privatperson möchte ich je Übertragungsweg die Erbschafts- bzw. Schenkungssteuer nach Kantonsmodell berechnet bekommen (inkl. Befreiung direkter Nachkommen in BE und ZH), damit ich die Steuerlast vergleichen kann. | High | Offen |
 | FR-009 | Gemischte Schenkung besteuern | Als Privatperson möchte ich für die gemischte Schenkung die steuerbare Zuwendung nach kantonalen Regeln berechnet bekommen (BE: Differenz zum amtlichen Wert; ZH: Differenz zum Verkehrswert, Vermutung ab ca. 25 %), damit dieser Weg vergleichbar bleibt. | High | Offen |
 | FR-010 | Transferabgaben ausweisen | Als Privatperson möchte ich anfallende Handänderungssteuer (BE: 1.8 %, Nachkommen befreit; ZH: keine) und die Grundstückgewinnsteuer-Folgen (vollständiger Aufschub bei Schenkung und gemischter Schenkung) ausgewiesen bekommen, damit die einmaligen Kosten vollständig sind. | Medium | Offen |
