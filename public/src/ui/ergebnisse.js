@@ -6,7 +6,6 @@
 import { rundeChf } from '../eingabe.js';
 import { WEGE, WEG_LABEL } from '../engines/prognose.js';
 import { ergaenzeQuellenAusweis } from './quellen.js';
-import { erstelleBegriffsLinks } from './terminologie.js';
 
 const FARBEN = {
   erbfall: '#1f4e79',
@@ -185,19 +184,6 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   const titel = dokument.createElement('h3');
   titel.textContent = 'Vergleich der Übertragungswege';
   abschnitt.append(titel);
-
-  if (optionen.stichtag) {
-    const stichtag = dokument.createElement('p');
-    stichtag.className = 'stichtag-hinweis';
-    stichtag.textContent = `Kantonsmodell-Stichtag: ${optionen.stichtag}`;
-    abschnitt.append(stichtag);
-  }
-
-  // Die Fachbegriffe sind in den Abschnitten verlinkt, wo sie relevant sind
-  // (Transfer, laufende Kosten, Pflegeheim/EL, Beteiligung); hier bleibt nur
-  // der Prognosezeitraum, der ausschliesslich hier gezeigt wird.
-  const begriffe = erstelleBegriffsLinks(dokument, ['Prognosezeitraum']);
-  if (begriffe) abschnitt.append(begriffe);
 
   const zeitraum = dokument.createElement('p');
   const start = vergleich.heimJahr ?? vergleich.wege?.[WEGE[0]]?.heimJahr;
