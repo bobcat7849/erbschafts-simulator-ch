@@ -233,85 +233,118 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   elTabelle.append(koerper);
   abschnitt.append(elTabelle);
 
-  // Vermögens-Berechnung je Weg-Gruppe (Nutzerwunsch): Zusammensetzung des
-  // Vermögens im ersten EL-Jahr plus Vermögensschwelle des EL-Anspruchs.
+  // Vermögens-Berechnung als Tabelle (Nutzerwunsch): Position × Weg-Gruppe
+  // mit Spalte für Quelle/Gesetz-Referenz; Werte des ersten EL-Jahres.
+  const f = formatiereChf;
+  const vermoegenTabelle = dokument.createElement('table');
+  vermoegenTabelle.className = 'tabelle-vermoegen';
+  const vermoegenKopf = dokument.createElement('thead');
+  const vermoegenKopfZeile = dokument.createElement('tr');
+  const vermoegenPositionKopf = dokument.createElement('th');
+  vermoegenPositionKopf.scope = 'col';
+  vermoegenPositionKopf.textContent = 'Position';
+  vermoegenKopfZeile.append(vermoegenPositionKopf);
   for (const gruppe of elGruppen) {
-    const zeile = gruppe.el.reihe[0];
-    if (!zeile?.vermoegen) continue;
-    const stand = zeile.vermoegensstandAnfang?.wert ?? 0;
-    const f = formatiereChf;
-    let berechnungText;
-    if (zeile.schenkungAnrechnung?.wert > 0) {
-      // Schenkung ausführlich und in einfachen Worten (Nutzerwunsch): die
-      // drei Bausteine Flüssiges, Schenkungs-Anrechnung und Wohnrecht mit
-      // ihren Zahlen erklärt.
-      const anrechnung = zeile.schenkungAnrechnung;
-      const wohn = zeile.wohnrechtKapitalwert;
-      const hausNetto = anrechnung.hausNetto ?? 0;
-      const gegenleistung = anrechnung.gegenleistung ?? 0;
-      const schenkungsjahr = anrechnung.schenkungsjahr ?? null;
-      const abzuege = anrechnung.abzuege ?? 0;
-      let schrittSchenkung =
-        `2. Schenkungs-Anrechnung: ${f(anrechnung.wert)}. Das Haus gehört dem Kind ` +
-        'und zählt nicht mehr; das Gesetz rechnet aber so, als hätte der Elternteil ' +
-        `es noch (Art. 11a Abs. 2 ELG). Verschenkt wurden ${f(anrechnung.schenkungsWert)}: ` +
-        `Haus netto ${f(hausNetto)} (Verkehrswert ${f(anrechnung.verkehrswert)} − Hypothek ${f(anrechnung.hypothek)})` +
-        (wohn.wert > 0
-          ? ` minus Wohnrecht-Kapitalwert ${f(wohn.wert)}, das blieb beim Elternteil (Praxis der Schenkungssteuer)`
-          : '') +
-        (gegenleistung > 0 ? ` minus Gegenleistung ${f(gegenleistung)}` : '') +
-        '. Davon bleibt im Jahr nach der Schenkung alles übrig, danach jedes Jahr 10 000 weniger ' +
-        `(Art. 17e ELV)${schenkungsjahr ? `: Schenkung ${schenkungsjahr}, im Jahr ${zeile.jahr} also ${abzuege} × 10 000 = ${f(abzuege * 10000)} abgezogen` : ''} — ` +
-        `übrig bleiben ${f(anrechnung.wert)}. Das schützt vor der «Rettungsschenkung» kurz vor dem Heimeintritt. `;
-      let schrittWohnrecht = '';
-      if (wohn.wert > 0) {
-        schrittWohnrecht =
-          `3. Wohnrecht-Kapitalwert: ${f(wohn.wert)}. Das Recht, selbst weiter zu wohnen, ` +
-          'ist selbst ein Vermögenswert — man kann es wie eine Gratiswohnung bewerten. ' +
-          'Modellannahme (Nutzerentscheidung): Jahresmietwert = 3 % des Verkehrswerts = ' +
-          `${f(wohn.jahresmietwert)}, Kapitalwert = 10 × Jahresmietwert = ${f(wohn.wert)}. ` +
-          'Das Recht erlischt mit dem Tod. ';
-      }
-      berechnungText =
-        `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr} ` +
-        `in ${wohn.wert > 0 ? 'drei' : 'zwei'} Teilen: ` +
-        `1. Flüssiges Vermögen am Jahresanfang: ${f(stand)} — was vom eingetragenen ` +
-        'Vermögen übrig ist, nach den bisherigen Selbstzahlungen der Heimkosten. ' +
-        schrittSchenkung +
-        schrittWohnrecht +
-        `Vermögen insgesamt ${f(zeile.vermoegen.wert)} · Vermögensschwelle ` +
-        `${f(zeile.vermoegensschwelle?.wert)} (Art. 9a Abs. 1 ELG): ab der Schwelle ` +
-        'kein EL-Anspruch, die Heimkosten werden selbst bezahlt (Selbstdefizit).';
-    } else {
-      const teile = [`Stand ${f(stand)}`];
-      if (zeile.wohnrechtKapitalwert?.wert > 0) {
-        teile.push(
-          `Wohnrecht-Kapitalwert ` +
-            `${f(zeile.wohnrechtKapitalwert.wert)} (Modellannahme)`,
-        );
-      }
-      if (zeile.hausImVermoegen) {
-        const hausAnteil = Math.max(
-          0,
-          zeile.vermoegen.wert -
-            stand -
-            (zeile.schenkungAnrechnung?.wert ?? 0) -
-            (zeile.wohnrechtKapitalwert?.wert ?? 0),
-        );
-        teile.push(`Liegenschaft netto ${f(hausAnteil)}`);
-      }
-      berechnungText =
-        `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr}: ` +
-        `${teile.join(' + ')} = Vermögen ${f(zeile.vermoegen.wert)} ` +
-        `· Vermögensschwelle ${f(zeile.vermoegensschwelle?.wert)} ` +
-        '(Art. 9a Abs. 1 ELG): ab der Schwelle kein EL-Anspruch, die ' +
-        'Heimkosten werden selbst bezahlt (Selbstdefizit).';
-    }
-    const berechnung = dokument.createElement('p');
-    berechnung.className = 'vermoegen-berechnung';
-    berechnung.textContent = berechnungText;
-    abschnitt.append(berechnung);
+    const th = dokument.createElement('th');
+    th.scope = 'col';
+    th.textContent = gruppeLabel(gruppe);
+    vermoegenKopfZeile.append(th);
   }
+  const vermoegenQuelleKopf = dokument.createElement('th');
+  vermoegenQuelleKopf.scope = 'col';
+  vermoegenQuelleKopf.textContent = 'Quelle';
+  vermoegenKopfZeile.append(vermoegenQuelleKopf);
+  vermoegenKopf.append(vermoegenKopfZeile);
+  vermoegenTabelle.append(vermoegenKopf);
+
+  const ersteZeileVon = (gruppe) => gruppe.el.reihe[0];
+  const beziehungsjahr = ersteZeileVon(elGruppen[0])?.jahr;
+  const vermoegenZeile = (label, wertVon, quelle, tooltip) => {
+    const zeile = dokument.createElement('tr');
+    const kopf = dokument.createElement('th');
+    kopf.scope = 'row';
+    kopf.textContent = label;
+    if (tooltip) kopf.title = tooltip;
+    zeile.append(kopf);
+    for (const gruppe of elGruppen) {
+      const zelle = dokument.createElement('td');
+      zelle.textContent = wertVon(ersteZeileVon(gruppe));
+      zeile.append(zelle);
+    }
+    const quelleZelle = dokument.createElement('td');
+    quelleZelle.textContent = quelle;
+    zeile.append(quelleZelle);
+    vermoegenTabelle.append(zeile);
+  };
+
+  vermoegenZeile(
+    'Flüssiges Vermögen am Jahresanfang',
+    (zeile) => f(zeile?.vermoegensstandAnfang?.wert),
+    'Eingabe: übriges Reinvermögen; E10 (Jahresraster)',
+    'Was vom eingetragenen Vermögen übrig ist — nach den bisherigen Selbstzahlungen der Heimkosten (E10).',
+  );
+  vermoegenZeile(
+    'Schenkungs-Anrechnung',
+    (zeile) =>
+      zeile?.schenkungAnrechnung?.wert > 0
+        ? f(zeile.schenkungAnrechnung.wert)
+        : '—',
+    'Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG; Abbau je 10 000: Art. 17e ELV',
+    'Das verschenkte Haus wird so gerechnet, als hätte der Elternteil es noch: ' +
+      'Basis = Haus netto (Verkehrswert − Hypothek) − Wohnrecht-Kapitalwert ' +
+      '(Praxis der Schenkungssteuer) − Gegenleistung; im Schenkungsjahr und im ' +
+      'Folgejahr voll, danach je Jahr 10 000 weniger (Art. 17e ELV).',
+  );
+  vermoegenZeile(
+    'Wohnrecht-Kapitalwert (Modellannahme)',
+    (zeile) =>
+      zeile?.wohnrechtKapitalwert?.wert > 0
+        ? f(zeile.wohnrechtKapitalwert.wert)
+        : '—',
+    'Modellannahme (Nutzerentscheidung); Art. 9a Abs. 1 ELG',
+    'Das Recht, selbst weiter zu wohnen, ist ein Vermögenswert — wie eine ' +
+      'Gratiswohnung: Kapitalwert = 10 × Jahresmietwert, Jahresmietwert = 3 % des ' +
+      'Verkehrswerts; das Recht erlischt mit dem Tod.',
+  );
+  vermoegenZeile(
+    'Liegenschaft netto',
+    (zeile) => {
+      if (!zeile?.hausImVermoegen) return '—';
+      const hausAnteil = Math.max(
+        0,
+        zeile.vermoegen.wert -
+          (zeile.vermoegensstandAnfang?.wert ?? 0) -
+          (zeile.schenkungAnrechnung?.wert ?? 0) -
+          (zeile.wohnrechtKapitalwert?.wert ?? 0),
+      );
+      return f(hausAnteil);
+    },
+    'Art. 9a Abs. 2 ELG (SR 831.30)',
+    'Nur solange der Elternteil Eigentümer ist und nicht mehr selbst wohnt: ' +
+      'Verkehrswert − Hypothek.',
+  );
+  vermoegenZeile(
+    'Vermögen (Summe)',
+    (zeile) => f(zeile?.vermoegen?.wert),
+    'Art. 9a Abs. 1 ELG',
+  );
+  vermoegenZeile(
+    'Vermögensschwelle',
+    (zeile) => f(zeile?.vermoegensschwelle?.wert),
+    (ersteZeileVon(elGruppen[0])?.vermoegensschwelle?.quelle) ??
+      'Art. 9a Abs. 1 ELG',
+  );
+  vermoegenZeile(
+    'Vergleich mit der Schwelle',
+    (zeile) => {
+      if (!zeile?.vermoegen) return '—';
+      return zeile.anspruch?.wert
+        ? 'unter der Schwelle — EL-Anspruch möglich'
+        : 'ab der Schwelle — kein EL-Anspruch, die Heimkosten werden selbst bezahlt (Selbstdefizit)';
+    },
+    'Art. 9a Abs. 1 ELG',
+  );
+  abschnitt.append(vermoegenTabelle);
   // Kumuliert-Zeile und Hinweise bewusst nicht gerendert (Nutzerentscheidung);
   // die Engine-Felder bleiben erhalten.
 }

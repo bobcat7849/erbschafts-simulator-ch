@@ -1230,33 +1230,47 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   const jahrSpalte = koerper.kinder.map((zeile) => zeile.kinder[0].textContent);
   assert.deepEqual(jahrSpalte, ['2028', '2029', '2030', '2031']);
 
-  // Nutzerwunsch: unter der Tabelle steht je Weg-Gruppe die Vermögens-
-  // Berechnung mit der Schwelle; Kumuliert-Zeile und Hinweise bleiben weg.
-  const absaetze = section.kinder.filter((kind) => kind.tagName === 'p');
-  assert.equal(absaetze.length, 2, 'Vermögens-Berechnung je Weg-Gruppe');
-  for (const absatz of absaetze) {
-    assert.equal(absatz.className, 'vermoegen-berechnung');
-    assert.match(absatz.textContent, /Vermögensschwelle/);
-    assert.match(absatz.textContent, /Art\. 9a Abs\. 1 ELG/);
-  }
-  // Schenkungs-Gruppe (kaufnahe Schenkung, Gegenleistung 600 000 = Haus
-  // netto): keine Schenkungs-Anrechnung, kurze Berechnung mit Liegenschaft.
-  // Erbfall-Gruppe nennt die Liegenschaft ebenfalls.
-  const schenkungsAbsatz = absaetze.find((absatz) =>
-    absatz.textContent.startsWith('Schenkung, Gemischte Schenkung'),
-  );
-  assert.ok(schenkungsAbsatz);
-  assert.match(schenkungsAbsatz.textContent, /Liegenschaft netto/);
-  assert.doesNotMatch(schenkungsAbsatz.textContent, /Schenkungs-Anrechnung: /);
-  const erbfallAbsatz = absaetze.find((absatz) =>
-    absatz.textContent.startsWith('Erbfall'),
-  );
-  assert.ok(erbfallAbsatz);
-  assert.match(erbfallAbsatz.textContent, /Liegenschaft netto/);
+  // Nutzerwunsch: unter der Tabelle steht eine Vermögens-Berechnungs-Tabelle
+  // (Position × Weg-Gruppe mit Quelle-Spalte); Kumuliert-Zeile und Hinweise
+  // bleiben weg.
   assert.equal(
-    section.kinder.some((kind) => kind.tagName === 'ul'),
+    section.kinder.some((kind) => kind.tagName === 'p' || kind.tagName === 'ul'),
     false,
-    'keine Hinweise-Listen im EL-Abschnitt',
+    'keine Absätze oder Listen im EL-Abschnitt',
+  );
+  const vermoegenTabelle = section.kinder.find(
+    (kind) => kind.tagName === 'table' && kind.className === 'tabelle-vermoegen',
+  );
+  assert.ok(vermoegenTabelle, 'Vermögens-Berechnungs-Tabelle fehlt');
+  const vermoegenKopfTexte = vermoegenTabelle.kinder
+    .find((kind) => kind.tagName === 'thead')
+    .kinder[0].kinder.map((zelle) => zelle.textContent);
+  assert.deepEqual(vermoegenKopfTexte, [
+    'Position',
+    'Erbfall',
+    'Schenkung, Gemischte Schenkung',
+    'Quelle',
+  ]);
+  const vermoegenZeilen = vermoegenTabelle.kinder.filter(
+    (kind) => kind.tagName === 'tr',
+  );
+  assert.match(
+    vermoegenZeilen
+      .find((zeile) => zeile.kinder[0].textContent === 'Vermögensschwelle')
+      .kinder[1].textContent,
+    /100/,
+  );
+  assert.match(
+    vermoegenZeilen
+      .find((zeile) => zeile.kinder[0].textContent === 'Liegenschaft netto')
+      .kinder[1].textContent,
+    /600/,
+  );
+  assert.match(
+    vermoegenZeilen
+      .find((zeile) => zeile.kinder[0].textContent === 'Vergleich mit der Schwelle')
+      .kinder[1].textContent,
+    /ab der Schwelle/,
   );
 });
 
@@ -1304,9 +1318,9 @@ test('T8.16b: EL-Tabelle — Weg-Spalten auch bei identischen Werten', () => {
   }
 });
 
-// T8.16c — Detaillierte Vermögens-Berechnung der Schenkungs-Gruppe
-// (Nutzerwunsch): Bausteine Schenkungs-Anrechnung mit Art.-17e-Abbau.
-test('T8.16c: EL-Abschnitt — Schenkungs-Anrechnung ausführlich erklärt', () => {
+// T8.16c — Vermögens-Berechnungstabelle: Schenkungs-Anrechnung als eigene
+// Position mit Quelle-Spalte (Nutzerwunsch).
+test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung und Quelle', () => {
   const vergleich = berechneVergleich({
     eingabe: integrationEingabe({
       uebertragungJahr: 2027,
@@ -1327,18 +1341,42 @@ test('T8.16c: EL-Abschnitt — Schenkungs-Anrechnung ausführlich erklärt', () 
   rendereAbschnittEl(dokument, behaelter, elGruppen, {});
 
   const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-el');
-  const absaetze = section.kinder.filter((kind) => kind.tagName === 'p');
-  const schenkungsAbsatz = absaetze.find((absatz) =>
-    absatz.textContent.startsWith('Schenkung, Gemischte Schenkung'),
+  const vermoegenTabelle = section.kinder.find(
+    (kind) => kind.tagName === 'table' && kind.className === 'tabelle-vermoegen',
   );
-  assert.ok(schenkungsAbsatz, 'Schenkungs-Absatz fehlt');
-  const text = schenkungsAbsatz.textContent;
-  assert.match(text, /in zwei Teilen/);
-  assert.match(text, /Schenkungs-Anrechnung: /);
-  assert.match(text, /Art\. 11a Abs\. 2 ELG/);
-  assert.match(text, /Haus netto /);
-  assert.match(text, /Art\. 17e ELV/);
-  assert.match(text, /Schenkung 2027/);
-  assert.match(text, /Rettungsschenkung/);
-  assert.doesNotMatch(text, /Wohnrecht-Kapitalwert/);
+  assert.ok(vermoegenTabelle, 'Vermögens-Berechnungs-Tabelle fehlt');
+  const zeilen = vermoegenTabelle.kinder.filter(
+    (kind) => kind.tagName === 'tr',
+  );
+  const zeileVon = (label) =>
+    zeilen.find((zeile) => zeile.kinder[0].textContent === label);
+
+  // Schenkungs-Anrechnung nur für die lebzeitige Gruppe (600 000 netto),
+  // Erbfall '—'; Quelle-Spalte nennt die Normen.
+  const anrechnungsZeile = zeileVon('Schenkungs-Anrechnung');
+  assert.equal(anrechnungsZeile.kinder[1].textContent, '—');
+  assert.match(anrechnungsZeile.kinder[2].textContent, /600/);
+  assert.match(anrechnungsZeile.kinder[3].textContent, /Art\. 9a Abs\. 3/);
+  assert.match(anrechnungsZeile.kinder[3].textContent, /Art\. 17e ELV/);
+  assert.match(
+    anrechnungsZeile.kinder[0].title,
+    /Praxis der Schenkungssteuer/,
+  );
+
+  // Wohnrecht-Kapitalwert im Fixture ohne Vorbehalt: '—' je Gruppe.
+  const wohnrechtZeile = zeileVon('Wohnrecht-Kapitalwert (Modellannahme)');
+  assert.equal(wohnrechtZeile.kinder[1].textContent, '—');
+  assert.equal(wohnrechtZeile.kinder[2].textContent, '—');
+
+  // Summe und Schwelle stehen als eigene Positionen; die Quelle der
+  // Schwelle kommt aus dem Parameter (im Fixture eine Testquelle).
+  assert.match(zeileVon('Vermögen (Summe)').kinder[2].textContent, /1'?210|610|700/);
+  assert.ok(
+    zeileVon('Vermögensschwelle').kinder[3].textContent.trim().length > 0,
+    'Vermögensschwelle ohne Quelle',
+  );
+  assert.match(
+    zeileVon('Vergleich mit der Schwelle').kinder[2].textContent,
+    /ab der Schwelle/,
+  );
 });
