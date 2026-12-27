@@ -551,8 +551,10 @@ test('T7.9: Erbfall E9 — Haus ab Eintrittsjahr voll im Reinvermögen → EL 0 
   assert.equal(ergebnis.rueckerstattung.wert, 0);
 
   const text = rendereInFakeDom(ergebnis);
+  // Nutzerentscheidung: Kumuliert- und Begründungs-Texte entfernt; die
+  // Werte stehen in den Tabellen-Zeilen.
   assert.ok(
-    text.includes('EL-Bezüge kumuliert: 0 CHF'),
+    text.includes('Kumulierte EL-Bezüge · 0 CHF'),
     `kumulierte EL-Bezüge fehlen im Ergebnisabschnitt: ${text}`,
   );
   assert.ok(
@@ -560,9 +562,10 @@ test('T7.9: Erbfall E9 — Haus ab Eintrittsjahr voll im Reinvermögen → EL 0 
     `Nachlass fehlt im Ergebnisabschnitt: ${text}`,
   );
   assert.ok(
-    text.includes('EL-Rückerstattung durch Erben: 0 CHF'),
+    text.includes('EL-Rückerstattung durch Erben · 0 CHF'),
     `Rückerstattung fehlt im Ergebnisabschnitt: ${text}`,
   );
+  assert.doesNotMatch(text, /Keine EL-Rückerstattung/);
 });
 
 // T7.10 — Nachlass-Abschnitt (Kennzahl 1): Titel, Wert je Gruppe,

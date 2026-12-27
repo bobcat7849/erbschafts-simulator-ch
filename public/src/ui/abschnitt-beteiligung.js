@@ -3,7 +3,7 @@
 // importierbar; benötigt ein Dokument-Objekt.
 
 import { WEG_LABEL } from '../engines/prognose.js';
-import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
+import { formatiereChf } from './ergebnisse.js';
 
 function setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen = {}) {
   const zelle = dokument.createElement('td');
@@ -128,30 +128,10 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
   const gruppeLabel = (gruppe) =>
     gruppe.wege.map((weg) => WEG_LABEL[weg] ?? weg).join(', ');
   const erste = gruppen[0].beteiligung;
-  const mehrereGruppen = gruppen.length > 1;
 
   const titel = dokument.createElement('h3');
   titel.textContent = '7 · Beteiligung des Kindes';
   abschnitt.append(titel);
-
-  // Kumuliert-Zeile: bei einer Gruppe wie bisher, sonst je Gruppe.
-  const vergleich = dokument.createElement('p');
-  vergleich.className = 'summe-beteiligung';
-  vergleich.textContent =
-    'EL-Bezüge kumuliert: ' +
-    (mehrereGruppen
-      ? gruppen
-          .map(
-            (gruppe) =>
-              `${gruppeLabel(gruppe)} ${formatiereChf(gruppe.beteiligung.elBezuege.wert)}`,
-          )
-          .join(' · ')
-      : `${formatiereChf(erste.elBezuege.wert)} · ` +
-        `EL-Rückerstattung durch Erben: ${formatiereChf(erste.rueckerstattung.wert)}`);
-  vergleich.title = erste.elBezuege.quelle
-    ? `${erste.elBezuege.quelle} (Stand ${erste.elBezuege.stand})`
-    : '';
-  abschnitt.append(vergleich);
 
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-beteiligung';
@@ -189,22 +169,11 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
     `EL-Bezüge der letzten ${erste.rueckerstattung.jahre ?? 10} Jahre`,
     'elLetzteJahre',
   );
-  zeileFuer('EL-Rückerstattung durch Erben', 'rueckerstattung', (beteiligung) =>
-    `${formatiereChf(beteiligung.rueckerstattung.wert)} — ${beteiligung.rueckerstattung.begruendung ?? ''}`,
-  );
+  zeileFuer('EL-Rückerstattung durch Erben', 'rueckerstattung');
   zeileFuer('Pflichtteil (½ des gesetzlichen Erbanspruchs)', 'pflichtteil');
-  zeileFuer(
-    'Sozialhilfe-Rückgriff (auf Pflichtteil begrenzt)',
-    'sozialhilfeRueckgriff',
-    (beteiligung) =>
-      `${formatiereChf(beteiligung.sozialhilfeRueckgriff.wert)}` +
-      (beteiligung.sozialhilfeRueckgriff.begrenzt
-        ? ` (gefordert ${formatiereChf(beteiligung.sozialhilfeRueckgriff.gefordert)}, begrenzt auf den Pflichtteil)`
-        : ''),
-  );
+  zeileFuer('Sozialhilfe-Rückgriff (auf Pflichtteil begrenzt)', 'sozialhilfeRueckgriff');
 
   abschnitt.append(tabelle);
-  // Begründungs- und Hinweis-Texte bewusst nicht gerendert (Nutzerentscheidung);
-  // die Engine-Felder (begruendung, hinweise) bleiben erhalten.
-  haengeBerechnungAn(dokument, abschnitt, optionen);
+  // Kumuliert-, Begründungs- und Hinweis-Texte bewusst nicht gerendert
+  // (Nutzerentscheidung); die Engine-Felder bleiben erhalten.
 }
