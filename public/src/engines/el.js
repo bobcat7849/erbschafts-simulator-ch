@@ -167,17 +167,19 @@ function vorbereiten({
 
   // Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG,
   // Art. 17e ELV; Nutzerentscheidung): bei lebzeitiger Übertragung zählt der
-  // verschenkte Netto-Wert (Verkehrswert − Hypothek − Gegenleistung) zum
-  // Reinvermögen der Schwelle, als wäre nie verzichtet worden — ab dem
-  // 1. Januar des Folgejahres jährlich um 10 000 vermindert (Art. 17e ELV),
-  // ohne zeitliches Limit. Im Erbfall keine Schenkung.
+  // verschenkte Netto-Wert (Verkehrswert − Hypothek − Gegenleistung, gekürzt
+  // um den Kapitalwert des vorbehaltenen Wohnrechts — Praxis der
+  // Schenkungssteuer) zum Reinvermögen der Schwelle, als wäre nie verzichtet
+  // worden — ab dem 1. Januar des Folgejahres jährlich um 10 000 vermindert
+  // (Art. 17e ELV), ohne zeitliches Limit. Das Wohnrecht selbst zählt
+  // zusätzlich als Vermögenswert. Im Erbfall keine Schenkung.
   const gegenleistung = istZahl(eingabe.uebertragung?.gegenleistungChf)
     ? eingabe.uebertragung.gegenleistungChf
     : 0;
   const schenkungAnrechnungWert =
     eingabe.weg === 'erbfall'
       ? 0
-      : Math.max(0, hausNetto - gegenleistung);
+      : Math.max(0, hausNetto - gegenleistung - wohnrechtKapitalwert);
 
   // Bundesparameter
   const freibetragParam = pruefeParameter(
@@ -553,7 +555,10 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
         ? `Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, ` +
           `Art. 17e ELV): verschenkter Netto-Wert CHF ` +
           `${new Intl.NumberFormat('de-CH').format(Math.round(schenkungAnrechnungWert))} ` +
-          `(Verkehrswert − Hypothek − Gegenleistung), im Jahr ${jahr} um ` +
+          (wohnrechtKapitalwert > 0
+            ? '(Verkehrswert − Hypothek − Gegenleistung, abzüglich Wohnrecht-Kapitalwert nach Praxis der Schenkungssteuer)'
+            : '(Verkehrswert − Hypothek − Gegenleistung)') +
+          `, im Jahr ${jahr} um ` +
           `${new Intl.NumberFormat('de-CH').format(10000 * schenkungAbzuege)} vermindert`
         : 'Keine Schenkungs-Anrechnung (Erbfall oder kein verschenkter Netto-Wert)',
       schenkungAnrechnungWert > 0 ? summenStand : stichtag,

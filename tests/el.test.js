@@ -201,7 +201,7 @@ function sammleWertObjekte(knoten, pfad = 'ergebnis', treffer = []) {
 // T6.4 — EL ohne Haus (Schenkung vor Heimeintritt): das Haus zählt nicht
 // mehr, aber der verschenkte Netto-Wert wird angerechnet (Art. 9a Abs. 3
 // i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV; Nutzerentscheidung).
-test('T6.4: ohne Haus — Schenkungs-Anrechnung 800 000 zählt zur Schwelle → EL 0', () => {
+test('T6.4: ohne Haus — Schenkungs-Anrechnung 800 000 (ohne Wohnrecht-Vorbehalt) → EL 0', () => {
   const ergebnis = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -215,13 +215,14 @@ test('T6.4: ohne Haus — Schenkungs-Anrechnung 800 000 zählt zur Schwelle → 
 
   const zeile2028 = zeileFuer(ergebnis, 2028);
   assert.equal(zeile2028.hausImVermoegen, false);
-  // Art. 17e ELV: Schenkungsjahr und Folgejahr ohne Abzug (Abzüge 0).
+  // Art. 17e ELV: Schenkungsjahr und Folgejahr ohne Abzug (Abzüge 0);
+  // ohne Wohnrecht-Vorbehalt ist die Basis der volle Netto-Wert.
   assert.equal(zeile2028.schenkungAnrechnung.wert, 800000);
   assert.equal(zeile2028.vermoegen.wert, 810000);
   assert.match(zeile2028.schenkungAnrechnung.quelle, /Art\. 17e ELV/);
+  assert.doesNotMatch(zeile2028.schenkungAnrechnung.quelle, /Wohnrecht-Kapitalwert/);
   assert.equal(zeile2028.anspruch.wert, false);
   assert.equal(zeile2028.elAnspruch.wert, 0);
-  assert.equal(zeile2028.anspruch.wert, false);
 });
 
 // T6.4b — Art.-17e-ELV-Abbau: je Jahr seit der Schenkung (ab dem übernächsten)
@@ -326,13 +327,15 @@ test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohn
   assert.equal(zeile2028.wohnrechtKapitalwert.wert, 240000);
   assert.match(zeile2028.wohnrechtKapitalwert.quelle, /Modellannahme/);
   assert.match(zeile2028.vermoegen.quelle, /Wohnrecht-Kapitalwert/);
-  // Schenkungs-Anrechnung: 800 000 − 200 000 Hypothek = 600 000.
-  assert.equal(zeile2028.schenkungAnrechnung.wert, 600000);
+  // Schenkungs-Anrechnung: 800 000 − 200 000 Hypothek − 240 000 Wohnrecht-
+  // Kapitalwert = 360 000.
+  assert.equal(zeile2028.schenkungAnrechnung.wert, 360000);
   assert.match(zeile2028.vermoegen.quelle, /Schenkungs-Anrechnung/);
-  assert.equal(zeile2028.vermoegen.wert, 850000);
+  // 10 000 + 360 000 + 240 000 = 610 000 — exakt wie beim Erbfall (Haus netto).
+  assert.equal(zeile2028.vermoegen.wert, 610000);
   assert.equal(zeile2028.anspruch.wert, false);
   assert.equal(zeile2028.elAnspruch.wert, 0);
-  // Ohne Vorbehalt gilt die Schenkungs-Anrechnung weiterhin (EL 0).
+  // Ohne Vorbehalt zählt die volle Netto-Schenkung weiter (EL 0).
   const ohneWohnrecht = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -347,6 +350,7 @@ test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohn
     bundModell: bundFixture(),
   });
   assert.equal(ohneWohnrecht.reihe[0].wohnrechtKapitalwert.wert, 0);
+  assert.equal(ohneWohnrecht.reihe[0].schenkungAnrechnung.wert, 600000);
   assert.equal(ohneWohnrecht.reihe[0].vermoegen.wert, 610000);
   assert.equal(ohneWohnrecht.reihe[0].elAnspruch.wert, 0);
 });
