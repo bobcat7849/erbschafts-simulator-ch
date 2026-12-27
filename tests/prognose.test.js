@@ -1229,4 +1229,14 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   assert.equal(koerper.kinder.length, jahreAnzahl);
   const jahrSpalte = koerper.kinder.map((zeile) => zeile.kinder[0].textContent);
   assert.deepEqual(jahrSpalte, ['2028', '2029', '2030', '2031']);
+
+  // Nutzerentscheidung: Kumuliert-Zeile, Berechnungs-Zeile und Hinweise
+  // werden im EL-Abschnitt nicht mehr gerendert.
+  assert.equal(
+    section.kinder.some(
+      (kind) => kind.tagName === 'p' || kind.tagName === 'ul',
+    ),
+    false,
+    'EL-Abschnitt enthält nur noch Titel und Tabelle',
+  );
 });

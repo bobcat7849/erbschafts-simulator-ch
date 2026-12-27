@@ -4,7 +4,7 @@
 // Spalten je Weg-Gruppe, weg-gleiche Kennzahlen gemeinsam (FR-013; C-004
 // Anzeige ganze Franken). DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
-import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
+import { formatiereChf } from './ergebnisse.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 import { WEG_LABEL } from '../engines/prognose.js';
 import { setzeZelle, wertZelle } from './abschnitt-pflegeheim.js';
@@ -44,7 +44,6 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
 
   const gruppeLabel = (gruppe) =>
     gruppe.wege.map((weg) => WEG_LABEL[weg] ?? weg).join(', ');
-  const mehrereGruppen = elGruppen.length > 1;
 
   const titel = dokument.createElement('h3');
   titel.textContent =
@@ -229,35 +228,6 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   }
   elTabelle.append(koerper);
   abschnitt.append(elTabelle);
-
-  // Kumulierter EL-Bezug je Weg-Gruppe.
-  const summe = dokument.createElement('p');
-  summe.className = 'summe-el';
-  summe.textContent =
-    'EL-Bezug kumuliert: ' +
-    elGruppen
-      .map((gruppe) => `${gruppeLabel(gruppe)} ${formatiereChf(gruppe.el.kumuliert.wert)}`)
-      .join(' · ');
-  abschnitt.append(summe);
-
-  haengeBerechnungAn(dokument, abschnitt, optionen);
-
-  for (const gruppe of elGruppen) {
-    if (Array.isArray(gruppe.el.hinweise) && gruppe.el.hinweise.length > 0) {
-      const liste = dokument.createElement('ul');
-      for (const hinweis of gruppe.el.hinweise) {
-        const punkt = dokument.createElement('li');
-        punkt.textContent = mehrereGruppen
-          ? `${gruppeLabel(gruppe)}: ${hinweis.text}`
-          : hinweis.text;
-        if (hinweis.quelle) {
-          punkt.title = hinweis.stand
-            ? `${hinweis.quelle} (Stand ${hinweis.stand})`
-            : hinweis.quelle;
-        }
-        liste.append(punkt);
-      }
-      abschnitt.append(liste);
-    }
-  }
+  // Kumuliert-Zeile, Berechnungs-Zeile und Hinweise bewusst nicht gerendert
+  // (Nutzerentscheidung: Text entfernt); die Engine-Felder bleiben erhalten.
 }
