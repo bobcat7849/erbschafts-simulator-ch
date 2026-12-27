@@ -296,7 +296,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     : 'Verkehrswert − Hypothek';
   const vermoegenZeile = (
     label,
-    wertVon,
+    wertVonGruppe,
     quelle,
     tooltip,
     berechnung = '—',
@@ -310,7 +310,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     zeile.append(kopf);
     for (const gruppe of elGruppen) {
       const zelle = dokument.createElement('td');
-      zelle.textContent = wertVon(ersteZeileVon(gruppe));
+      zelle.textContent = wertVonGruppe(gruppe);
       zeile.append(zelle);
     }
     const berechnungZelle = dokument.createElement('td');
@@ -327,18 +327,36 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
 
   vermoegenZeile(
     'Flüssiges Vermögen am Jahresanfang',
-    (zeile) => f(zeile?.vermoegensstandAnfang?.wert),
+    (gruppe) => {
+      const erste = ersteZeileVon(gruppe);
+      const letzte = gruppe.el.reihe.at(-1);
+      if (!erste?.vermoegensstandAnfang) return '—';
+      return `${f(erste.vermoegensstandAnfang.wert)} → ${f(letzte?.vermoegensstandEnde?.wert)}`;
+    },
     'Eingabe: übriges Reinvermögen; E10 (Jahresraster)',
-    'Was vom eingetragenen Vermögen übrig ist — nach den bisherigen Selbstzahlungen der Heimkosten (E10).',
+    'Was vom eingetragenen Vermögen übrig ist — nach den bisherigen Selbstzahlungen der Heimkosten (E10); hier Jahresanfang des Heimeintrittsjahres → Ende des letzten Heimjahres (vor dem Todesjahr). Das Selbstdefizit frisst jährlich daran.',
     'übriges Reinvermögen − bisherige Selbstzahlungen der Heimkosten',
     'Die EL-Stellen zählen die ausgewiesenen Konten am ersten Tag des Bezugsmonats (Art. 2 Abs. 2 ELV).',
   );
   vermoegenZeile(
+    'Selbstdefizit je Jahr (frisst am Vermögen)',
+    (gruppe) => {
+      const wert = ersteZeileVon(gruppe)?.selbstdefizit?.wert;
+      return Number.isFinite(wert) ? f(wert) : '—';
+    },
+    'Heimkosten + persönliche Auslagen + KVG-Prämie − Renten (E10/D3)',
+    'Ohne EL-Anspruch zahlt der Elternteil die Heimkosten selbst; der Betrag wird jährlich vom flüssigen Vermögen abgebucht (Floor 0, D4).',
+    'Heimkosten + persönliche Auslagen + KVG-Prämie − Renten',
+    'Ohne EL bezahlt der Bewohner selbst; die EL-Stellen sehen die Abbuchung im Vermögensverlauf.',
+  );
+  vermoegenZeile(
     'Schenkungs-Anrechnung',
-    (zeile) =>
-      zeile?.schenkungAnrechnung?.wert > 0
+    (gruppe) => {
+      const zeile = ersteZeileVon(gruppe);
+      return zeile?.schenkungAnrechnung?.wert > 0
         ? f(zeile.schenkungAnrechnung.wert)
-        : '—',
+        : '—';
+    },
     'Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG; Abbau je 10 000: Art. 17e ELV',
     'Das verschenkte Haus wird so gerechnet, als hätte der Elternteil es noch: ' +
       'Basis = Haus netto (Verkehrswert − Hypothek) − Gegenleistung; im ' +
@@ -353,7 +371,8 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   );
   vermoegenZeile(
     'Liegenschaft netto',
-    (zeile) => {
+    (gruppe) => {
+      const zeile = ersteZeileVon(gruppe);
       if (!zeile?.hausImVermoegen) return '—';
       const hausAnteil = Math.max(
         0,
@@ -373,12 +392,23 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   );
   vermoegenZeile(
     'Vermögen (Summe)',
-    (zeile) => f(zeile?.vermoegen?.wert),
+    (gruppe) => {
+      const erste = ersteZeileVon(gruppe);
+      const letzte = gruppe.el.reihe.at(-1);
+      if (!erste?.vermoegen) return '—';
+      // Ende: Vermögen des letzten Heimjahres mit dem Stand des Jahresendes.
+      const ende =
+        (letzte?.vermoegen?.wert ?? 0) -
+        (letzte?.vermoegensstandAnfang?.wert ?? 0) +
+        (letzte?.vermoegensstandEnde?.wert ?? 0);
+      return `${f(erste.vermoegen.wert)} → ${f(ende)}`;
+    },
     'Art. 9a Abs. 1 ELG',
+    'Summe der Positionen; sie sinkt, weil das Selbstdefizit jährlich am flüssigen Vermögen frisst — hier bei Heimeintritt → Ende des letzten Heimjahres.',
   );
   vermoegenZeile(
     'Vermögensschwelle',
-    (zeile) => f(zeile?.vermoegensschwelle?.wert),
+    (gruppe) => f(ersteZeileVon(gruppe)?.vermoegensschwelle?.wert),
     (ersteZeileVon(elGruppen[0])?.vermoegensschwelle?.quelle) ??
       'Art. 9a Abs. 1 ELG',
   );
