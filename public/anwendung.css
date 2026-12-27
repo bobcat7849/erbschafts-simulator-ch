@@ -166,7 +166,8 @@ section {
 .tabelle-laufende-kosten,
 .tabelle-pflegeheim,
 .tabelle-el,
-.tabelle-beteiligung {
+.tabelle-beteiligung,
+.tabelle-nachlass {
   border-collapse: collapse;
   width: 100%;
   margin: 0.75rem 0;
@@ -184,7 +185,9 @@ section {
 .tabelle-el th,
 .tabelle-el td,
 .tabelle-beteiligung th,
-.tabelle-beteiligung td {
+.tabelle-beteiligung td,
+.tabelle-nachlass th,
+.tabelle-nachlass td {
   border: 1px solid var(--farbe-rand);
   padding: 0.35rem 0.5rem;
   text-align: left;
