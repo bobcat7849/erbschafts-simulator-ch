@@ -11,6 +11,7 @@ import {
   rendereAbschnittBeteiligung,
   rendereAbschnittNachlass,
 } from './ui/abschnitt-beteiligung.js';
+import { berechnePflegeheim } from './engines/pflegeheim.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
 import {
   berechnungenFuerKennzahl,
@@ -202,14 +203,25 @@ async function zeigeErgebnisse(dokument, eingabe) {
       (weg) => vergleich.wege[weg]?.pflegeheim,
     ).find(Boolean);
     if (pflegeheimIrgendeinWeg) {
+      // Maximalstufe 12 als zweite Spalte (Nutzerwunsch); scheitert sie
+      // (ungültige Eingabe), rendert der Abschnitt ohne sie.
+      let pflegeheimMaxStufe = null;
+      try {
+        pflegeheimMaxStufe = berechnePflegeheim({
+          eingabe: {
+            ...eingabe,
+            annahmen: { ...eingabe.annahmen, pflegestufe: 12 },
+          },
+          bundModell: bund,
+        });
+      } catch {
+        pflegeheimMaxStufe = null;
+      }
       rendereAbschnittPflegeheim(
         dokument,
         behaelter,
         pflegeheimIrgendeinWeg,
-        {
-          ...optionen,
-          berechnungen: berechnungenFuer('heimkostenKumuliert'),
-        },
+        { ...optionen, pflegeheimMaxStufe },
       );
     } else {
       dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();

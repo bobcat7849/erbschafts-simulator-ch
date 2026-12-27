@@ -4,7 +4,7 @@
 // Die EL-Jahresreihe lebt in abschnitt-el.js, weil sie je Weg unterschiedlich
 // ist. DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
-import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
+import { formatiereChf } from './ergebnisse.js';
 
 export function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -29,19 +29,22 @@ export function wertZelle(dokument, zeile, wertObjekt, formatiere, optionen = {}
   setzeZelle(dokument, zeile, formatiere(wertObjekt.wert), wertObjekt, optionen);
 }
 
-function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere, optionen = {}) {
+function setzeZeile(dokument, tabelle, label, wertObjekte, formatiere, optionen = {}) {
   const zeile = dokument.createElement('tr');
   const kopf = dokument.createElement('th');
   kopf.scope = 'row';
   kopf.textContent = label;
-  const zelle = dokument.createElement('td');
-  zelle.textContent = formatiere(wertObjekt.wert);
-  if (wertObjekt.quelle) {
-    zelle.title = wertObjekt.stand
-      ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
-      : wertObjekt.quelle;
+  zeile.append(kopf);
+  for (const wertObjekt of Array.isArray(wertObjekte) ? wertObjekte : [wertObjekte]) {
+    const zelle = dokument.createElement('td');
+    zelle.textContent = formatiere(wertObjekt.wert);
+    if (wertObjekt.quelle) {
+      zelle.title = wertObjekt.stand
+        ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
+        : wertObjekt.quelle;
+    }
+    zeile.append(zelle);
   }
-  zeile.append(kopf, zelle);
   tabelle.append(zeile);
 }
 
@@ -74,14 +77,42 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
   titel.textContent = `5 · Pflegeheimkosten — Pflegestufe ${pflegeheim.pflegestufe}`;
   abschnitt.append(titel);
 
+  // Zweite Spalte mit der Maximalstufe 12 (Nutzerwunsch), wenn das
+  // Ergebnis mitgereicht wird.
+  const maxStufe = optionen.pflegeheimMaxStufe ?? null;
+  const spalten = maxStufe
+    ? [
+        `Stufe ${pflegeheim.pflegestufe} (gewählt)`,
+        `Stufe ${maxStufe.pflegestufe} (maximal)`,
+      ]
+    : [];
+  const zeileWerte = (feld) =>
+    maxStufe ? [pflegeheim[feld], maxStufe[feld]] : pflegeheim[feld];
+
   const heimTabelle = dokument.createElement('table');
   heimTabelle.className = 'tabelle-pflegeheim';
-  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', pflegeheim.okpBeitrag, formatiereChfTag, optionen);
+  if (spalten.length > 0) {
+    const kopf = dokument.createElement('thead');
+    const kopfZeile = dokument.createElement('tr');
+    const positionKopf = dokument.createElement('th');
+    positionKopf.scope = 'col';
+    positionKopf.textContent = 'Position';
+    kopfZeile.append(positionKopf);
+    for (const spalte of spalten) {
+      const th = dokument.createElement('th');
+      th.scope = 'col';
+      th.textContent = spalte;
+      kopfZeile.append(th);
+    }
+    kopf.append(kopfZeile);
+    heimTabelle.append(kopf);
+  }
+  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', zeileWerte('okpBeitrag'), formatiereChfTag, optionen);
   setzeZeile(
     dokument,
     heimTabelle,
     `Anerkannte Pflegekosten (Faktor ${pflegeheim.anerkanntePflegekosten.faktor}${pflegeheim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
-    pflegeheim.anerkanntePflegekosten,
+    zeileWerte('anerkanntePflegekosten'),
     formatiereChfTag,
     optionen,
   );
@@ -89,7 +120,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     dokument,
     heimTabelle,
     `Eigenanteil (max. ${formatiereChfTag(pflegeheim.eigenanteil.deckel).replace(' CHF/Tag', '')})${pflegeheim.eigenanteil.gedeckelt ? ', gedeckelt' : ''}`,
-    pflegeheim.eigenanteil,
+    zeileWerte('eigenanteil'),
     formatiereChfTag,
     optionen,
   );
@@ -97,7 +128,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     dokument,
     heimTabelle,
     'Restfinanzierung',
-    pflegeheim.restfinanzierung,
+    zeileWerte('restfinanzierung'),
     formatiereChfTag,
     optionen,
   );
@@ -105,7 +136,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     dokument,
     heimTabelle,
     'Hotellerie-/Betreuungstaxe (zulasten Bewohner)',
-    pflegeheim.hotellerieBetreuung,
+    zeileWerte('hotellerieBetreuung'),
     formatiereChfTag,
     optionen,
   );
@@ -114,11 +145,10 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
       dokument,
       heimTabelle,
       'Total pro Jahr (zulasten Bewohner, 365 Tage)',
-      pflegeheim.totalJahr,
+      zeileWerte('totalJahr'),
       formatiereChf,
       optionen,
     );
   }
   abschnitt.append(heimTabelle);
-  haengeBerechnungAn(dokument, abschnitt, optionen);
 }

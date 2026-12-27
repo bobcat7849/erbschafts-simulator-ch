@@ -88,71 +88,135 @@ export function rendereAbschnittLaufendeKosten(
   abschnitt.append(titel);
 
   const erste = laufendeErgebnisse[0].ergebnis;
-  // Jahrestabelle (Nutzerentscheidung: Abschnitt in Tabellenform).
+  // Transponiert (Nutzerwunsch): die Werte sind je Jahr gleich → Positionen
+  // in den Zeilen, ohne Jahres-Spalte. Weichen die Werte je Jahr ab
+  // (Eigenmietwert-Effekt im Fenster, Kennzeichnung), bleibt die
+  // Jahrestabelle.
+  const identischJeJahr =
+    erste.reihe.length > 1 &&
+    erste.reihe.every((zeile, index) => {
+      if (index === 0) return true;
+      const basis = erste.reihe[0];
+      const komponenten = [
+        zeile.liegenschaftssteuer,
+        zeile.vermoegenssteuerEffekt,
+        zeile.eigenmietwertEffekt,
+        zeile.unterhaltsVersicherung,
+        zeile.gesamt,
+      ];
+      const basisKomponenten = [
+        basis.liegenschaftssteuer,
+        basis.vermoegenssteuerEffekt,
+        basis.eigenmietwertEffekt,
+        basis.unterhaltsVersicherung,
+        basis.gesamt,
+      ];
+      return (
+        komponenten.every(
+          (komponente, i) => komponente.wert === basisKomponenten[i].wert,
+        ) &&
+        (zeile.kennzeichnung?.text ?? '') === (basis.kennzeichnung?.text ?? '')
+      );
+    });
+
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-laufende-kosten';
-  const kopf = dokument.createElement('thead');
-  const kopfZeile = dokument.createElement('tr');
-  for (const spalte of [
-    'Jahr',
-    'Eigentümer je Weg',
-    'Liegenschaftssteuer',
-    'Vermögenssteuer-Effekt',
-    'Eigenmietwert-Effekt',
-    'Unterhalt/Versicherung',
-    'Gesamt',
-    'Hinweis',
-  ]) {
-    const th = dokument.createElement('th');
-    th.textContent = spalte;
-    kopfZeile.append(th);
-  }
-  kopf.append(kopfZeile);
-  tabelle.append(kopf);
 
-  const koerper = dokument.createElement('tbody');
-  for (let index = 0; index < erste.reihe.length; index += 1) {
-    const zeile = erste.reihe[index];
+  const fuegePositionAn = (tbody, label, wertObjekt, textOverride) => {
     const tr = dokument.createElement('tr');
-    setzeZelle(dokument, tr, String(zeile.jahr));
-    setzeZelle(dokument, tr, eigentuemerJeWeg(laufendeErgebnisse, index));
-    // Die Kostenwerte sind weg-unabhängig; der Eigentümer-Zusatz der
-    // Provenanz gilt je Weg und würde hier irreführen — weglassen.
-    for (const komponente of [
-      zeile.liegenschaftssteuer,
-      zeile.vermoegenssteuerEffekt,
-      zeile.eigenmietwertEffekt,
-      zeile.unterhaltsVersicherung,
-      zeile.gesamt,
-    ]) {
-      const { eigentuemer, ...provenanz } = komponente;
-      setzeZelle(dokument, tr, formatiereChf(komponente.wert), provenanz, optionen);
-    }
-    setzeZelle(dokument, tr, zeile.kennzeichnung?.text ?? '');
-    koerper.append(tr);
-  }
-  tabelle.append(koerper);
-  abschnitt.append(tabelle);
+    const th = dokument.createElement('th');
+    th.scope = 'row';
+    th.textContent = label;
+    tr.append(th);
+    setzeZelle(
+      dokument,
+      tr,
+      textOverride ?? formatiereChf(wertObjekt?.wert),
+      textOverride ? null : wertObjekt,
+      optionen,
+    );
+    tbody.append(tr);
+  };
 
-  const summen = dokument.createElement('p');
-  summen.className = 'summe-laufende-kosten';
-  const kumulierteBerechnung = (erste.kumuliert.gesamt?.quelle ?? '').replace(
-    /^Summe der Jahreswerte:\s*/,
-    '',
-  );
-  summen.textContent =
-    'Kumuliert je Weg: ' +
-    laufendeErgebnisse
-      .map(({ weg, ergebnis }) => {
-        const label = WEG_LABEL[weg] ?? weg;
-        return (
-          `${label} ` +
-          `Elternteil ${formatiereChf(ergebnis.kumuliert.elternteil.wert)}` +
-          `/Kind ${formatiereChf(ergebnis.kumuliert.kind.wert)}`
-        );
-      })
-      .join(' · ') +
-    ` · Gesamt ${formatiereChf(erste.kumuliert.gesamt.wert)}` +
-    (kumulierteBerechnung ? ` · Berechnung: ${kumulierteBerechnung}` : '');
-  abschnitt.append(summen);
+  if (identischJeJahr) {
+    const erstes = erste.reihe[0];
+    const wechselIndex = erste.reihe.findIndex(
+      (zeile, index) =>
+        index > 0 &&
+        eigentuemerJeWeg(laufendeErgebnisse, index) !==
+          eigentuemerJeWeg(laufendeErgebnisse, 0),
+    );
+    const kopf = dokument.createElement('thead');
+    const kopfZeile = dokument.createElement('tr');
+    for (const spalte of ['Position', 'Wert (alle Übertragungswege)']) {
+      const th = dokument.createElement('th');
+      th.textContent = spalte;
+      kopfZeile.append(th);
+    }
+    kopf.append(kopfZeile);
+    tabelle.append(kopf);
+
+    const koerper = dokument.createElement('tbody');
+    const eigentuemerText =
+      eigentuemerJeWeg(laufendeErgebnisse, 0) +
+      (wechselIndex > -1
+        ? ` · ab ${erste.reihe[wechselIndex].jahr}: ` +
+          eigentuemerJeWeg(laufendeErgebnisse, wechselIndex)
+        : '');
+    fuegePositionAn(koerper, 'Eigentümer je Weg', null, eigentuemerText);
+    fuegePositionAn(koerper, 'Liegenschaftssteuer', erstes.liegenschaftssteuer);
+    fuegePositionAn(koerper, 'Vermögenssteuer-Effekt', erstes.vermoegenssteuerEffekt);
+    fuegePositionAn(koerper, 'Eigenmietwert-Effekt', erstes.eigenmietwertEffekt);
+    fuegePositionAn(koerper, 'Unterhalt/Versicherung', erstes.unterhaltsVersicherung);
+    fuegePositionAn(koerper, 'Gesamt pro Jahr', erstes.gesamt);
+    const hinweis = erstes.kennzeichnung?.text ?? '';
+    if (hinweis !== '') {
+      fuegePositionAn(koerper, 'Hinweis', null, hinweis);
+    }
+    tabelle.append(koerper);
+  } else {
+    // Jahrestabelle (Werte weichen je Jahr ab).
+    const kopf = dokument.createElement('thead');
+    const kopfZeile = dokument.createElement('tr');
+    for (const spalte of [
+      'Jahr',
+      'Eigentümer je Weg',
+      'Liegenschaftssteuer',
+      'Vermögenssteuer-Effekt',
+      'Eigenmietwert-Effekt',
+      'Unterhalt/Versicherung',
+      'Gesamt',
+      'Hinweis',
+    ]) {
+      const th = dokument.createElement('th');
+      th.textContent = spalte;
+      kopfZeile.append(th);
+    }
+    kopf.append(kopfZeile);
+    tabelle.append(kopf);
+
+    const koerper = dokument.createElement('tbody');
+    for (let index = 0; index < erste.reihe.length; index += 1) {
+      const zeile = erste.reihe[index];
+      const tr = dokument.createElement('tr');
+      setzeZelle(dokument, tr, String(zeile.jahr));
+      setzeZelle(dokument, tr, eigentuemerJeWeg(laufendeErgebnisse, index));
+      // Die Kostenwerte sind weg-unabhängig; der Eigentümer-Zusatz der
+      // Provenanz gilt je Weg und würde hier irreführen — weglassen.
+      for (const komponente of [
+        zeile.liegenschaftssteuer,
+        zeile.vermoegenssteuerEffekt,
+        zeile.eigenmietwertEffekt,
+        zeile.unterhaltsVersicherung,
+        zeile.gesamt,
+      ]) {
+        const { eigentuemer, ...provenanz } = komponente;
+        setzeZelle(dokument, tr, formatiereChf(komponente.wert), provenanz, optionen);
+      }
+      setzeZelle(dokument, tr, zeile.kennzeichnung?.text ?? '');
+      koerper.append(tr);
+    }
+    tabelle.append(koerper);
+  }
+  abschnitt.append(tabelle);
 }

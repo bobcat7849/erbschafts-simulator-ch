@@ -10,6 +10,7 @@ import { berechnePrognose, berechneVergleich } from '../public/src/engines/progn
 import { berechneTransfer } from '../public/src/engines/transfer.js';
 import { berechneLaufendeKosten } from '../public/src/engines/laufende-kosten.js';
 import { berechnePflegeheim } from '../public/src/engines/pflegeheim.js';
+import { rendereAbschnittPflegeheim } from '../public/src/ui/abschnitt-pflegeheim.js';
 import { berechneEL } from '../public/src/engines/el.js';
 import { berechneBeteiligung } from '../public/src/engines/beteiligung.js';
 import { rendereErgebnisse } from '../public/src/ui/ergebnisse.js';
@@ -872,6 +873,38 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
     null,
     'Berechnungs-Ausweis ist entfernt',
   );
+});
+
+// T8.17 — Pflegeheim-Abschnitt: Spalte gewählte Stufe + Maximalstufe 12.
+test('T8.17: Pflegeheim-Abschnitt — Spalten «Stufe 6 (gewählt)» und «Stufe 12 (maximal)»', () => {
+  const eingabe = integrationEingabe();
+  const bundModell = bundIntegrationModell();
+  const gewaehlt = berechnePflegeheim({ eingabe, bundModell });
+  const stufe12 = berechnePflegeheim({
+    eingabe: { ...eingabe, annahmen: { ...eingabe.annahmen, pflegestufe: 12 } },
+    bundModell,
+  });
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittPflegeheim(dokument, behaelter, gewaehlt, {
+    pflegeheimMaxStufe: stufe12,
+  });
+  const tabelle = behaelter.kinder
+    .find((kind) => kind.id === 'ergebnis-pflegeheim')
+    .kinder.find((kind) => kind.tagName === 'table');
+  const kopfTexte = tabelle.kinder
+    .find((kind) => kind.tagName === 'thead')
+    .kinder[0].kinder.map((zelle) => zelle.textContent);
+  assert.deepEqual(kopfTexte, [
+    'Position',
+    'Stufe 6 (gewählt)',
+    'Stufe 12 (maximal)',
+  ]);
+  const okpZeile = tabelle.kinder.find(
+    (kind) => kind.tagName === 'tr',
+  );
+  assert.match(okpZeile.kinder[1].textContent, /57\.60 CHF\/Tag/);
+  assert.match(okpZeile.kinder[2].textContent, /115\.20 CHF\/Tag/);
 });
 
 // T8.9 — NFR-001 Antwortzeit.

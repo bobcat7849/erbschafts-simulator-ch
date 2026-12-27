@@ -319,12 +319,11 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
   assert.match(ersteEigentuemerZelle, /Elternteil: Erbfall/);
   assert.match(ersteEigentuemerZelle, /Kind: Schenkung, Gemischte Schenkung/);
 
-  const summen = section.kinder.find(
-    (kind) => kind.className === 'summe-laufende-kosten',
+  // Kumuliert-Zeile entfernt (Nutzerwunsch).
+  assert.equal(
+    section.kinder.some((kind) => kind.className === 'summe-laufende-kosten'),
+    false,
   );
-  assert.match(summen.textContent, /Erbfall/);
-  assert.match(summen.textContent, /Schenkung/);
-  assert.match(summen.textContent, /Gemischte Schenkung/);
 });
 
 // T5.2d — Abschnitt in Tabellenform (Nutzerentscheidung): auch bei in allen
@@ -366,25 +365,29 @@ test('T5.2d: laufende Kosten Liegenschaft — Jahrestabelle auch bei gleichbleib
 
   const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-laufende-kosten');
   const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
-  assert.ok(tabelle, 'Jahrestabelle erwartet');
+  assert.ok(tabelle, 'Tabelle erwartet');
   const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
-  assert.equal(
-    koerper.kinder.length,
-    ergebnisse[0].ergebnis.reihe.length,
-    'Zeile je Jahr',
-  );
   // Erbfall wechselt am Erbjahr 2041 (Heim 2037 + 5 − 1) zum Kind — die
-  // Eigentümer-Spalte zeigt den Wechsel in der Zeile 2041.
-  const ersteZeile = koerper.kinder[0];
-  assert.match(ersteZeile.kinder[1].textContent, /Elternteil: Erbfall/);
-  const letzteZeile = koerper.kinder.at(-1);
-  assert.match(letzteZeile.kinder[1].textContent, /Kind$/, 'Erbfall: Kind ab 2041');
-
-  // Kumulierte Berechnung in der Summen-Zeile.
-  const summen = section.kinder.find(
-    (kind) => kind.className === 'summe-laufende-kosten',
+  // Eigentümer-Zeile (transponiert) zeigt den Wechsel.
+  const positionen = koerper.kinder.map(
+    (zeile) => zeile.kinder[0].textContent,
   );
-  assert.match(summen.textContent, /Berechnung: /);
+  assert.deepEqual(positionen, [
+    'Eigentümer je Weg',
+    'Liegenschaftssteuer',
+    'Vermögenssteuer-Effekt',
+    'Eigenmietwert-Effekt',
+    'Unterhalt/Versicherung',
+    'Gesamt pro Jahr',
+    'Hinweis',
+  ]);
+  const eigentuemerText = koerper.kinder[0].kinder[1].textContent;
+  assert.match(eigentuemerText, /Elternteil: Erbfall/);
+  assert.match(eigentuemerText, /ab 2041: /);
+  const gesamtText = koerper.kinder
+    .find((zeile) => zeile.kinder[0].textContent === 'Gesamt pro Jahr')
+    .kinder[1].textContent;
+  assert.match(gesamtText, /7'700 CHF/);
 });
 
 // T5.3 — Liegenschaftssteuer BE/ZH.
