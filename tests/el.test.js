@@ -198,8 +198,10 @@ function sammleWertObjekte(knoten, pfad = 'ergebnis', treffer = []) {
   return treffer;
 }
 
-// T6.4 — EL ohne Haus (Schenkung vor Heimeintritt).
-test('T6.4: ohne Haus — Ausgaben 106 660, Einkommen 45 000, Verzehr 0, EL 61 660/Jahr', () => {
+// T6.4 — EL ohne Haus (Schenkung vor Heimeintritt): das Haus zählt nicht
+// mehr, aber der verschenkte Netto-Wert wird angerechnet (Art. 9a Abs. 3
+// i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV; Nutzerentscheidung).
+test('T6.4: ohne Haus — Schenkungs-Anrechnung 800 000 zählt zur Schwelle → EL 0', () => {
   const ergebnis = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -213,18 +215,33 @@ test('T6.4: ohne Haus — Ausgaben 106 660, Einkommen 45 000, Verzehr 0, EL 61 6
 
   const zeile2028 = zeileFuer(ergebnis, 2028);
   assert.equal(zeile2028.hausImVermoegen, false);
-  assert.equal(zeile2028.vermoegen.wert, 10000);
-  assert.equal(zeile2028.tagestaxeAnrechenbar.wert, 268);
-  assert.equal(zeile2028.tagestaxeJahr.wert, 268 * 365);
-  assert.equal(zeile2028.tagestaxeJahr.wert, 97820);
-  assert.equal(zeile2028.persoenlicheAuslagen.wert, 320 * 12);
-  assert.equal(zeile2028.persoenlicheAuslagen.wert, 3840);
-  assert.equal(zeile2028.kvgPraemie.wert, 5000);
-  assert.equal(zeile2028.ausgaben.wert, 106660);
-  assert.equal(zeile2028.renten.wert, 45000);
-  assert.equal(zeile2028.vermoegensverzehr.wert, 0);
-  assert.equal(zeile2028.elAnspruch.wert, 61660);
-  assert.equal(zeile2028.anspruch.wert, true);
+  // Art. 17e ELV: Schenkungsjahr und Folgejahr ohne Abzug (Abzüge 0).
+  assert.equal(zeile2028.schenkungAnrechnung.wert, 800000);
+  assert.equal(zeile2028.vermoegen.wert, 810000);
+  assert.match(zeile2028.schenkungAnrechnung.quelle, /Art\. 17e ELV/);
+  assert.equal(zeile2028.anspruch.wert, false);
+  assert.equal(zeile2028.elAnspruch.wert, 0);
+  assert.equal(zeile2028.anspruch.wert, false);
+});
+
+// T6.4b — Art.-17e-ELV-Abbau: je Jahr seit der Schenkung (ab dem übernächsten)
+// 10 000 weniger.
+test('T6.4b: Schenkungs-Anrechnung sinkt um 10 000 je Jahr — 2032 noch 760 000', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2032,
+      prognosejahre: 5,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+  // 2032: Abzüge = 2032 − 2027 − 1 = 4 → 800 000 − 40 000.
+  const zeile2032 = zeileFuer(ergebnis, 2032);
+  assert.equal(zeile2032.schenkungAnrechnung.wert, 760000);
+  assert.match(zeile2032.schenkungAnrechnung.quelle, /40'000 vermindert/);
 });
 
 // T6.5a — Bewohnt + eigentümlich, nicht im Heim (Stichtag vor Eintritt):
@@ -309,10 +326,13 @@ test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohn
   assert.equal(zeile2028.wohnrechtKapitalwert.wert, 240000);
   assert.match(zeile2028.wohnrechtKapitalwert.quelle, /Modellannahme/);
   assert.match(zeile2028.vermoegen.quelle, /Wohnrecht-Kapitalwert/);
-  assert.equal(zeile2028.vermoegen.wert, 250000);
+  // Schenkungs-Anrechnung: 800 000 − 200 000 Hypothek = 600 000.
+  assert.equal(zeile2028.schenkungAnrechnung.wert, 600000);
+  assert.match(zeile2028.vermoegen.quelle, /Schenkungs-Anrechnung/);
+  assert.equal(zeile2028.vermoegen.wert, 850000);
   assert.equal(zeile2028.anspruch.wert, false);
   assert.equal(zeile2028.elAnspruch.wert, 0);
-  // Ohne Vorbehalt gilt die alte Rechnung weiter (Haus weg, EL 61 660).
+  // Ohne Vorbehalt gilt die Schenkungs-Anrechnung weiterhin (EL 0).
   const ohneWohnrecht = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -327,8 +347,8 @@ test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohn
     bundModell: bundFixture(),
   });
   assert.equal(ohneWohnrecht.reihe[0].wohnrechtKapitalwert.wert, 0);
-  assert.equal(ohneWohnrecht.reihe[0].vermoegen.wert, 10000);
-  assert.equal(ohneWohnrecht.reihe[0].elAnspruch.wert, 61660);
+  assert.equal(ohneWohnrecht.reihe[0].vermoegen.wert, 610000);
+  assert.equal(ohneWohnrecht.reihe[0].elAnspruch.wert, 0);
 });
 
 // T6.5d — Wohnrecht-Kapitalwert (Modellannahme, Nutzerentscheidung):
@@ -510,7 +530,7 @@ test('T6.8: Schwelle-Grenzen — 99 999 → EL > 0; 100 000 → EL 0; 100 001 �
 // T6.9 — 6-Monats-Regel als vereinfachter Hinweis, Bezug ab Eintrittsjahr.
 test('T6.9: EL-Bezug ab Eintrittsjahr und vereinfachter 6-Monats-Hinweis (Art. 12 Abs. 2 ELG)', () => {
   const ergebnis = berechneEL({
-    eingabe: eingabe({ kanton: 'ZH', heimJahr: 2028 }),
+    eingabe: eingabe({ kanton: 'ZH', heimJahr: 2028, verkehrswertChf: 0 }),
     kantonModell: zhFixture(),
     bundModell: bundFixture(),
   });
@@ -689,13 +709,17 @@ test('T6.12: dynamischer Verzehr ZH 90 000 — 4 Heimjahre: Verzehr/EL/StandEnde
 // T6.13 — Schwelle exakt 100 000 im ersten Jahr, danach unterhalb.
 test('T6.13: BE exakt 100 000 — 2028 kein Anspruch (Selbstdefizit 4 544.8), 2029 Anspruch (Verzehr 13 091.04, EL 25 044.71)', () => {
   const ergebnis = berechneEL({
+    // Erbfall ohne Liegenschaft: keine Schenkungs-Anrechnung, kein Haus —
+    // die Schwelle folgt allein dem flüssigen Stand.
     eingabe: eingabe({
       kanton: 'BE',
-      weg: 'schenkung',
+      weg: 'erbfall',
       uebertragungJahr: 2027,
       heimJahr: 2028,
       prognosejahre: 5,
       uebrigesReinvermoegenChf: 100000,
+      verkehrswertChf: 0,
+      hypothekChf: 0,
     }),
     kantonModell: beFixture(),
     bundModell: bundFixture(),

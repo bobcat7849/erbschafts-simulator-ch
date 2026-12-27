@@ -65,7 +65,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     'Vermögensstand (Jahresanfang/-ende)':
       findeTerminologieEintrag('Vermögensstand')?.definition,
     'Vermögen':
-      'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht.',
+      'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand, Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV) und Wohnrecht-Kapitalwert (Modellannahme), plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht.',
     'Tagestaxe': findeTerminologieEintrag('EL-Tageshöchstbetrag')?.definition,
     'Auslagen':
       'Persönliche Auslagen des Bewohners, kantonaler Satz pro Monat × 12 Monate (Art. 10 Abs. 2 ELG).',
