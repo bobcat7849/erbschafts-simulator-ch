@@ -40,15 +40,15 @@ export function baueTransferZeilen(ergebnis) {
       provenance: ergebnis.hausgegenwert,
     },
     {
+      label: 'Steuerbare Zuwendung',
+      text: wertText(ergebnis.steuerbareZuwendung.wert),
+      provenance: ergebnis.steuerbareZuwendung,
+    },
+    {
       label: 'Erb-/Schenkungssteuer',
       text: `${wertText(ergebnis.erbSchenkungsSteuer.wert)}` +
         (ergebnis.erbSchenkungsSteuer.befreit ? ' (befreit)' : ''),
       provenance: ergebnis.erbSchenkungsSteuer,
-    },
-    {
-      label: 'Steuerbare Zuwendung',
-      text: wertText(ergebnis.steuerbareZuwendung.wert),
-      provenance: ergebnis.steuerbareZuwendung,
     },
   ];
   if (ergebnis.gemischteSchenkung) {
