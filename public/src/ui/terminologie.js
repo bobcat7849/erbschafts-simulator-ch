@@ -31,7 +31,7 @@ export const TERMINOLOGIE = Object.freeze([
     anker: 'gemischte-schenkung',
     varianten: ['gemischte Schenkung'],
     definition:
-      'Übertragung gegen Gegenleistung, die unter dem Verkehrswert liegt; die nicht gedeckte Differenz gilt als Zuwendung (Vermutung ab ca. 25 % Differenz, BGE 2C_785/2020).',
+      'Übertragung gegen Gegenleistung, die unter dem Verkehrswert liegt; die nicht gedeckte Differenz gilt als Zuwendung (Vermutung ab ca. 25 % Differenz, BGE 2C_785/2020). Ein symbolischer Kaufpreis («1-CHF-Schenkung») gilt substanzbezogen als gemischte Schenkung und schützt nicht vor Steuer oder EL-Anrechnung.',
   },
   {
     begriff: 'Erbvorbezug',
