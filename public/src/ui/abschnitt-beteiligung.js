@@ -67,11 +67,17 @@ export function rendereAbschnittNachlass(dokument, behaelter, gruppen, optionen 
   kopf.append(kopfZeile);
   tabelle.append(kopf);
 
-  const zeileFuer = (label, feld) => {
+  const zeileFuer = (label, feld, titleFunktion) => {
     const zeile = dokument.createElement('tr');
     const positionKopf = dokument.createElement('th');
     positionKopf.scope = 'row';
     positionKopf.textContent = label;
+    const tooltip = titleFunktion?.(gruppen[0].beteiligung);
+    if (tooltip) {
+      positionKopf.title = tooltip.stand
+        ? `${tooltip.quelle} (Stand ${tooltip.stand})`
+        : tooltip.quelle;
+    }
     zeile.append(positionKopf);
     for (const gruppe of gruppen) {
       setzeWertZelle(dokument, zeile, gruppe.beteiligung[feld], undefined, optionen);
@@ -79,12 +85,14 @@ export function rendereAbschnittNachlass(dokument, behaelter, gruppen, optionen 
     tabelle.append(zeile);
   };
 
-  zeileFuer('Vermögensstand am Erbfall (flüssig)', 'vermoegensstand');
-  zeileFuer('Haus netto im Nachlass', 'hausImNachlass');
+  zeileFuer('Vermögensstand am Erbfall (flüssig)', 'vermoegensstand', (beteiligung) =>
+    beteiligung.vermoegensstand,
+  );
+  zeileFuer('Haus netto im Nachlass', 'hausImNachlass', (beteiligung) =>
+    beteiligung.hausImNachlass,
+  );
   zeileFuer('Nachlass', 'nachlass');
   abschnitt.append(tabelle);
-
-  haengeBerechnungAn(dokument, abschnitt, optionen);
 }
 
 /**

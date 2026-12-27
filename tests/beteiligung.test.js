@@ -579,7 +579,6 @@ test('T7.10: Nachlass-Abschnitt — Titel «1 · Nachlass», Wert je Weg, Berech
     dokument,
     behaelter,
     [{ wege: ['erbfall'], beteiligung: ergebnis }],
-    { berechnungen: ['Nachlass-Formel (Test)'] },
   );
   const section = behaelter.kinder.find(
     (kind) => kind.id === 'ergebnis-nachlass',
@@ -594,10 +593,8 @@ test('T7.10: Nachlass-Abschnitt — Titel «1 · Nachlass», Wert je Weg, Berech
     ),
     `Nachlass-Abschnitt unerwartet: ${text}`,
   );
-  assert.ok(
-    text.includes('Berechnung: Nachlass-Formel (Test)'),
-    `Berechnungs-Zeile fehlt: ${text}`,
-  );
+  // Keine zentrale Berechnungs-Zeile — die Werte stehen als Tabellenzeilen.
+  assert.equal(text.includes('Berechnung:'), false);
   // Die Beteiligungstabelle zeigt den Nachlass nicht mehr (nur der
   // Rückerstattungs-Grund erwähnt ihn textlich).
   const beteiligungsText = (() => {

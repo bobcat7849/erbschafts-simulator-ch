@@ -169,10 +169,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
         wege: gruppe,
         beteiligung: vergleich.wege[gruppe[0]].beteiligung,
       })),
-      {
-        ...optionen,
-        berechnungen: berechnungenFuer('nachlass'),
-      },
+      optionen,
     );
 
     // Einmalige Steuern und Abgaben in einer gemeinsamen Tabelle über alle
