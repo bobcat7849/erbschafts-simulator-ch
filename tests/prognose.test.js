@@ -1242,6 +1242,8 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     (kind) => kind.tagName === 'table' && kind.className === 'tabelle-vermoegen',
   );
   assert.ok(vermoegenTabelle, 'Vermögens-Berechnungs-Tabelle fehlt');
+  const vermoegenTitel = section.kinder.find((kind) => kind.tagName === 'h4');
+  assert.match(vermoegenTitel?.textContent ?? '', /Vermögens-Berechnung im Jahr 2028/);
   const vermoegenKopfTexte = vermoegenTabelle.kinder
     .find((kind) => kind.tagName === 'thead')
     .kinder[0].kinder.map((zelle) => zelle.textContent);
