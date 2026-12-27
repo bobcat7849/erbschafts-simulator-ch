@@ -35,6 +35,11 @@ body {
   margin: 0 0 0.5rem;
 }
 
+.kopf nav {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
 a {
   color: var(--farbe-akzent);
 }
@@ -209,11 +214,11 @@ section {
   margin: 0.35rem 0;
 }
 
-.glossar-quellen {
+.quellen-abschnitt {
   margin-top: 1.5rem;
 }
 
-.glossar-quellen h2 {
+.quellen-abschnitt h2 {
   font-size: 1.1rem;
 }
 

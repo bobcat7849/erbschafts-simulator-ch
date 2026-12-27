@@ -88,7 +88,7 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 | FR-014 | Beteiligung des Kindes ausweisen | Als Privatperson möchte ich ausgewiesen bekommen, wie die empfangende Person an den Pflegekosten beteiligt wird (rückzahlbare Vorschüsse, Sicherheiten, EL-Rückerstattung durch Erben nach Art. 16a/16b ELG, Sozialhilfe-Rückgriff auf den Pflichtteil), damit der volle Preis je Weg sichtbar wird. | High | Offen |
 | FR-015 | Szenarien vergleichen | Als Privatperson möchte ich eine Vergleichstabelle über Erbfall, Schenkung und gemischte Schenkung (Nachlass, Hausgegenwert bei lebzeitiger Übertragung, Steuern, laufende Kosten, Heimkosten, EL-Bezug, Beteiligung des Kindes, Endposition am Prognosezeitraum), damit ich die Wege auf einen Blick vergleichen kann. | High | Offen |
 | FR-016 | Annahmen anpassen | Als Privatperson möchte ich zentrale Annahmen anpassen (Pflegestufe, Hotellerietaxe, Prognosejahre, Bemessungssatz), damit ich die Bandbreite der Ergebnisse sehe. | Medium | Offen |
-| FR-017 | Quellen zeigen | Als Privatperson möchte ich zu jeder Ergebniszahl die Rechtsgrundlage, die verwendeten Parameter und den Stichtag nachprüfen können: je Wert als Tooltip an der Zelle, zentral alle Modellquellen im Glossar-Abschnitt «Quellen und Stichtage», damit ich das Ergebnis einordnen kann. | High | Offen |
+| FR-017 | Quellen zeigen | Als Privatperson möchte ich zu jeder Ergebniszahl die Rechtsgrundlage, die verwendeten Parameter und den Stichtag nachprüfen können: je Wert als Tooltip an der Zelle, zentral alle Modellquellen auf der Seite Quellen im Abschnitt «Quellen und Stichtage», damit ich das Ergebnis einordnen kann. | High | Offen |
 | FR-018 | Disclaimer anzeigen | Als Privatperson möchte ich auf jeder Ergebnisseite den Hinweis sehen, dass der Simulator keine Rechts- und Steuerberatung ersetzt und vereinfachte Kantonsmodelle verwendet, damit ich die Grenzen der Aussagen kenne. | High | Offen |
 
 ## 5 Nichtfunktionale Anforderungen
@@ -117,11 +117,66 @@ Veröffentlicht wird der Simulator als statische, rein client-seitige Website au
 
 ## 7 Quellen (Rechtstand)
 
-- KVG Art. 25a und KLV Art. 7a/7c — OKP-Beiträge in 12 Stufen CHF 9.60–115.20/Tag, Eigenanteil max. CHF 23.00/Tag (BAG-Faktenblätter 2024; Preisüberwacher; BS-Merkblatt 2026).
-- ELG Art. 9a, 10, 11, 12, 16a, 16b; ELV Art. 21c, 22 — EL-Berechnung im Heim, Vermögensverzehr/-schwelle, Drittauszahlung, EL-Rückerstattung durch Erben (BSV-Broschüre Stand 1.1.2025; BSV-FAQ; WEL Stand 1.1.2026). Art. 9a Abs. 1/2 und Art. 11 Abs. 1 lit. c/Abs. 2 verifiziert an der konsolidierten ELG-Ausgabe per 1.1.2026 (SR 831.30, Fedlex eli/cc/2007/804/20260101).
-- BSV-Mitteilungen Nr. 497 (2025) — kantonale Begrenzung der anrechenbaren Heimkosten (BE 180.55–203.55; ZH 268.–).
-- ZGB Art. 470/471 (Rev. per 1.1.2023), 626/627, 522/527, 328; OR Art. 239.
-- Bern: ESchG BE (belex 662.1), Art. 8 (gemischte Schenkung), Art. 9 (Befreiung Nachkommen), Art. 15; TaxInfo BE «Schenkungssteuer» und «Aufschub der Grundstückgewinnsteuer bei gemischten Schenkungen – Neue Praxis» (23.7.2026); HG BE (belex 215.326.2) Handänderungssteuer 1.8 %; ESTV Steuermäppchen 2025 (Tarif, Liegenschaftssteuer fakultativ max. 1.5 ‰).
-- Zürich: ESchG ZH § 11 (LS 632.1) und zh.ch «Erbschafts- und Schenkungssteuer» (Verkehrswert-Bemessung); Abschaffung Handänderungssteuer per 1.1.2005 (zhlex 631.1, Volksabstimmung 30.11.2003); Notariatsgebührenverordnung (je 1 ‰); ESTV Liegenschaftssteuer-Dossier (ZH: keine); ZH Liegenschaftenneubewertung 2026 (Weisung 2026).
-- BGer 9C_271/2025 vom 22.12.2025 (BGE 152 II 437) — vollständiger Grundstückgewinnsteuer-Aufschub bei gemischter Schenkung (praxisändernd für BE seit Juni 2026); BGE 2C_785/2020 — Vermutungsgrenze ca. 25 % Differenz.
-- Systemwechsel Wohneigentumsbesteuerung — Eigenmietwert-Abschaffung per 1.1.2029 (Bundesbeschluss; Inkraftsetzung per Beschluss des Bundesrates vom 1.4.2026).
+**Modellgrenze (unnummeriert):** Eigenmietwert entfällt schweizweit per 1.1.2029 (Systemwechsel Wohneigentumsbesteuerung; Bundesbeschluss, Inkraftsetzung per Beschluss des Bundesrates vom 1.4.2026) — kein eigener Artikel. Prognosen über 2028 hinaus sind mit heutigem Recht nicht ohne Weiteres vergleichbar (C-002).
+
+**Bundesgesetz über die Krankenversicherung (KVG) / Verordnung über die Leistungen in der obligatorischen Krankenpflegeversicherung (KLV)**
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| KLV-1 | Art. 7a Abs. 3 KLV — OKP-Beiträge in 12 Pflegestufen, Plateaus CHF 9.60–115.20/Tag. | BAG-Faktenblätter 2024; Preisüberwacher; BS-Merkblatt 2026. |
+| KVG-1 | Art. 25a Abs. 5 KVG — Eigenanteil des Bewohners max. CHF 23.00/Tag (20 % des Höchstbeitrags); Art. 7c KLV. | Gedeckelt am Stufenmaximum; Betreuungs- und Hotellerietaxe bleiben voll zulasten des Bewohners. |
+
+**Bundesgesetz über Ergänzungsleistungen zur Alters-, Hinterlassenen- und Invalidenversicherung (ELG) / Vollziehungsverordnung (ELV)**
+
+Verifiziert an der konsolidierten ELG-Ausgabe per 1.1.2026 (SR 831.30; Fedlex `eli/cc/2007/804/20260101`); Vollzugshilfen: BSV-Broschüre (Stand 1.1.2025), BSV-FAQ, WEL (Stand 1.1.2026).
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| ELG-1 | Art. 9a Abs. 1 — Anspruch nur bei Reinvermögen unterhalb der Schwelle (Einzelperson CHF 100 000); exakt 100 000 → kein Anspruch. | Schwelle wird je Jahr am Stand des Jahresanfangs geprüft (E10). |
+| ELG-2 | Art. 9a Abs. 2 — selbstbewohnte Liegenschaft zählt nicht zum Reinvermögen (Eigentum + Selbstbewohnung). | Nach lebzeitiger Übertragung ist der Elternteil nicht mehr Eigentümer; ab Heimeintritt gilt die Liegenschaft als nicht mehr bewohnt. |
+| ELG-3 | Art. 10 Abs. 2 — anerkannte Ausgaben: Heim-Tagestaxe, kantonal begrenzbar; persönliche Auslagen (kantonal), KVG-Prämien. | BE: Tagestaxe-Höchstbeträge CHF 180.55–203.55 je Stufe (Heime auf der Pflegeheimliste), übrige Heime CHF 135.–; ZH: max. CHF 268.–/Tag zzgl. Patientenbeteiligung (BSV-Mitteilungen Nr. 497, 2025). |
+| ELG-4 | Art. 11 Abs. 1 lit. c — Vermögensverzehr 1/15 (Altersrentner 1/10) über Freibetrag CHF 30 000; selbstbewohnte Liegenschaft nur mit dem CHF 112 500 übersteigenden Wert. | Hauswert bleibt stehen, verzehrt wird nur der übersteigende Teil. |
+| ELG-5 | Art. 11 Abs. 2 — Verzehr im Heim kantonal erhöhbar auf höchstens 1/5. | Obergrenze 1/5 gilt in allen Wegen. |
+| ELG-6 | Art. 12 Abs. 2 — EL-Anmeldung innert 6 Monaten ab Heimeintritt. | Frist-Hinweis ohne numerische Wirkung. |
+| ELG-7 | Art. 16a/16b (seit 1.1.2021) — EL-Rückerstattung durch Erben: letzte 10 Jahre, soweit Nachlass CHF 40 000 übersteigt. | Rechnet auf bezogene Leistungen auf, nicht auf Vermögen. |
+| ELV-1 | Art. 21c (Drittauszahlung ans Heim), Art. 22 — rückzahlbare Vorschüsse der EL-/Fürsorgestelle. | Generisch ohne kantonale Pfandbesonderheiten (E7: «Tarif ASP/SO», «Betragsgutschrift», «Pfandeinbehalt» verworfen bzw. nur generisch). |
+
+**Schweizerisches Zivilgesetzbuch (ZGB) / Obligationenrecht (OR)**
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| ZGB-1 | Art. 470/471 (Rev. per 1.1.2023) — Pflichtteil = Hälfte des gesetzlichen Erbanspruchs (Nachkommen, Ehegatten). | Das Kind ist als Nachkomme pflichtteilsberechtigt. |
+| ZGB-2 | Art. 626/627 — lebzeitige Zuwendung ans Kind = Erbvorbezug. | In der V1-Konstellation ohne numerische Wirkung; Hinweis mit Quelle. |
+| ZGB-3 | Art. 522/527 — Herabsetzung bei Pflichtteilsverletzung. | Schenkungswillen- und Beweislast-Fragen bewusst nicht abgebildet. |
+| ZGB-4 | Art. 328 — Unterhalt. | Sozialhilfe-Rückgriff kantonal, meist auf den Pflichtteil begrenzt (SKOS). |
+| OR-1 | Art. 239 — Schenkung: Zuwendung unter Lebenden ohne entsprechende Gegenleistung. | Begriffsbestimmung; die Steuerfolgen regeln die Kantone (ESchG BE, ESchG ZH). |
+
+**Bern — Erbschafts- und Schenkungssteuergesetz (ESchG BE, belex 662.1)**
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| ESchG-BE-1 | Art. 9 — Nachkommen steuerfrei. | Steuerbar sind bernische Liegenschaften bzw. Zuwendungen von Personen mit Wohnsitz BE. |
+| ESchG-BE-2 | Art. 8 — gemischte Schenkung: steuerbar ist die Differenz Leistung/Gegenleistung; bejaht, wenn die Gegenleistung den amtlichen Wert nicht übersteigt. | TaxInfo BE «Schenkungssteuer», «Aufschub der Grundstückgewinnsteuer bei gemischten Schenkungen – Neue Praxis» (23.7.2026); Grundstückgewinnsteuer: vollständiger Aufschub bei Schenkung, Erbvorbezug und gemischter Schenkung — neue Praxis per Juni 2026 nach BGer 9C_271/2025 vom 22.12.2025 (BGE 152 II 437); der Erwerber übernimmt die latente Steuer. |
+| ESchG-BE-3 | Art. 15. | TaxInfo BE zu Art. 8/15. |
+
+**Bern — Handänderungsgesetz (HG BE, belex 215.326.2)**
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| HG-BE-1 | Handänderungssteuer. | 1.8 % (Käufer); Übertragungen an Nachkommen und Erbgang befreit; Hauptwohnsitzerleichterung: erste CHF 800 000 auf Gesuch steuerfrei. |
+
+Vollzugshilfe (unnummeriert): ESTV Steuermäppchen 2025 — Tarif; Liegenschaftssteuer fakultative Gemeindesteuer, max. 1.5 ‰.
+
+**Zürich — Erbschafts- und Schenkungssteuergesetz (ESchG ZH, LS 632.1)**
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| ESchG-ZH-1 | § 11 — Nachkommen steuerfrei. | Bemessung nach Verkehrswert (per Todestag bzw. Schenkungszeitpunkt); übrige Empfänger: einfache Steuer, Faktor 1–6, Freibeträge (z. B. Eltern CHF 200 000); Gelegenheitsgeschenke bis CHF 5 000 frei (zh.ch-Seite); gemischte Schenkung: steuerbar die nicht gedeckte Differenz, Vermutung ab ca. 25 % (BGE 2C_785/2020, Zürcher Richtschnur); Grundstückgewinnsteuer: kommunal, progressiv, Besitzesdauerermässigung bis 50 % nach 20 Jahren; bei Schenkung, Erbgang und gemischter Schenkung vollständiger Aufschub (nunmehr Bundesrecht, BGer 9C_271/2025 vom 22.12.2025). |
+
+**Zürich — Notariatsgebührenverordnung (NotGebV ZH)**
+
+| Nr | Quelltext | Vollzug |
+|----|-----------|---------|
+| NotGebV-ZH-1 | Notariats- und Grundbuchgebühren je 1 ‰, min. CHF 100. | Handänderungssteuer abgeschafft per 1.1.2005 (zhlex 631.1, Volksabstimmung 30.11.2003). |
+
+Vollzugshilfen (unnummeriert): ESTV Liegenschaftssteuer-Dossier — ZH: keine Liegenschaftssteuer; ZH Liegenschaftenneubewertung 2026 (Weisung 2026) aktualisiert die Steuerwerte.

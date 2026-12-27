@@ -1,7 +1,7 @@
-// public/glossar.js — lädt die Kantons- und Bundesmodelle (same-origin,
-// FR-017 nach Quellenverschiebung) und rendert die Sektion «Quellen und
-// Stichtage» in glossar.html: je Modell Stichtag und Modellversion, je
-// Parameter die deutsche Bezeichnung mit Rechtsgrundlage und Stand.
+// public/quellen.js — lädt die Kantons- und Bundesmodelle (same-origin,
+// FR-017) und rendert die Sektion «Quellen und Stichtage» auf der Seite
+// quellen.html: je Modell Stichtag und Modellversion, je Parameter die
+// deutsche Bezeichnung mit Rechtsgrundlage und Stand.
 
 const MODELLE = [
   { titel: 'Bundesmodell', url: 'data/bund.json' },

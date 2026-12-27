@@ -195,15 +195,44 @@ test('T1.9: index.html lädt /feedback.js genau einmal direkt vor </body>', asyn
   );
 });
 
-// T1.10 — Quellen und Stichtage im Glossar (FR-017): Sektion + Loader.
-test('T1.10: glossar.html zeigt die Sektion «Quellen und Stichtage» und lädt glossar.js', async () => {
+// T1.10 — Quellen und Stichtage auf eigener Seite (FR-017): Sektion + Loader.
+test('T1.10: quellen.html zeigt die Sektion «Quellen und Stichtage» und lädt quellen.js', async () => {
+  const quellen = await readFile(path.join(PUBLIC, 'quellen.html'), 'utf8');
+  assert.match(quellen, /id="quellen-und-stichtage"/);
+  assert.match(quellen, /<h2>Quellen und Stichtage<\/h2>/);
+  assert.match(quellen, /id="quellen-inhalt"/);
+  assert.match(quellen, /<script src="quellen\.js"><\/script>/);
   const glossar = await readFile(path.join(PUBLIC, 'glossar.html'), 'utf8');
-  assert.match(glossar, /id="quellen-und-stichtage"/);
-  assert.match(glossar, /<h2>Quellen und Stichtage<\/h2>/);
-  assert.match(glossar, /id="quellen-inhalt"/);
-  assert.match(glossar, /<script src="glossar\.js"><\/script>/);
-  const glossarJs = await readFile(path.join(PUBLIC, 'glossar.js'), 'utf8');
-  assert.match(glossarJs, /data\/bund\.json/);
-  assert.match(glossarJs, /data\/kantone\/be\.json/);
-  assert.match(glossarJs, /data\/kantone\/zh\.json/);
+  assert.doesNotMatch(glossar, /id="quellen-und-stichtage"/);
+  assert.doesNotMatch(glossar, /glossar\.js/);
+  const quellenJs = await readFile(path.join(PUBLIC, 'quellen.js'), 'utf8');
+  assert.match(quellenJs, /data\/bund\.json/);
+  assert.match(quellenJs, /data\/kantone\/be\.json/);
+  assert.match(quellenJs, /data\/kantone\/zh\.json/);
+});
+
+// T1.11 — Navigation zwischen Simulator, Glossar und Quellen (Nutzerwunsch).
+test('T1.11: Simulator, Glossar und Quellen sind gegenseitig über die Seitennavigation verlinkt', async () => {
+  const seiten = {
+    'index.html': { eigen: 'index.html', andere: ['glossar.html', 'quellen.html'] },
+    'glossar.html': { eigen: 'glossar.html', andere: ['index.html', 'quellen.html'] },
+    'quellen.html': { eigen: 'quellen.html', andere: ['index.html', 'glossar.html'] },
+  };
+  for (const [datei, { eigen, andere }] of Object.entries(seiten)) {
+    const html = await readFile(path.join(PUBLIC, datei), 'utf8');
+    const nav = html.match(/<nav[^>]*aria-label="Seiten"[^>]*>[\s\S]*?<\/nav>/);
+    assert.ok(nav, `Navigation aria-label="Seiten" fehlt in ${datei}`);
+    assert.match(
+      nav[0],
+      new RegExp(`<a href="${eigen.replaceAll('.', '\\.')}" aria-current="page">`),
+      `aktive Seite ${eigen} fehlt in der Navigation von ${datei}`,
+    );
+    for (const ziel of andere) {
+      assert.match(
+        nav[0],
+        new RegExp(`<a href="${ziel.replaceAll('.', '\\.')}">`),
+        `Link auf ${ziel} fehlt in der Navigation von ${datei}`,
+      );
+    }
+  }
 });
