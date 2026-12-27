@@ -190,16 +190,23 @@ export function berechneBeteiligung({
       ? spaetesterStand(letzteJahreZeilen.map((zeile) => zeile.stand))
       : stichtag;
 
+  // Quelle-Text mit den tatsächlichen Zahlen (für Zell-Tooltip,
+  // Zeilenkopf-Tooltip und Berechnungsblock); Anzeige rundet (C-004).
   let nachlassWert;
   let nachlassQuelle;
   if (weg === 'erbfall') {
-    nachlassWert = Math.max(0, verkehrswert - hypothek) + vermoegensstand;
+    const hausNetto = Math.max(0, verkehrswert - hypothek);
+    nachlassWert = hausNetto + vermoegensstand;
     nachlassQuelle =
-      'Nachlass Erbfall: Verkehrswert − Hypothek + Vermögensstand (FR-014; E10)';
+      `Nachlass Erbfall: Haus netto ${Math.round(hausNetto)} ` +
+      `(Verkehrswert ${Math.round(verkehrswert)} − Hypothek ` +
+      `${Math.round(hypothek)}) + Vermögensstand ${Math.round(vermoegensstand)} ` +
+      '(FR-014; E10)';
   } else {
     nachlassWert = vermoegensstand;
     nachlassQuelle =
-      'Nachlass lebzeitige Übertragung: Vermögensstand ohne Haus (FR-014; E10)';
+      `Nachlass lebzeitige Übertragung: Vermögensstand ` +
+      `${Math.round(vermoegensstand)} ohne Haus (FR-014; E10)`;
   }
   const nachlass = wertMitProvenance(nachlassWert, nachlassQuelle, stichtag);
 
