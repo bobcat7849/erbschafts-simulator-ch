@@ -475,7 +475,9 @@ test('T9.5: Disclaimer formuliert FR-018/C-003 und liegt im Ergebnisbereich von 
   );
 });
 
-// T9.6 — Glossar erreichbar (NFR-003).
+// T9.6 — Glossar erreichbar (NFR-003). Nutzerentscheidung: kein Glossar-Link
+// unterhalb des Titels und in der Infobox (Disclaimer) — der Link im Fuss
+// reicht.
 test('T9.6: Ergebnisseite verlinkt das Glossar', async () => {
   const index = await readFile(path.join(PUBLIC, 'index.html'), 'utf8');
   assert.match(index, /href="glossar\.html"/);
@@ -483,9 +485,9 @@ test('T9.6: Ergebnisseite verlinkt das Glossar', async () => {
     /<section[^>]*id="ergebnis"[^>]*>[\s\S]*?<\/section>/,
   );
   assert.ok(ergebnis, 'Ergebnisbereich fehlt in index.html');
-  assert.match(
+  assert.doesNotMatch(
     ergebnis[0],
     /href="glossar\.html"/,
-    'Glossar-Link fehlt im Ergebnisbereich',
+    'kein Glossar-Link im Ergebnisbereich (Infobox) erwartet',
   );
 });
