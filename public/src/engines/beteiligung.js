@@ -125,11 +125,11 @@ export function berechneBeteiligung({
   );
   let vermoegensstand = uebrigesReinvermoegen;
   if (vermoegensstandChf !== undefined && vermoegensstandChf !== null) {
-    if (!istZahl(vermoegensstandChf) || vermoegensstandChf < 0) {
-      throw new Error(
-        'vermoegensstandChf muss eine nicht-negative Zahl sein',
-      );
+    if (!istZahl(vermoegensstandChf)) {
+      throw new Error('vermoegensstandChf muss eine Zahl sein');
     }
+    // D6: negativ zulässig — Schulden aus unbezahlten Heimkosten mindern
+    // den Nachlass (Art. 17 Abs. 1 ELV).
     vermoegensstand = vermoegensstandChf;
   }  const verkehrswert = istZahl(eingabe.liegenschaft?.verkehrswertChf)
     ? eingabe.liegenschaft.verkehrswertChf
@@ -200,10 +200,16 @@ export function berechneBeteiligung({
   const hausImNachlassWert = istZahl(liegenschaftswertChf)
     ? Math.max(0, liegenschaftswertChf)
     : hausNetto;
+  // D6: negative Schulden mindern den Nachlass; bleibt er unter 0, ist er
+  // aufgebraucht (Nachlassinsolvenz — das Kind erhält nichts), angezeigt 0.
+  const schuldenZusatz =
+    vermoegensstand < 0
+      ? ` − Schulden ${Math.round(-vermoegensstand)} (D6: unbezahlte Heimkosten)`
+      : '';
   let nachlassWert;
   let nachlassQuelle;
   if (weg === 'erbfall') {
-    nachlassWert = hausImNachlassWert + vermoegensstand;
+    nachlassWert = Math.max(0, hausImNachlassWert + vermoegensstand);
     nachlassQuelle =
       (hausImNachlassWert === hausNetto
         ? `Nachlass Erbfall: Haus netto ${Math.round(hausNetto)} ` +
@@ -212,13 +218,13 @@ export function berechneBeteiligung({
         : `Nachlass Erbfall: Liegenschaft nach Verwertung ` +
           `${Math.round(hausImNachlassWert)} (ursprünglich Haus netto ` +
           `${Math.round(hausNetto)}; D5)`) +
-      ` + Vermögensstand ${Math.round(vermoegensstand)} ` +
+      ` + Vermögensstand ${Math.round(vermoegensstand)}${schuldenZusatz} ` +
       '(FR-014; E10)';
   } else {
-    nachlassWert = vermoegensstand;
+    nachlassWert = Math.max(0, vermoegensstand);
     nachlassQuelle =
       `Nachlass lebzeitige Übertragung: Vermögensstand ` +
-      `${Math.round(vermoegensstand)} ohne Haus (FR-014; E10)`;
+      `${Math.round(vermoegensstand)}${schuldenZusatz} ohne Haus (FR-014; E10)`;
   }
   const nachlass = wertMitProvenance(nachlassWert, nachlassQuelle, stichtag);
 

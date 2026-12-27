@@ -25,6 +25,11 @@
 //   (Verkehrswert − Hypothek − Gegenleistung) zählt zum Reinvermögen der
 //   Schwelle, ab dem 1. Januar des Folgejahres jährlich um 10 000 vermindert,
 //   ohne zeitliches Limit; im Erbfall ohne Wirkung.
+// - D5/D6 (Nutzerentscheidung): reicht das flüssige Vermögen für die
+//   ungedeckten Heimkosten nicht, wird die unbewohnte Liegenschaft verwertet;
+//   danach darf der Vermögensstand unter 0 fallen (Schulden aus unbezahlten,
+//   eingeforderten Heimkosten, Art. 17 Abs. 1 ELV, BGE 142 V 311) und wirkt
+//   so an der Vermögensschwelle. Im EL-Jahr friert die Schuld ein.
 //
 // Jeder Ergebniswert trägt `{ wert, quelle, stand }`; ungerundet gerechnet,
 // gerundet wird erst in der Anzeige (C-004).
@@ -429,13 +434,25 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
   // Verkehrswert netto; Sozialhilfe-Praxis verlangt Verwertung) — der Erlös
   // zahlt die Heimkosten weiter; unterschreitet das Vermögen die Schwelle,
   // greift EL (mit Vermögensverzehr). Bei der Schenkung gibt es keine
-  // verwertbare Liegenschaft (Haus gehört dem Kind) — das Restdefizit läuft auf.
+  // verwertbare Liegenschaft (Haus gehört dem Kind). Die Verwertung läuft nur
+  // in der Selbstzahlphase — im EL-Jahr deckt EL die laufenden Heimkosten.
   const restNachFluessig = Math.max(0, verlangteAbbuchung - stand);
   const verwertung =
-    restNachFluessig > 0 && hausInSchwelle && hausWert > 0 ? hausWert : 0;
-  const abbuchung = Math.min(verlangteAbbuchung, stand + verwertung);
-  const restdefizit = Math.max(0, verlangteAbbuchung - stand - verwertung);
-  const vermoegensstandEnde = Math.max(0, stand + verwertung - abbuchung);
+    !anspruchVoraussetzung && restNachFluessig > 0 && hausInSchwelle && hausWert > 0
+      ? hausWert
+      : 0;
+  // D6 (Nutzerentscheidung): der Stand darf unter 0 fallen — unbezahlte
+  // Heim-Rechnungen laufen zu echten Schulden auf, die eingefordert werden
+  // (Art. 17 Abs. 1 ELV: Schulden mindern das Reinvermögen; BGE 142 V 311:
+  // tatsächlich bestehende, wirtschaftlich belastende Schulden). Sie wirken
+  // damit über den negativen Stand direkt an der Vermögensschwelle. Im
+  // EL-Jahr zahlt EL die laufenden Kosten — die Schuld friert ein; der
+  // Verzehr wird auf den vorhandenen Stand begrenzt.
+  const abbuchung = anspruchVoraussetzung
+    ? Math.min(verlangteAbbuchung, Math.max(0, stand))
+    : verlangteAbbuchung;
+  const restdefizit = 0;
+  const vermoegensstandEnde = stand + verwertung - abbuchung;
   const liegenschaftswertEnde = eigentuemer
     ? Math.max(0, hausWert - verwertung)
     : 0;
@@ -453,13 +470,14 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
       stand: summenStand,
     });
   }
-  if (restdefizit > 0) {
+  if (vermoegensstandEnde < 0) {
     kennzeichnung.push({
-      art: 'vermoegen-aufgebraucht',
+      art: 'schulden',
       text:
-        `Vermögen aufgebraucht: Restdefizit CHF ${Math.round(restdefizit)} bleibt ungedeckt ` +
-        '(E10/D5; Liegenschaft verwertet bis zum Erlös, bei der Schenkung keine verwertbare Liegenschaft).',
-      quelle: 'docs/design.md §5 (D4/D5: Floor 0, Verwertung)',
+        `Schulden: CHF ${Math.round(-vermoegensstandEnde)} unbezahlte Heimkosten ` +
+        '(laufend eingefordert); Schulden mindern das Reinvermögen (D6, Nutzerentscheidung).',
+      quelle:
+        'Art. 17 Abs. 1 ELV (SR 831.301); BGE 142 V 311; docs/design.md §5 (D6: Schulden)',
       stand: summenStand,
     });
   }
@@ -677,7 +695,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
     ),
     vermoegensstandEnde: wertMitProvenance(
       vermoegensstandEnde,
-      'Vermögensstand Jahresende: Stand Jahresanfang + Verwertungserlös − Abbuchung (E10, D5)',
+      'Vermögensstand Jahresende: Stand Jahresanfang + Verwertungserlös − Abbuchung; unter 0 = Schulden aus unbezahlten Heimkosten (E10, D5/D6)',
       summenStand,
     ),
     liegenschaftswertEnde: wertMitProvenance(
@@ -697,7 +715,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
     ),
     restdefizit: wertMitProvenance(
       restdefizit,
-      'Restdefizit nach Aufbrauchen des Vermögensstands (E10/D4)',
+      'Restdefizit (D6: 0 — ungedeckte Heimkosten laufen als Schulden im Vermögensstand auf)',
       summenStand,
     ),
     kennzeichnung,
