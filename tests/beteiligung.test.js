@@ -610,3 +610,39 @@ test('T7.10: Nachlass-Abschnitt — Titel «1 · Nachlass», Wert je Weg, Berech
   })();
   assert.equal(beteiligungsText.includes('Nachlass · 610 000 CHF'), false);
 });
+
+// T7.11 — Tooltips je Position der Beteiligungstabelle (Nutzerwunsch):
+// jeder Zeilenkopf trägt Glossar-Definition oder knappe Erklärung.
+test('T7.11: Beteiligungstabelle — Tooltip an jeder Position', () => {
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  const ergebnis = berechneBeteiligung({
+    eingabe: eingabe({ weg: 'erbfall', uebertragungJahr: 2031 }),
+    bundModell: bundFixture(),
+    elVerlauf: elVerlaufFixture(),
+  });
+  rendereAbschnittBeteiligung(dokument, behaelter, [
+    { wege: ['erbfall'], beteiligung: ergebnis },
+  ]);
+  const section = behaelter.kinder.find(
+    (kind) => kind.id === 'ergebnis-beteiligung',
+  );
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  // Die Beteiligungstabelle hat keinen tbody — die Zeilen hängen direkt
+  // an der Tabelle (Zeile 1: Kopf).
+  const positionen = tabelle.kinder
+    .filter((kind) => kind.tagName === 'tr')
+    .map((zeile) => [zeile.kinder[0].textContent, zeile.kinder[0].title]);
+  assert.equal(positionen.length, 5);
+  for (const [label, tooltip] of positionen) {
+    assert.ok(
+      typeof tooltip === 'string' && tooltip.trim().length > 0,
+      `Position «${label}» ohne Tooltip`,
+    );
+  }
+  assert.match(positionen[0][1], /Prognosezeitraum/);
+  assert.match(positionen[1][1], /Bemessungsgrundlage/);
+  assert.match(positionen[2][1], /Art\. 16a\/16b ELG/);
+  assert.match(positionen[3][1], /Mindesterbteil/);
+  assert.match(positionen[4][1], /SKOS-Richtlinien/);
+});

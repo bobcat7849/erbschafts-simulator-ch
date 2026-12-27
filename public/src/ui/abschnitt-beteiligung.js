@@ -4,6 +4,7 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
+import { findeTerminologieEintrag } from './terminologie.js';
 
 function setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen = {}) {
   const zelle = dokument.createElement('td');
@@ -150,28 +151,51 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
   kopf.append(kopfZeile);
   tabelle.append(kopf);
 
-  const zeileFuer = (label, feld, textFunktion) => {
+  const zeileFuer = (label, feld, tooltip) => {
     const zeile = dokument.createElement('tr');
     const kopf = dokument.createElement('th');
     kopf.scope = 'row';
     kopf.textContent = label;
+    if (tooltip) {
+      kopf.title = tooltip;
+    }
     zeile.append(kopf);
     for (const gruppe of gruppen) {
-      const wertObjekt = gruppe.beteiligung[feld];
-      const textOverride = textFunktion ? textFunktion(gruppe.beteiligung) : undefined;
-      setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen);
+      setzeWertZelle(dokument, zeile, gruppe.beteiligung[feld], undefined, optionen);
     }
     tabelle.append(zeile);
   };
 
-  zeileFuer('Kumulierte EL-Bezüge', 'elBezuege');
+  // Tooltip je Position: Glossar-Definition, wo ein Begriff existiert,
+  // sonst eine knappe Erklärung der Position (wie die Spalten-Tooltips
+  // der EL-Tabelle).
+  const letzteJahre = erste.rueckerstattung.jahre ?? 10;
   zeileFuer(
-    `EL-Bezüge der letzten ${erste.rueckerstattung.jahre ?? 10} Jahre`,
-    'elLetzteJahre',
+    'Kumulierte EL-Bezüge',
+    'elBezuege',
+    'Summe der EL-Ansprüche aller Jahre des Prognosezeitraums (FR-013).',
   );
-  zeileFuer('EL-Rückerstattung durch Erben', 'rueckerstattung');
-  zeileFuer('Pflichtteil (½ des gesetzlichen Erbanspruchs)', 'pflichtteil');
-  zeileFuer('Sozialhilfe-Rückgriff (auf Pflichtteil begrenzt)', 'sozialhilfeRueckgriff');
+  zeileFuer(
+    `EL-Bezüge der letzten ${letzteJahre} Jahre`,
+    'elLetzteJahre',
+    `EL-Bezüge in den letzten ${letzteJahre} Jahren vor dem Tod; ` +
+      'Bemessungsgrundlage der EL-Rückerstattung (Art. 16a/16b ELG).',
+  );
+  zeileFuer(
+    'EL-Rückerstattung durch Erben',
+    'rueckerstattung',
+    findeTerminologieEintrag('EL-Rückerstattung durch Erben')?.definition,
+  );
+  zeileFuer(
+    'Pflichtteil (½ des gesetzlichen Erbanspruchs)',
+    'pflichtteil',
+    findeTerminologieEintrag('Pflichtteil')?.definition,
+  );
+  zeileFuer(
+    'Sozialhilfe-Rückgriff (auf Pflichtteil begrenzt)',
+    'sozialhilfeRueckgriff',
+    findeTerminologieEintrag('Sozialhilfe-Rückgriff')?.definition,
+  );
 
   abschnitt.append(tabelle);
   // Kumuliert-, Begründungs- und Hinweis-Texte bewusst nicht gerendert
