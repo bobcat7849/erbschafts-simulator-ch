@@ -175,18 +175,13 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
   tabelle.append(koerper);
   abschnitt.append(tabelle);
 
-  // Hinweise unter der Tabelle: GGSt-Hinweise sind für alle Wege gleich —
-  // einmal statt dreifach; der gemischte-Schenkungs-Hinweis (verneint:
-  // entgeltlicher Erwerb, Bemessung nach Verkehrswert) ergänzt die Zeile.
+  // Hinweise unter der Tabelle: nur der gemischte-Schenkungs-Hinweis
+  // (verneint: entgeltlicher Erwerb, Bemessung nach Verkehrswert) — die
+  // GGSt-Hinweise (Aufschub, latente Steuer) sind entfernt (Nutzerwunsch).
   const zusatzTexte = new Set();
   for (const transfer of transfers) {
-    for (const text of [
-      transfer.grundstueckgewinnsteuer?.hinweis,
-      transfer.grundstueckgewinnsteuer?.latenteSteuerHinweis,
-      transfer.gemischteSchenkung?.hinweis,
-    ]) {
-      if (typeof text === 'string' && text.trim() !== '') zusatzTexte.add(text);
-    }
+    const text = transfer.gemischteSchenkung?.hinweis;
+    if (typeof text === 'string' && text.trim() !== '') zusatzTexte.add(text);
   }
   if (zusatzTexte.size > 0) {
     const liste = dokument.createElement('ul');

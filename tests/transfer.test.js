@@ -382,8 +382,9 @@ test('T4.12: gemeinsame Transfer-Tabelle — Spalte je Weg, fehlende Positionen 
   assert.match(gemischtReihe.kinder[3].textContent, /bejaht/);
 
   const listen = section.kinder.filter((kind) => kind.tagName === 'ul');
-  assert.equal(listen.length, 1, 'GGSt-Hinweise einmal statt je Weg');
-  assert.equal(listen[0].kinder.length, 2);
+  // GGSt-Hinweise entfernt (Nutzerwunsch); im bejaht-Fall gibt es keinen
+  // Hinweis (nur der verneinte Fall trägt eine Begründung, T4.12b).
+  assert.equal(listen.length, 0, 'keine Hinweisliste im bejaht-Fall');
 });
 
 // T4.12b — Verneint-Pfad: Begründung in der Hinweisliste, nicht im Wert.
