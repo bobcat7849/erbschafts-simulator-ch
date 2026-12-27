@@ -1127,7 +1127,7 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
       'Tagestaxe',
       'Auslagen',
       'KVG-Prämie',
-      'Ausgaben',
+      'Ausgaben total',
       'Renten',
       'Vermögensverzehr',
       'Vermögensstand (Jahresanfang/-ende) — Erbfall',
@@ -1162,7 +1162,7 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   // verzehrt kein Weg — der Verzehr ist weg-gleich 0).
   for (const metrik of [
     'Tagestaxe',
-    'Ausgaben',
+    'Ausgaben total',
     'Renten',
     'Vermögensverzehr',
   ]) {

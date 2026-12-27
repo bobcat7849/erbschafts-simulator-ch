@@ -72,7 +72,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       'Persönliche Auslagen des Bewohners, kantonaler Satz pro Monat × 12 Monate (Art. 10 Abs. 2 ELG).',
     'KVG-Prämie':
       'Grundversicherungs-Prämie nach KVG, als anerkannte Ausgabe mit Bundes-Default gerechnet (Modellannahme).',
-    'Ausgaben':
+    'Ausgaben total':
       'Summe der anerkannten Ausgaben: Tagestaxe + persönliche Auslagen + KVG-Prämie (Art. 10 ELG).',
     'Renten':
       'Summe aus AHV/IV-Rente und Pensionskassenrente (FR-006, FR-013).',
@@ -110,7 +110,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     { spalte: 'Tagestaxe', feld: 'tagestaxeJahr' },
     { spalte: 'Auslagen', feld: 'persoenlicheAuslagen' },
     { spalte: 'KVG-Prämie', feld: 'kvgPraemie' },
-    { spalte: 'Ausgaben', feld: 'ausgaben' },
+    { spalte: 'Ausgaben total', feld: 'ausgaben' },
     { spalte: 'Renten', feld: 'renten' },
     { spalte: 'Vermögensverzehr', feld: 'vermoegensverzehr' },
     { spalte: 'EL-Anspruch', feld: 'elAnspruch' },

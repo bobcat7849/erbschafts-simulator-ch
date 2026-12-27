@@ -143,6 +143,26 @@ export function rendereAbschnittLaufendeKosten(
         : erstes.gesamt.quelle;
     }
     abschnitt.append(zeile);
+    // Berechnung je Jahr sichtbar im Abschnitt (FR-011).
+    const berechnung = dokument.createElement('p');
+    berechnung.className = 'laufende-kosten-berechnung';
+    berechnung.textContent =
+      'Berechnung je Jahr: ' +
+      [
+        ['Liegenschaftssteuer', erstes.liegenschaftssteuer],
+        ['Vermögenssteuer-Effekt', erstes.vermoegenssteuerEffekt],
+        ['Eigenmietwert-Effekt', erstes.eigenmietwertEffekt],
+        ['Unterhalt/Versicherung', erstes.unterhaltsVersicherung],
+      ]
+        .map(([label, komponente]) => `${label} ${formatiereChf(komponente.wert)}`)
+        .join(' + ') +
+      ` = ${formatiereChf(erstes.gesamt.wert)}`;
+    if (erstes.gesamt?.quelle) {
+      berechnung.title = erstes.gesamt.stand
+        ? `${erstes.gesamt.quelle} (Stand ${erstes.gesamt.stand})`
+        : erstes.gesamt.quelle;
+    }
+    abschnitt.append(berechnung);
   } else {
     const tabelle = dokument.createElement('table');
     tabelle.className = 'tabelle-laufende-kosten';
@@ -192,6 +212,10 @@ export function rendereAbschnittLaufendeKosten(
 
   const summen = dokument.createElement('p');
   summen.className = 'summe-laufende-kosten';
+  const kumulierteBerechnung = (erste.kumuliert.gesamt?.quelle ?? '').replace(
+    /^Summe der Jahreswerte:\s*/,
+    '',
+  );
   summen.textContent =
     'Kumuliert je Weg: ' +
     laufendeErgebnisse
@@ -204,6 +228,7 @@ export function rendereAbschnittLaufendeKosten(
         );
       })
       .join(' · ') +
-    ` · Gesamt ${formatiereChf(erste.kumuliert.gesamt.wert)}`;
+    ` · Gesamt ${formatiereChf(erste.kumuliert.gesamt.wert)}` +
+    (kumulierteBerechnung ? ` · Berechnung: ${kumulierteBerechnung}` : '');
   abschnitt.append(summen);
 }

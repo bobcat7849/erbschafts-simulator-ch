@@ -379,6 +379,22 @@ test('T5.2d: laufende Kosten je Jahr gleich → eine Zeile statt Tabelle', () =>
   assert.match(zeile.textContent, /ab 2041: /);
   // Quelle-Tooltip bleibt an der Zeile (FR-017).
   assert.ok(zeile.title.includes('Summe der Komponenten'), 'Quelle-Tooltip');
+
+  // Berechnung je Jahr sichtbar im Abschnitt (FR-011).
+  const berechnung = section.kinder.find(
+    (kind) => kind.className === 'laufende-kosten-berechnung',
+  );
+  assert.ok(berechnung, 'Berechnungs-Zeile erwartet');
+  assert.match(
+    berechnung.textContent,
+    /Berechnung je Jahr: Liegenschaftssteuer .+ \+ Vermögenssteuer-Effekt .+ \+ Eigenmietwert-Effekt .+ \+ Unterhalt\/Versicherung .+ = .+/,
+  );
+
+  // Kumulierte Berechnung in der Summen-Zeile.
+  const summen = section.kinder.find(
+    (kind) => kind.className === 'summe-laufende-kosten',
+  );
+  assert.match(summen.textContent, /Berechnung: /);
 });
 
 // T5.3 — Liegenschaftssteuer BE/ZH.
