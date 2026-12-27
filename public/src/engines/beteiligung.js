@@ -7,9 +7,10 @@
 //   EL-Bezügen der letzten 10 Jahre vor dem Tod, höchstens aus dem Nachlass,
 //   der CHF 40 000 übersteigt (Nachlass ≤ CHF 40 000 → 0). Die Konstanten kommen
 //   aus `bund.json` (`elRueckerstattung`), nicht aus dem Code.
-// - Erbfall: Nachlass = Verkehrswert − Hypothek + übriges Reinvermögen;
-//   lebzeitige Wege: Nachlass = übriges Reinvermögen ohne Haus. EL-Bezüge im
-//   Erbfall enden mit dem Todesjahr (design.md §5).
+// - Erbfall: Nachlass = Verkehrswert − Hypothek + Vermögensstand am Ende der
+//   EL-Reihe (E10: Startstand bei Heimeintritt, je Jahr um Verzehr bzw.
+//   Selbstdefizit reduziert); lebzeitige Wege: Nachlass = Vermögensstand ohne
+//   Haus. EL-Bezüge im Erbfall enden mit dem Todesjahr (design.md §5).
 // - Art. 470/471 ZGB: Pflichtteil des einzigen Kindes in der V1-Konstellation
 //   (verwitwet, E2) = ½ des gesetzlichen Erbanspruchs; er begrenzt den
 //   Sozialhilfe-Rückgriff (SKOS-Hinweis).
@@ -76,6 +77,8 @@ function summe(zeilen) {
  * @param {object} argumente.bundModell Geladenes Bundesmodell (inkl. `elRueckerstattung`)
  * @param {object|object[]} argumente.elVerlauf EL-Verlauf aus `berechneEL` (#6):
  *   `{ reihe: [{ jahr, elAnspruch: { wert, quelle, stand } }] }`
+ * @param {number} [argumente.vermoegensstandChf] Vermögensstand am Ende der
+ *   EL-Reihe (Default: `finanz.uebrigesReinvermoegenChf`, E10)
  * @param {number} [argumente.sozialhilfeRueckgriffChf] Geforderter
  *   Sozialhilfe-Rückgriff (Fixture/Annahme; wird auf den Pflichtteil begrenzt)
  * @returns {object} Ergebnis mit Provenance je Wert und Hinweis-Bausteinen
@@ -84,6 +87,7 @@ export function berechneBeteiligung({
   eingabe,
   bundModell,
   elVerlauf,
+  vermoegensstandChf,
   sozialhilfeRueckgriffChf = 0,
 } = {}) {
   if (!eingabe || typeof eingabe !== 'object') {
@@ -118,6 +122,15 @@ export function berechneBeteiligung({
     eingabe.finanz?.uebrigesReinvermoegenChf,
     'finanz.uebrigesReinvermoegenChf',
   );
+  let vermoegensstand = uebrigesReinvermoegen;
+  if (vermoegensstandChf !== undefined && vermoegensstandChf !== null) {
+    if (!istZahl(vermoegensstandChf) || vermoegensstandChf < 0) {
+      throw new Error(
+        'vermoegensstandChf muss eine nicht-negative Zahl sein',
+      );
+    }
+    vermoegensstand = vermoegensstandChf;
+  }
   const verkehrswert = istZahl(eingabe.liegenschaft?.verkehrswertChf)
     ? eingabe.liegenschaft.verkehrswertChf
     : 0;
@@ -132,8 +145,7 @@ export function berechneBeteiligung({
   }
 
   const zeilen = liesElReihe(elVerlauf).sort((a, b) => a.jahr - b.jahr);
-  const todJahr =
-    eingabe.erbfall?.jahr ?? eingabe.uebertragung?.jahr;
+  const todJahr = eingabe.erbfall?.jahr;
 
   let bezugsZeilen;
   let letzteJahreZeilen;
@@ -181,13 +193,13 @@ export function berechneBeteiligung({
   let nachlassWert;
   let nachlassQuelle;
   if (weg === 'erbfall') {
-    nachlassWert = Math.max(0, verkehrswert - hypothek) + uebrigesReinvermoegen;
+    nachlassWert = Math.max(0, verkehrswert - hypothek) + vermoegensstand;
     nachlassQuelle =
-      'Nachlass Erbfall: Verkehrswert − Hypothek + übriges Reinvermögen (FR-014)';
+      'Nachlass Erbfall: Verkehrswert − Hypothek + Vermögensstand (FR-014; E10)';
   } else {
-    nachlassWert = uebrigesReinvermoegen;
+    nachlassWert = vermoegensstand;
     nachlassQuelle =
-      'Nachlass lebzeitige Übertragung: übriges Reinvermögen ohne Haus (FR-014)';
+      'Nachlass lebzeitige Übertragung: Vermögensstand ohne Haus (FR-014; E10)';
   }
   const nachlass = wertMitProvenance(nachlassWert, nachlassQuelle, stichtag);
 

@@ -105,7 +105,6 @@ function eingabe({
   wohnrecht = 'keins',
   uebertragungJahr = 2027,
   heimJahr = 2028,
-  erbfallJahr = null,
   prognosejahre = 5,
 } = {}) {
   return {
@@ -118,7 +117,7 @@ function eingabe({
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf: 0 },
     heimEintritt: { jahr: heimJahr },
-    erbfall: { jahr: erbfallJahr },
+    erbfall: { jahr: heimJahr + prognosejahre - 1 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -264,7 +263,6 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
     { weg: 'erbfall', ergebnis: berechneLaufendeKosten({
       eingabe: eingabe({
         weg: 'erbfall',
-        erbfallJahr: 2046,
         heimJahr: 2037,
         wohnrecht: 'wohnrecht-oder-niessbrauch',
       }),
@@ -313,8 +311,8 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
 
   const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
   assert.equal(koerper.kinder.length, ergebnisse[0].ergebnis.reihe.length);
-  // Erbfall: Eigentümer wechselt erst am Erbjahr 2046 — die Zeilen 2037+ sind
-  // elternteil, Schenkung und gemischte Schenkung kind.
+  // Erbfall: Eigentümer wechselt erst am Erbjahr 2041 (Heim 2037 + 5 − 1,
+  // E11) — die erste Zeile 2037 ist elternteil, Schenkung/gemischte kind.
   const ersteEigentuemerZelle = koerper.kinder[0].kinder[1].textContent;
   assert.match(ersteEigentuemerZelle, /Elternteil: Erbfall/);
   assert.match(ersteEigentuemerZelle, /Kind: Schenkung, Gemischte Schenkung/);

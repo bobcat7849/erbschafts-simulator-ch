@@ -12,7 +12,7 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Erbfall',
     anker: 'erbfall',
     definition:
-      'Übertragung des Hauses mit dem Tod des Eigentümers, von Gesetzes wegen oder per letztwilliger Verfügung.',
+      'Übertragung des Hauses mit dem Tod des Eigentümers, von Gesetzes wegen oder per letztwilliger Verfügung. Im Modell ergibt sich das Erbjahr (Todesjahr) aus Heimeintrittsjahr + Prognosejahre − 1 für alle Übertragungswege gleich; die Bewohner-Reihe (Heim, EL) endet im Todesjahr (E11).',
   },
   {
     begriff: 'Erb-/Schenkungssteuer',
@@ -167,13 +167,25 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Vermögensverzehr',
     anker: 'vermoegensverzehr',
     definition:
-      'EL-Anrechnung von Vermögen oberhalb des Freibetrags (CHF 30 000/50 000) als Einkommen; Basis 1/15 des über CHF 30 000 übersteigenden Vermögens, für Altersrentner 1/10, im Heim kantonale Erhöhung auf max. 1/5 pro Jahr (Art. 11 Abs. 1 lit. c und Abs. 2 ELG, SR 831.30); bewohnte eigene Liegenschaft nur mit dem über CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG).',
+      'EL-Anrechnung von Vermögen oberhalb des Freibetrags (CHF 30 000/50 000) als Einkommen; Basis 1/15 des über CHF 30 000 übersteigenden Vermögens, für Altersrentner 1/10, im Heim kantonale Erhöhung auf max. 1/5 pro Jahr (Art. 11 Abs. 1 lit. c und Abs. 2 ELG, SR 831.30); bewohnte eigene Liegenschaft nur mit dem über CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG). Nach E10 wird der Verzehr je Jahr auf dem aktuellen Vermögensstand neu berechnet und im EL-Jahr vom Vermögensstand abgebucht; ohne EL-Anspruch mindert das Selbstdefizit den Vermögensstand.',
   },
   {
     begriff: 'Vermögensschwelle',
     anker: 'vermoegensschwelle',
     definition:
-      'Reinvermögen, das für einen EL-Anspruch unterhalb der Schwelle liegen muss (alleinstehend CHF 100 000/200 000; exakt CHF 100 000 → kein Anspruch, Art. 9a Abs. 1 ELG, SR 831.30); eine selbstbewohnte Liegenschaft im Eigentum des Elternteils bleibt ausser Acht, solange er sie bewohnt (Art. 9a Abs. 2 ELG).',
+      'Reinvermögen, das für einen EL-Anspruch unterhalb der Schwelle liegen muss (alleinstehend CHF 100 000/200 000; exakt CHF 100 000 → kein Anspruch, Art. 9a Abs. 1 ELG, SR 831.30); eine selbstbewohnte Liegenschaft im Eigentum des Elternteils bleibt ausser Acht, solange er sie bewohnt (Art. 9a Abs. 2 ELG). Nach E10 wird die Schwelle je Jahr am Vermögensstand des Jahresanfangs geprüft.',
+  },
+  {
+    begriff: 'Vermögensstand',
+    anker: 'vermoegensstand',
+    definition:
+      'Flüssiges Reinvermögen des Elternteils im Jahresraster: Stand am Jahresanfang vor Verzehr oder Selbstzahlung und Stand am Jahresende nach der Abbuchung (E10); die Liegenschaft bleibt unangetastet.',
+  },
+  {
+    begriff: 'Selbstdefizit',
+    anker: 'selbstdefizit',
+    definition:
+      'Jährlicher Fehlbetrag im Heim, den der Elternteil nach Abzug der Renten selbst trägt (Heimkosten sowie persönliche Auslagen und KVG-Prämie), wenn kein EL-Anspruch besteht (E10); er wird vom Vermögensstand abgebucht, höchstens bis zu dessen Nullpunkt.',
   },
   {
     begriff: 'Rückzahlbare Vorschüsse',
@@ -229,7 +241,7 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Prognosezeitraum',
     anker: 'prognosezeitraum',
     definition:
-      'Zeitraum ab Pflegeheim-Eintritt, über den laufende Kosten, EL-Bezug und Beteiligungen summiert werden (einstellbar; E4).',
+      'Zeitraum ab Pflegeheim-Eintritt, über den laufende Kosten, EL-Bezug und Beteiligungen summiert werden (einstellbar; E4); das Erbjahr (Todesjahr) ist das Ende des Prognosezeitraums (Heimeintrittsjahr + Prognosejahre − 1, E11).',
   },
   {
     begriff: 'Wohnrecht/Niessbrauch',

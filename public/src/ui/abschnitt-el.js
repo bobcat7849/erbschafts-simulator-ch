@@ -45,6 +45,8 @@ export function rendereAbschnittEl(dokument, behaelter, el, optionen = {}) {
     'Ergänzungsleistungen (EL)',
     'Vermögensverzehr',
     'Vermögensschwelle',
+    'Vermögensstand',
+    'Selbstdefizit',
     'Tagestaxe',
   ]);
   if (begriffe) abschnitt.append(begriffe);
@@ -55,6 +57,7 @@ export function rendereAbschnittEl(dokument, behaelter, el, optionen = {}) {
   const kopfZeile = dokument.createElement('tr');
   for (const spalte of [
     'Jahr',
+    'Vermögensstand (Jahresanfang/-ende)',
     'Vermögen',
     'Tagestaxe',
     'Auslagen',
@@ -63,6 +66,7 @@ export function rendereAbschnittEl(dokument, behaelter, el, optionen = {}) {
     'Renten',
     'Vermögensverzehr',
     'EL-Anspruch',
+    'Selbstdefizit',
   ]) {
     const th = dokument.createElement('th');
     th.textContent = spalte;
@@ -72,9 +76,24 @@ export function rendereAbschnittEl(dokument, behaelter, el, optionen = {}) {
   elTabelle.append(kopf);
 
   const koerper = dokument.createElement('tbody');
+  const formatiereStand = (zeile) => {
+    const anfang = zeile.vermoegensstandAnfang;
+    const ende = zeile.vermoegensstandEnde;
+    if (!anfang && !ende) return '—';
+    const anfangText = anfang ? formatiereChf(anfang.wert) : '—';
+    const endeText = ende ? formatiereChf(ende.wert) : '—';
+    return `${anfangText} → ${endeText}`;
+  };
   for (const zeile of el.reihe) {
     const tr = dokument.createElement('tr');
     setzeZelle(dokument, tr, String(zeile.jahr));
+    setzeZelle(
+      dokument,
+      tr,
+      formatiereStand(zeile),
+      zeile.vermoegensstandEnde ?? zeile.vermoegensstandAnfang,
+      optionen,
+    );
     wertZelle(dokument, tr, zeile.vermoegen, formatiereChf, optionen);
     wertZelle(dokument, tr, zeile.tagestaxeJahr, formatiereChf, optionen);
     wertZelle(dokument, tr, zeile.persoenlicheAuslagen, formatiereChf, optionen);
@@ -83,6 +102,11 @@ export function rendereAbschnittEl(dokument, behaelter, el, optionen = {}) {
     wertZelle(dokument, tr, zeile.renten, formatiereChf, optionen);
     wertZelle(dokument, tr, zeile.vermoegensverzehr, formatiereChf, optionen);
     wertZelle(dokument, tr, zeile.elAnspruch, formatiereChf, optionen);
+    if (zeile.selbstdefizit && Number.isFinite(zeile.selbstdefizit.wert)) {
+      wertZelle(dokument, tr, zeile.selbstdefizit, formatiereChf, optionen);
+    } else {
+      setzeZelle(dokument, tr, '—');
+    }
     koerper.append(tr);
   }
   elTabelle.append(koerper);

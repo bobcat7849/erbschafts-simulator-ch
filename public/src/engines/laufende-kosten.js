@@ -93,10 +93,9 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
     throw new Error('uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }
   // Eigentumswechsel: bei Schenkung am Übertragungsjahr, im Erbfall am
-  // Erbjahr (`erbfall.jahr`, sonst Übertragungsjahr als Todesjahr).
-  const besitzwechselJahr = eingabe.weg === 'erbfall'
-    ? (eingabe.erbfall?.jahr ?? uebertragungJahr)
-    : uebertragungJahr;
+  // Erbjahr (`erbfall.jahr`, E11).
+  const besitzwechselJahr =
+    eingabe.weg === 'erbfall' ? eingabe.erbfall?.jahr : uebertragungJahr;
   if (!Number.isInteger(besitzwechselJahr)) {
     throw new Error('erbfall.jahr/uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }

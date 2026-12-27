@@ -1,7 +1,7 @@
 // public/src/main.js — Orchestrierung der Eingabe (Ticket #2.2).
 // Zustandsloser Import in Node muss ohne DOM möglich bleiben.
 
-import { validiereEingabe } from './eingabe.js';
+import { normalisiereEingabe, validiereEingabe } from './eingabe.js';
 import { ladeKantonsmodelle } from './kantone.js';
 import { rendereAbschnittLaufendeKosten } from './ui/abschnitt-laufende-kosten.js';
 import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
@@ -32,9 +32,6 @@ export function sammleRohEingabe(form) {
     heimEintritt: {
       jahr: formWert(form, 'heimEintrittJahr'),
     },
-    erbfall: {
-      jahr: formWert(form, 'erbfallJahr'),
-    },
     finanz: {
       ahvIvRenteChfJahr: formWert(form, 'ahvIvRenteChfJahr'),
       pkRenteChfJahr: formWert(form, 'pkRenteChfJahr'),
@@ -56,6 +53,17 @@ export function sammleRohEingabe(form) {
 function aktualisiereBemessungssatzFeld(dokument, modus) {
   const feld = dokument.getElementById('feld-bemessungssatz-eigener');
   if (feld) feld.hidden = modus !== 'eigener-satz';
+}
+
+// E11: das Erbjahr wird aus Heimeintrittsjahr + Prognosejahre abgeleitet und
+// im schreibgeschützten Feld angezeigt.
+function aktualisiereErbjahrFeld(dokument, form) {
+  const feld = dokument.getElementById('erbfallJahr');
+  if (!feld) return;
+  const eingabe = normalisiereEingabe(sammleRohEingabe(form));
+  feld.value = Number.isInteger(eingabe.erbfall.jahr)
+    ? String(eingabe.erbfall.jahr)
+    : '';
 }
 
 function zeigeListe(dokument, behaelter, titel, eintraege, klasse) {
@@ -190,6 +198,14 @@ export function starteApp(dokument = globalThis.document) {
     aktualisiereBemessungssatzFeld(dokument, bemessungssatzFeld?.value);
   satzSichtbarkeit();
   bemessungssatzFeld?.addEventListener('change', satzSichtbarkeit);
+
+  const erbjahrAktualisieren = () => aktualisiereErbjahrFeld(dokument, form);
+  erbjahrAktualisieren();
+  for (const id of ['heimEintrittJahr', 'prognosejahre']) {
+    const feld = dokument.getElementById(id);
+    feld?.addEventListener('change', erbjahrAktualisieren);
+    feld?.addEventListener('input', erbjahrAktualisieren);
+  }
 
   form.addEventListener('submit', async (ereignis) => {
     ereignis.preventDefault();

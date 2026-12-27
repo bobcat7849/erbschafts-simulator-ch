@@ -88,6 +88,19 @@ export function normalisiereEingabe(roh = {}) {
         }
       : {};
 
+  const heimJahr = jahrOderNull(heimEintritt.jahr);
+  const prognosejahre = zuZahl(
+    annahmen.prognosejahre,
+    STANDARD_PROGNOSEJAHRE,
+  );
+  // E11: das Erbjahr (Todesjahr) ist das Ende des Prognosezeitraums und
+  // wird an genau einer Stelle abgeleitet — ein mitgegebenes erbfall.jahr
+  // wird überschrieben.
+  const erbfallJahr =
+    heimJahr !== null && Number.isFinite(heimJahr) && Number.isFinite(prognosejahre)
+      ? heimJahr + prognosejahre - 1
+      : null;
+
   return {
     kanton: quelle.kanton ?? 'BE',
     liegenschaft: {
@@ -101,10 +114,10 @@ export function normalisiereEingabe(roh = {}) {
       gegenleistungChf: zuZahl(gegenleistungRoh, 0),
     },
     heimEintritt: {
-      jahr: jahrOderNull(heimEintritt.jahr),
+      jahr: heimJahr,
     },
     erbfall: {
-      jahr: jahrOderNull((quelle.erbfall ?? {}).jahr),
+      jahr: erbfallJahr,
     },
     konstellation: {
       beziehung: 'direktes-kind',
@@ -125,10 +138,7 @@ export function normalisiereEingabe(roh = {}) {
         annahmen.hotellerieBetreuungChfTag,
         STANDARD_HOTELLERIE_BETREUUNG_CHF_TAG,
       ),
-      prognosejahre: zuZahl(
-        annahmen.prognosejahre,
-        STANDARD_PROGNOSEJAHRE,
-      ),
+      prognosejahre,
       bemessungssatzModus,
       ...eigenerSatz,
     },
@@ -179,11 +189,6 @@ export function validiereEingabe(roh = {}) {
     melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr fehlt.');
   } else if (!Number.isInteger(h.jahr) || h.jahr < 1900 || h.jahr > 2200) {
     melde('heimEintritt.jahr', 'Pflegeheimeintrittsjahr muss eine ganze Jahreszahl sein.');
-  }
-
-  const e = eingabe.erbfall;
-  if (e.jahr !== null && (!Number.isInteger(e.jahr) || e.jahr < 1900 || e.jahr > 2200)) {
-    melde('erbfall.jahr', 'Erbjahr muss eine ganze Jahreszahl sein.');
   }
 
   const f = eingabe.finanz;

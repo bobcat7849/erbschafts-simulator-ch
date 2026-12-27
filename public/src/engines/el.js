@@ -1,5 +1,6 @@
 // public/src/engines/el.js — Ergänzungsleistungen (EL) im Pflegeheim je Jahr
-// (FR-013, FR-004, E7, E9, design.md §4.3/§5). DOM-frei und in Node importierbar.
+// (FR-013, FR-004, E7, E9, E10, E11, design.md §4.3/§5). DOM-frei und in Node
+// importierbar.
 //
 // Rechtskern (ELG SR 831.30, Fedlex eli/cc/2007/804/20260101, Stand 1.1.2026):
 // - Art. 9a Abs. 1 ELG: Anspruch nur bei Reinvermögen unterhalb der
@@ -61,7 +62,13 @@ function tagestaxeHoechstbetrag({ parameter, pflegestufe, name }) {
   throw new Error(`Parameter ${name}.art: unbekannter Wert «${parameter.art}»`);
 }
 
-function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag }) {
+function vorbereiten({
+  eingabe,
+  kantonModell,
+  bundModell,
+  heimTagestaxeChfTag,
+  heimkostenChfJahr,
+}) {
   if (!eingabe || !kantonModell || !bundModell) {
     throw new TypeError('eingabe, kantonModell und bundModell sind erforderlich');
   }
@@ -71,6 +78,7 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
 
   const heimJahr = eingabe.heimEintritt?.jahr;
   const uebertragungJahr = eingabe.uebertragung?.jahr;
+  const erbfallJahr = eingabe.erbfall?.jahr;
   const prognosejahre = eingabe.annahmen?.prognosejahre;
   const pflegestufe = eingabe.annahmen?.pflegestufe;
   if (!Number.isInteger(heimJahr)) {
@@ -79,11 +87,13 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
   if (!Number.isInteger(uebertragungJahr)) {
     throw new Error('uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }
+  if (!Number.isInteger(erbfallJahr)) {
+    throw new Error('erbfall.jahr fehlt oder ist keine Jahreszahl');
+  }
   // E9-Eigentümerfrage: bei Schenkung ab Übertragungsjahr, im Erbfall ab
-  // Erbjahr (`erbfall.jahr`, sonst Übertragungsjahr als Todesjahr).
-  const besitzwechselJahr = eingabe.weg === 'erbfall'
-    ? (eingabe.erbfall?.jahr ?? uebertragungJahr)
-    : uebertragungJahr;
+  // Erbjahr (`erbfall.jahr`, E11).
+  const besitzwechselJahr =
+    eingabe.weg === 'erbfall' ? erbfallJahr : uebertragungJahr;
   if (!Number.isInteger(besitzwechselJahr)) {
     throw new Error('erbfall.jahr/uebertragung.jahr fehlt oder ist keine Jahreszahl');
   }
@@ -97,6 +107,13 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
     if (!istZahl(heimTagestaxeChfTag) || heimTagestaxeChfTag < 0) {
       throw new Error('heimTagestaxeChfTag muss eine nicht-negative Zahl sein');
     }
+  }
+  let heimkostenJahr = null;
+  if (heimkostenChfJahr !== undefined && heimkostenChfJahr !== null) {
+    if (!istZahl(heimkostenChfJahr) || heimkostenChfJahr < 0) {
+      throw new Error('heimkostenChfJahr muss eine nicht-negative Zahl sein');
+    }
+    heimkostenJahr = heimkostenChfJahr;
   }
 
   const ahvIvRente = verlangeZahl(
@@ -229,6 +246,7 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
     kantonModell,
     heimJahr,
     uebertragungJahr,
+    erbfallJahr,
     besitzwechselJahr,
     prognosejahre,
     stichtag,
@@ -263,10 +281,11 @@ function vorbereiten({ eingabe, kantonModell, bundModell, heimTagestaxeChfTag })
     renten,
     summenStand,
     heimTagestaxeChfTag,
+    heimkostenChfJahr: heimkostenJahr,
   };
 }
 
-function berechneZeile(kontext, jahr) {
+function berechneZeile(kontext, jahr, vermoegensstandChf) {
   const {
     eingabe,
     kantonModell,
@@ -274,7 +293,6 @@ function berechneZeile(kontext, jahr) {
     stichtag,
     ahvIvRente,
     pkRente,
-    uebrigesReinvermoegen,
     hausNetto,
     selbstbewohnt,
     freibetragParam,
@@ -299,7 +317,9 @@ function berechneZeile(kontext, jahr) {
     summenStand,
     heimTagestaxeChfTag,
     besitzwechselJahr,
+    heimkostenChfJahr,
   } = kontext;
+  const stand = vermoegensstandChf;
 
   // Eigentum besteht, bis die Übertragung (Schenkung) bzw. das Erbjahr
   // im Jahresraster wirksam wird (FR-004). Bewohnung endet mit dem
@@ -312,40 +332,69 @@ function berechneZeile(kontext, jahr) {
   // (Art. 2 Abs. 1 ELV). Sonst zählt die Liegenschaft netto (nach Hypothek).
   const hausInSchwelle = eigentuemer && !bewohnt;
   const schwelleVermoegen =
-    uebrigesReinvermoegen + (hausInSchwelle ? hausNetto : 0);
+    stand + (hausInSchwelle ? hausNetto : 0);
   const anspruchVoraussetzung = schwelleVermoegen < schwelle;
 
   // Art. 11 Abs. 1 lit. c ELG: bewohnte eigene Liegenschaft nur mit dem
   // CHF 112 500 übersteigenden Netto-Wert; unbewohnt oder nach Übertragung
-  // entsprechend voll bzw. gar nicht.
+  // entsprechend voll bzw. gar nicht. E10: der flüssige Vermögensstand
+  // (Jahresanfang) geht ein.
   let hausVerzehrAnteil = 0;
   if (eigentuemer && bewohnt) {
     hausVerzehrAnteil = Math.max(0, hausNetto - liegenschaftFreibetrag);
   } else if (eigentuemer) {
     hausVerzehrAnteil = hausNetto;
   }
-  const vermoegenFuerVerzehr = uebrigesReinvermoegen + hausVerzehrAnteil;
+  const vermoegenFuerVerzehr = stand + hausVerzehrAnteil;
 
   let verzehr = 0;
   let verzehrBasis = 0;
   let verzehrGrund = null;
   let elAnspruch = 0;
+  let selbstdefizit = 0;
+  let verlangteAbbuchung = 0;
   if (anspruchVoraussetzung) {
     verzehrBasis = Math.max(0, vermoegenFuerVerzehr - freibetrag);
     verzehr = verzehrBasis * verzehrFaktor;
     const einnahmen = renten + verzehr;
     elAnspruch = Math.max(0, ausgabenGesamt - einnahmen);
+    // E10/D1: im EL-Jahr bucht der Verzehr den Vermögensstand ab.
+    verlangteAbbuchung = verzehr;
   } else {
     verzehrGrund =
       'Kein Anspruch: Reinvermögen erreicht die Vermögensschwelle (Art. 9a ELG); Verzehr und EL nicht berechnet.';
+    // E10/D3: ohne EL-Anspruch zahlt der Elternteil Heimkosten, persönliche
+    // Auslagen und KVG-Prämie abzüglich Renten selbst (Selbstdefizit).
+    selbstdefizit =
+      heimkostenChfJahr !== null
+        ? Math.max(0, heimkostenChfJahr + auslagenJahr + kvgJahr - renten)
+        : 0;
+    verlangteAbbuchung = selbstdefizit;
   }
+  // D4: Floor 0 — die Liegenschaft bleibt unangetastet, nur der flüssige
+  // Vermögensstand wird abgebucht; ein Restdefizit wird ausgewiesen.
+  const abbuchung = Math.min(verlangteAbbuchung, stand);
+  const restdefizit = Math.max(0, verlangteAbbuchung - stand);
+  const vermoegensstandEnde = Math.max(0, stand - abbuchung);
   const einnahmenGesamt = renten + verzehr;
+
+  const kennzeichnung = [];
+  if (restdefizit > 0) {
+    kennzeichnung.push({
+      art: 'vermoegen-aufgebraucht',
+      text:
+        `Vermögen aufgebraucht: Restdefizit CHF ${Math.round(restdefizit)} bleibt ungedeckt ` +
+        '(E10; Liegenschaft unangetastet).',
+      quelle: 'docs/design.md §5 (D4: Floor 0)',
+      stand: summenStand,
+    });
+  }
 
   let vermoegenQuelle;
   let vermoegenStand;
   if (!eigentuemer) {
     vermoegenQuelle =
-      'Eingabe Reinvermögen ohne Liegenschaft (kein Eigentum, FR-004)';
+      'Vermögensstand ohne Liegenschaft (kein Eigentum, FR-004, E10)';
     vermoegenStand = summenStand;
   } else if (bewohnt) {
     vermoegenQuelle =
@@ -361,7 +410,7 @@ function berechneZeile(kontext, jahr) {
   let verzehrVermoegenStand;
   if (!eigentuemer) {
     verzehrVermoegenQuelle =
-      'Eingabe Reinvermögen ohne Liegenschaft (kein Eigentum, FR-004)';
+      'Vermögensstand ohne Liegenschaft (kein Eigentum, FR-004, E10)';
     verzehrVermoegenStand = summenStand;
   } else if (bewohnt) {
     verzehrVermoegenQuelle = liegenschaftFreibetragParam.quelle;
@@ -496,6 +545,29 @@ function berechneZeile(kontext, jahr) {
         : 'Kein EL-Anspruch: Reinvermögen ≥ Vermögensschwelle (Art. 9a ELG)',
       summenStand,
     ),
+    vermoegensstandAnfang: wertMitProvenance(
+      stand,
+      'Vermögensstand Jahresanfang (flüssiges Reinvermögen, E10)',
+      summenStand,
+    ),
+    vermoegensstandEnde: wertMitProvenance(
+      vermoegensstandEnde,
+      'Vermögensstand Jahresende: Stand Jahresanfang − Abbuchung (E10, D4 Floor 0)',
+      summenStand,
+    ),
+    selbstdefizit: wertMitProvenance(
+      selbstdefizit,
+      anspruchVoraussetzung
+        ? 'EL-Jahr: kein Selbstdefizit; Bedarf über Verzehr und EL gedeckt (E10)'
+        : 'Selbstdefizit: Heimkosten + persönliche Auslagen + KVG-Prämie − Renten (E10/D3)',
+      summenStand,
+    ),
+    restdefizit: wertMitProvenance(
+      restdefizit,
+      'Restdefizit nach Aufbrauchen des Vermögensstands (E10/D4)',
+      summenStand,
+    ),
+    kennzeichnung,
   };
 }
 
@@ -509,6 +581,8 @@ function berechneZeile(kontext, jahr) {
  * @param {object} argumente.bundModell Geladenes Bundesmodell
  * @param {number} argumente.jahr Bezugsjahr
  * @param {number} [argumente.heimTagestaxeChfTag] Vom Heim verrechnete Tagestaxe
+ * @param {number} [argumente.heimkostenChfJahr] Heimkosten zulasten des
+ *   Bewohners je Jahr (E10, Selbstzahlung ohne EL-Anspruch)
  * @returns {object} EL-Zeile mit Provenance je Wert
  */
 export function berechneELJahr({
@@ -517,6 +591,7 @@ export function berechneELJahr({
   bundModell,
   jahr,
   heimTagestaxeChfTag,
+  heimkostenChfJahr,
 }) {
   if (!Number.isInteger(jahr)) {
     throw new Error('jahr muss eine ganze Jahreszahl sein');
@@ -526,12 +601,16 @@ export function berechneELJahr({
     kantonModell,
     bundModell,
     heimTagestaxeChfTag,
+    heimkostenChfJahr,
   });
-  return berechneZeile(kontext, jahr);
+  return berechneZeile(kontext, jahr, kontext.uebrigesReinvermoegen);
 }
 
 /**
- * Berechnet den EL-Anspruch je Jahr ab Heimeintritt über `prognosejahre`.
+ * Berechnet den EL-Anspruch je Jahr ab Heimeintritt über `prognosejahre − 1`
+ * Jahre (bis vor das Todesjahr `erbfall.jahr`, E11). Der Vermögensstand
+ * (Start `finanz.uebrigesReinvermoegenChf`) läuft mit der jährlichen
+ * Abbuchung mit (E10).
  *
  * @param {object} argumente
  * @param {object} argumente.eingabe Normalisierte Eingabe (§4.1)
@@ -539,6 +618,8 @@ export function berechneELJahr({
  * @param {object} argumente.bundModell Geladenes Bundesmodell
  * @param {number} [argumente.heimTagestaxeChfTag] Vom Heim verrechnete Tagestaxe
  *   (optional; ohne Angabe wird der kantonale Höchstbetrag anrechenbar)
+ * @param {number} [argumente.heimkostenChfJahr] Heimkosten zulasten des
+ *   Bewohners je Jahr (E10; ohne Angabe kein Vermögenentzug im Nicht-EL-Jahr)
  * @returns {{ reihe: object[], kumuliert: object, hinweise: object[] }}
  */
 export function berechneEL({
@@ -546,30 +627,35 @@ export function berechneEL({
   kantonModell,
   bundModell,
   heimTagestaxeChfTag,
+  heimkostenChfJahr,
 }) {
   const kontext = vorbereiten({
     eingabe,
     kantonModell,
     bundModell,
     heimTagestaxeChfTag,
+    heimkostenChfJahr,
   });
   const {
     heimJahr,
-    prognosejahre,
+    erbfallJahr,
     summenStand,
     fristMonate,
     fristQuelle,
     fristStand,
+    uebrigesReinvermoegen,
     eingabe: eingabeKontext,
   } = kontext;
 
   const reihe = [];
   let kumuliertEl = 0;
+  let stand = uebrigesReinvermoegen;
 
-  for (let index = 0; index < prognosejahre; index += 1) {
-    const jahr = heimJahr + index;
-    const zeile = berechneZeile(kontext, jahr);
+  // E11: Heim-EL-Reihe nur bis vor das Todesjahr (Länge prognosejahre − 1).
+  for (let jahr = heimJahr; jahr < erbfallJahr; jahr += 1) {
+    const zeile = berechneZeile(kontext, jahr, stand);
     kumuliertEl += zeile.elAnspruch.wert;
+    stand = zeile.vermoegensstandEnde.wert;
     reihe.push(zeile);
   }
 

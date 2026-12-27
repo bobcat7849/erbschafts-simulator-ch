@@ -156,6 +156,7 @@ function eingabe({
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf: 0 },
     heimEintritt: { jahr: heimJahr },
+    erbfall: { jahr: heimJahr + prognosejahre - 1 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -576,4 +577,98 @@ test('T6.11: Rechtstand-Pins — OKP 9.60–115.20, Deckel 23.00, Schwelle 100 0
   for (const modell of [be, zh]) {
     assert.equal(modell.parameter.vermoegensverzehrImHeim.faktor, '1/5');
   }
+});
+
+// E10 — dynamischer Vermögensverzehr je Jahr auf dem laufenden Stand.
+test('T6.12: dynamischer Verzehr ZH 90 000 — 4 Heimjahre: Verzehr/EL/StandEnde je Jahr', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      prognosejahre: 5,
+      uebrigesReinvermoegenChf: 90000,
+      verkehrswertChf: 0,
+      hypothekChf: 0,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+
+  assert.deepEqual(
+    ergebnis.reihe.map((zeile) => zeile.jahr),
+    [2028, 2029, 2030, 2031],
+  );
+  assert.equal(ergebnis.reihe.length, 4, 'Reihen-Länge = prognosejahre − 1');
+  const erwartet = {
+    2028: { verzehr: 12000, el: 49660, ende: 78000 },
+    2029: { verzehr: 9600, el: 52060, ende: 68400 },
+    2030: { verzehr: 7680, el: 53980, ende: 60720 },
+    2031: { verzehr: 6144, el: 55516, ende: 54576 },
+  };
+  for (const [jahr, werte] of Object.entries(erwartet)) {
+    const zeile = zeileFuer(ergebnis, Number(jahr));
+    assert.equal(zeile.vermoegensverzehr.wert, werte.verzehr, `${jahr}: Verzehr`);
+    assert.equal(zeile.elAnspruch.wert, werte.el, `${jahr}: EL`);
+    assert.equal(zeile.vermoegensstandEnde.wert, werte.ende, `${jahr}: StandEnde`);
+  }
+});
+
+// T6.13 — Schwelle exakt 100 000 im ersten Jahr, danach unterhalb.
+test('T6.13: BE exakt 100 000 — 2028 kein Anspruch (Selbstdefizit 4 544.8), 2029 Anspruch (Verzehr 13 091.04, EL 25 044.71)', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'BE',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      prognosejahre: 5,
+      uebrigesReinvermoegenChf: 100000,
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+    heimkostenChfJahr: 40704.8,
+  });
+
+  assert.equal(ergebnis.reihe.length, 4, 'Reihen-Länge = prognosejahre − 1');
+  const zeile2028 = zeileFuer(ergebnis, 2028);
+  assert.equal(zeile2028.anspruch.wert, false, '2028: Art. 9a Abs. 1 (exakt 100 000)');
+  assert.ok(Math.abs(zeile2028.selbstdefizit.wert - 4544.8) < 1e-6);
+  assert.ok(Math.abs(zeile2028.vermoegensstandEnde.wert - 95455.2) < 1e-6);
+
+  const zeile2029 = zeileFuer(ergebnis, 2029);
+  assert.equal(zeile2029.anspruch.wert, true);
+  assert.ok(Math.abs(zeile2029.vermoegensverzehr.wert - 13091.04) < 1e-6);
+  assert.ok(Math.abs(zeile2029.elAnspruch.wert - 25044.71) < 1e-6);
+});
+
+// T6.14 — Floor 0 mit Kennzeichnung 'vermoegen-aufgebraucht'.
+test('T6.14: Floor — Stand 3 000, Selbstdefizit 4 544.8 → StandEnde 0, Rest 1 544.8, vermoegen-aufgebraucht', () => {
+  const ergebnis = berechneEL({
+    eingabe: eingabe({
+      kanton: 'BE',
+      weg: 'erbfall',
+      uebertragungJahr: 2028,
+      heimJahr: 2028,
+      prognosejahre: 5,
+      uebrigesReinvermoegenChf: 3000,
+      verkehrswertChf: 100000,
+      hypothekChf: 0,
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+    heimkostenChfJahr: 40704.8,
+  });
+
+  const zeile2028 = zeileFuer(ergebnis, 2028);
+  assert.equal(zeile2028.anspruch.wert, false, 'Haus 100 000 in der Schwelle → kein Anspruch');
+  assert.ok(Math.abs(zeile2028.selbstdefizit.wert - 4544.8) < 1e-6);
+  assert.equal(zeile2028.vermoegensstandAnfang.wert, 3000);
+  assert.equal(zeile2028.vermoegensstandEnde.wert, 0);
+  assert.ok(Math.abs(zeile2028.restdefizit.wert - 1544.8) < 1e-6);
+  assert.ok(
+    zeile2028.kennzeichnung.some((k) => k.art === 'vermoegen-aufgebraucht'),
+    'Kennzeichnung vermoegen-aufgebraucht fehlt',
+  );
 });

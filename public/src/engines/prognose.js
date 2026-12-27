@@ -5,11 +5,11 @@
 // Reine Funktion, DOM-frei und in Node importierbar. Die Fach-Engines sind
 // zustandslos je Jahr; diese Datei ist der einzige Eigentümer der Ereignisfolge:
 // - Jahresraster ab `heimEintritt.jahr` über `annahmen.prognosejahre` (Default 10)
-// - Übertragung vor/nach Heimeintritt (das Eigentumsende steuert EL und Kosten)
-// - Erbfall: das Erbjahr (`erbfall.jahr`, sonst `uebertragung.jahr`) beendet die Bewohner-Reihe;
-//   Heimkosten und EL enden dort, Nachlass und EL-Rückerstattung werden im
-//   Todesjahr fällig. Liegt der Tod vor dem Heimeintritt, entfallen Heimkosten
-//   und Heim-EL; ausgewiesen wird der Nachlass-Mechanismus mit Hinweis.
+// - E11: das Erbjahr (`erbfall.jahr`) ist Heimeintrittsjahr + Prognosejahre − 1
+//   in allen Wegen gleich; die Bewohner-Reihe (Heim, EL) endet im Todesjahr.
+//   Im Todesjahr werden Nachlass und EL-Rückerstattung je Weg fällig.
+// - E10: dynamischer Vermögensverzehr — heimkostenChfJahr geht an die EL-Engine,
+//   der Vermögensstand am Reihenende an die Beteiligungs-Engine.
 // - Eigenmietwert-Strukturbruch 1.1.2029 wird aus der Jahresreihe durchgereicht
 //   und gekennzeichnet (Modellgrenze C-002).
 //
@@ -81,11 +81,15 @@ export function berechnePrognose({
   }
   const heimJahr = eingabe.heimEintritt?.jahr;
   const uebertragungJahr = eingabe.uebertragung?.jahr;
+  const todJahr = eingabe.erbfall?.jahr;
   if (!Number.isInteger(heimJahr)) {
     throw new Error('heimEintritt.jahr fehlt oder ist keine Jahreszahl');
   }
   if (!Number.isInteger(uebertragungJahr)) {
     throw new Error('uebertragung.jahr fehlt oder ist keine Jahreszahl');
+  }
+  if (!Number.isInteger(todJahr)) {
+    throw new Error('erbfall.jahr fehlt oder ist keine Jahreszahl');
   }
 
   // E4/FR-016: Prognosejahre ab Heimeintritt, Default 10 Jahre.
@@ -96,16 +100,17 @@ export function berechnePrognose({
   if (prognosejahre < 1) {
     throw new Error('annahmen.prognosejahre muss mindestens 1 betragen');
   }
+  // E11-Invariante: das Erbjahr ist das Ende des Prognosezeitraums.
+  if (todJahr !== heimJahr + prognosejahre - 1) {
+    throw new Error(
+      'erbfall.jahr muss heimEintritt.jahr + annahmen.prognosejahre - 1 entsprechen (E11)',
+    );
+  }
   const eingabeEffektiv = {
     ...eingabe,
     annahmen: { ...(eingabe.annahmen ?? {}), prognosejahre },
   };
 
-  const istErbfall = weg === 'erbfall';
-  const todJahr = istErbfall
-    ? (eingabe.erbfall?.jahr ?? uebertragungJahr)
-    : null;
-  const erbfallVorEintritt = istErbfall && todJahr < heimJahr;
   const stichtag = verlangeText(
     istText(bundModell.stichtag) ? bundModell.stichtag : kantonModell.stichtag,
     'stichtag (Bundes-/Kantonsmodell)',
@@ -140,45 +145,10 @@ export function berechnePrognose({
     bundModell,
   });
 
-  // Heimkosten und EL. Beim Erbfall vor Heimeintritt entfallen beide Zweige.
-  let pflegeheim = null;
-  let el;
-  let elReiheEffektiv = [];
-  if (erbfallVorEintritt) {
-    el = {
-      kanton: kantonModell.kanton,
-      weg,
-      reihe: [],
-      kumuliert: wertMitProvenance(
-        0,
-        'Erbfall vor Heimeintritt: kein Heim-EL im Prognosefenster (FR-004)',
-        stichtag,
-      ),
-      hinweise: [],
-    };
-  } else {
-    pflegeheim = heimFn({ eingabe: eingabeEffektiv, bundModell });
-    el = elFn({
-      eingabe: eingabeEffektiv,
-      kantonModell,
-      bundModell,
-    });
-    elReiheEffektiv = Array.isArray(el.reihe) ? el.reihe : [];
-    if (istErbfall) {
-      // Design §5: das Todesjahr beendet die EL-Reihe des Erblassers.
-      elReiheEffektiv = elReiheEffektiv.filter((zeile) => zeile.jahr < todJahr);
-    }
-  }
-
-  // Beteiligung des Kindes (FR-014) mit dem wirksamen EL-Verlauf.
-  const beteiligung = betFn({
-    eingabe: eingabeEffektiv,
-    bundModell,
-    elVerlauf: { reihe: elReiheEffektiv },
-  });
-
   // Heimkosten je Jahr: eigener Anteil des Bewohners (Eigenanteil +
-  // Hotellerie-/Betreuungstaxe, FR-012; Tagestaxe × 365 Tage).
+  // Hotellerie-/Betreuungstaxe, FR-012; Tagestaxe × 365 Tage). E10: vor der
+  // EL-Engine berechnet, weil sie den Selbstzahlungs-Fehlbetrag braucht.
+  const pflegeheim = heimFn({ eingabe: eingabeEffektiv, bundModell });
   let heimkostenJahr = null;
   if (pflegeheim) {
     const tag = numerisch(pflegeheim.eigenanteil) + numerisch(pflegeheim.hotellerieBetreuung);
@@ -193,6 +163,30 @@ export function berechnePrognose({
     );
   }
 
+  // EL-Reihe endet vor dem Todesjahr (E11, in allen Wegen gleich). E10:
+  // dynamischer Vermögensverzehr mit heimkostenChfJahr.
+  const el = elFn({
+    eingabe: eingabeEffektiv,
+    kantonModell,
+    bundModell,
+    heimkostenChfJahr: heimkostenJahr?.wert,
+  });
+  const elReiheEffektiv = Array.isArray(el.reihe) ? el.reihe : [];
+
+  // E10: Beteiligung rechnet mit dem Vermögensstand am Ende der EL-Reihe.
+  const standAmEnde =
+    elReiheEffektiv.at(-1)?.vermoegensstandEnde?.wert ??
+    eingabeEffektiv.finanz?.uebrigesReinvermoegenChf ??
+    0;
+
+  // Beteiligung des Kindes (FR-014) mit dem wirksamen EL-Verlauf.
+  const beteiligung = betFn({
+    eingabe: eingabeEffektiv,
+    bundModell,
+    elVerlauf: { reihe: elReiheEffektiv },
+    vermoegensstandChf: standAmEnde,
+  });
+
   const lkReihe = Array.isArray(laufendeKosten.reihe)
     ? laufendeKosten.reihe
     : [];
@@ -202,38 +196,20 @@ export function berechnePrognose({
     const jahr = heimJahr + index;
     const lkZeile = lkReihe.find((zeile) => zeile.jahr === jahr) ?? null;
     const elZeile = elReiheEffektiv.find((zeile) => zeile.jahr === jahr) ?? null;
-    const istTodesJahr = istErbfall && jahr === todJahr;
-    const istNachTod = istErbfall && jahr > todJahr;
-    const heimAktiv =
-      !erbfallVorEintritt && !istTodesJahr && !istNachTod && Boolean(heimkostenJahr);
+    const istTodesJahr = jahr === todJahr;
+    const heimAktiv = !istTodesJahr;
 
     const kennzeichnung = [];
     if (lkZeile?.kennzeichnung) {
       kennzeichnung.push(lkZeile.kennzeichnung);
     }
-    if (erbfallVorEintritt) {
-      kennzeichnung.push({
-        art: 'erbfall-vor-heimeintritt',
-        text: `Erbfall im Jahr ${todJahr} liegt vor dem Heimeintritt ${heimJahr}.`,
-        quelle: 'docs/design.md §5 (Ereignisfolge)',
-        stand: stichtag,
-      });
-    }
     if (istTodesJahr) {
       kennzeichnung.push({
-        art: 'erbfall-todesjahr',
+        art: 'todesjahr',
         text:
-          `Erbfall im Jahr ${todJahr}: Bewohner-Reihe beendet; Nachlass und ` +
+          `Todesjahr ${todJahr}: Bewohner-Reihe beendet; Nachlass und ` +
           'EL-Rückerstattung werden in diesem Jahr fällig.',
-        quelle: 'docs/design.md §5 (Ereignisfolge)',
-        stand: stichtag,
-      });
-    }
-    if (istNachTod) {
-      kennzeichnung.push({
-        art: 'erbfall-reihe-beendet',
-        text: `Reihe nach dem Erbfall im Jahr ${todJahr} beendet.`,
-        quelle: 'docs/design.md §5 (Ereignisfolge)',
+        quelle: 'docs/design.md §5 (Ereignisfolge, E11)',
         stand: stichtag,
       });
     }
@@ -250,7 +226,6 @@ export function berechnePrognose({
       el: elWert,
       hausImVermoegen: elZeile?.hausImVermoegen ?? false,
       kennzeichnung,
-      ende: istNachTod,
     };
     if (istTodesJahr) {
       zeile.ereignis = {
@@ -293,11 +268,9 @@ export function berechnePrognose({
       stichtag,
     );
 
-  // Kennzahl der Vergleichstabelle. Kopplung zur Endposition: die
-  // Endposition addiert summeEl aus der Prognose-Reihe; die Werte stimmen
-  // überein, weil el.js dieselben Fenstergrenzen nutzt und der Erbfall-Filter
-  // oben (jahr < todJahr) exakt den heimAktiven Zeilen entspricht. T8.7
-  // fängt ein Auseinanderlaufen.
+  // Kennzahl der Vergleichstabelle. Kopplung zur Endposition: die EL-Engine
+  // (el.js) und der wirksame EL-Verlauf nutzen dieselben Fenstergrenzen
+  // (Heimeintritt bis vor das Todesjahr). T8.7 fängt ein Auseinanderlaufen.
   const elBezugKumuliert =
     beteiligung.elBezuege ??
     wertMitProvenance(
@@ -321,10 +294,12 @@ export function berechnePrognose({
     ),
   );
 
-  // Endposition am Prognosezeitraum: Vermögen des Nachlasses (bei lebzeitiger
-  // Übertragung zusätzlich der Netto-Gegenwert des Hauses, da dieses nicht im
-  // Nachlass liegt) minus einmalige Abgaben, kumulierte Kosten der Reihe und
-  // Rückerstattungen; EL-Bezüge entlasten die Position.
+  // Endposition am Prognosezeitraum (D6, E10): Vermögen des Nachlasses (bei
+  // lebzeitiger Übertragung zusätzlich der Netto-Gegenwert des Hauses, da
+  // dieses nicht im Nachlass liegt) minus einmalige Abgaben, kumulierte
+  // laufende Kosten und Beteiligung des Kindes. Die jährliche
+  // Vermögensänderung (Verzehr/Selbstzahlung) steckt bereits im Nachlass;
+  // Renten-/EL-Überschuss wird als konsumiert angenommen.
   const hausNetto = Math.max(
     0,
     (istZahl(eingabe.liegenschaft?.verkehrswertChf)
@@ -338,28 +313,20 @@ export function berechnePrognose({
     (summe, zeile) => summe + numerisch(zeile.heimkosten),
     0,
   );
-  const summeEl = reihe.reduce(
-    (summe, zeile) => summe + numerisch(zeile.el),
-    0,
-  );
   const endpositionWert =
     numerisch(beteiligung.nachlass) +
     (weg === 'erbfall' ? 0 : hausNetto) -
     einmaligeWert -
     numerisch(laufendeKostenKumuliert) -
-    summeHeimkosten +
-    summeEl -
-    numerisch(beteiligung.rueckerstattung) -
-    numerisch(beteiligung.sozialhilfeRueckgriff);
+    beteiligungKindWert;
   const endposition = wertMitProvenance(
     endpositionWert,
-    'Endposition am Prognosezeitraum: Nachlass + Hausgegenwert (lebzeitig) − einmalige Steuern/Abgaben − laufende Kosten − Heimkosten + EL-Bezug − Beteiligung des Kindes (FR-015)',
+    'Endposition am Prognosezeitraum: Nachlass + Hausgegenwert (lebzeitig) − einmalige Steuern/Abgaben − laufende Kosten − Beteiligung des Kindes (FR-015; E10/D6: jährliche Vermögensänderung steckt im Nachlass, Renten-/EL-Überschuss als konsumiert angenommen)',
     spaetesterStand(
       [
         beteiligung.nachlass?.stand,
         einmaligeSteuernAbgaben.stand,
         laufendeKostenKumuliert.stand,
-        elBezugKumuliert.stand,
         beteiligungKind.stand,
       ],
       stichtag,
@@ -379,27 +346,16 @@ export function berechnePrognose({
     stichtag,
   );
 
-  const hinweise = [];
-  if (erbfallVorEintritt) {
-    hinweise.push({
-      regel: 'erbfall-vor-heimeintritt',
-      text:
-        `Erbfall im Jahr ${todJahr} liegt vor dem Heimeintritt ${heimJahr}: ` +
-        'Heimkosten und Heim-EL entfallen in diesem Weg; ausgewiesen wird nur ' +
-        'der Nachlass- und EL-Rückerstattungs-Mechanismus. Hinweis auf die ' +
-        'Inkonsistenz mit dem Prognosefenster ab Heimeintritt.',
-      quelle: 'docs/design.md §5 (Ereignisfolge)',
-      stand: stichtag,
-    });
-  }
   // Die Fach-Hinweise der Transfer-, EL- und Beteiligung-Engines stehen
   // bereits in ihren je-Weg-Abschnitten; hier würden sie nur dupliziert.
+  const hinweise = [];
 
   return {
     weg,
     kanton: eingabe.kanton ?? kantonModell.kanton ?? null,
     prognosejahre,
     heimJahr,
+    todJahr,
     uebertragungJahr,
     reihe,
     hinweise,

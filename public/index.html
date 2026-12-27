@@ -57,8 +57,9 @@
             <input id="uebertragungJahr" name="uebertragungJahr" type="number" step="1" inputmode="numeric" value="2027">
           </div>
           <div class="feld">
-            <label for="erbfallJahr">Erbjahr (bei Erbfall: Todesjahr)</label>
-            <input id="erbfallJahr" name="erbfallJahr" type="number" step="1" inputmode="numeric" value="2046">
+            <label for="erbfallJahr">Erbjahr (Todesjahr, abgeleitet)</label>
+            <input id="erbfallJahr" type="text" value="2046" readonly aria-readonly="true">
+            <p class="feldhilfe">Ergibt sich aus Heimeintrittsjahr + Prognosejahre (E11).</p>
           </div>
           <div class="feld">
             <label for="heimEintrittJahr">Jahr des Pflegeheim-Eintritts</label>

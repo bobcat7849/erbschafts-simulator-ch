@@ -125,6 +125,7 @@ function eingabe({
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf: 0 },
     heimEintritt: { jahr: heimJahr },
+    erbfall: { jahr: heimJahr + prognosejahre - 1 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -256,8 +257,9 @@ test('T7.1: Erbfall — Nachlass 610 000, EL 3 × 61 660 = 184 980 → Rückerst
   assert.equal(ergebnis.rueckerstattung.freibetrag, 40000);
   assert.equal(ergebnis.rueckerstattung.bemessungsNachlass, 570000);
 
-  // 10-Jahres-Cap: 11 Jahre à 50 000, Tod 2031 → nur 2021–2030 (10 × 50 000)
-  // zählen; die Rückerstattung bleibt bei 500 000 statt 550 000.
+  // 10-Jahres-Cap: 11 Jahre à 50 000 (2020–2030), Tod 2032 (E11: heim 2028
+  // + 5 − 1) → nur 2022–2030 (9 × 50 000) zählen; die Rückerstattung bleibt
+  // bei 450 000 statt 550 000.
   const mitAltjahr = berechneBeteiligung({
     eingabe: eingabe({ weg: 'erbfall', uebertragungJahr: 2031 }),
     bundModell: bundFixture(),
@@ -266,8 +268,8 @@ test('T7.1: Erbfall — Nachlass 610 000, EL 3 × 61 660 = 184 980 → Rückerst
       betraege: Array.from({ length: 11 }, () => 50000),
     }),
   });
-  assert.equal(mitAltjahr.elLetzteJahre.wert, 500000);
-  assert.equal(mitAltjahr.rueckerstattung.wert, 500000);
+  assert.equal(mitAltjahr.elLetzteJahre.wert, 450000);
+  assert.equal(mitAltjahr.rueckerstattung.wert, 450000);
 });
 
 // T7.2 — Cap durch kleinen Nachlass.

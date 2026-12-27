@@ -25,11 +25,11 @@ function basisEingabe({
   uebertragungJahr = 2027,
   gegenleistungChf = 0,
   heimJahr = 2028,
-  erbfallJahr = null,
   prognosejahre = 10,
   verkehrswertChf = 800000,
   steuerwertChf = 500000,
   hypothekChf = 200000,
+  uebrigesReinvermoegenChf = 10000,
   hotellerie = 100,
   wohnrecht = 'keins',
 } = {}) {
@@ -43,12 +43,12 @@ function basisEingabe({
     weg,
     uebertragung: { jahr: uebertragungJahr, gegenleistungChf },
     heimEintritt: { jahr: heimJahr },
-    erbfall: { jahr: erbfallJahr },
+    erbfall: { jahr: heimJahr + prognosejahre - 1 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
       pkRenteChfJahr: 20000,
-      uebrigesReinvermoegenChf: 10000,
+      uebrigesReinvermoegenChf,
     },
     nutzung: { form: 'selbstbewohnt', wohnrecht },
     annahmen: {
@@ -125,33 +125,48 @@ function erstelleStubs({ einmalig = 100, elBetrag = 50000 } = {}) {
     },
     berechneEL({ eingabe }) {
       calls.el += 1;
-      const n = eingabe.annahmen.prognosejahre;
       const heim = eingabe.heimEintritt.jahr;
+      const tod = eingabe.erbfall.jahr;
       const u = eingabe.uebertragung.jahr;
-      const reihe = Array.from({ length: n }, (_, i) => {
-        const jahr = heim + i;
-        const eigentuemer = jahr < u;
-        return {
+      let stand = eingabe.finanz.uebrigesReinvermoegenChf;
+      const reihe = [];
+      for (let jahr = heim; jahr < tod; jahr += 1) {
+        const eigentuemer =
+          eingabe.weg === 'erbfall' ? true : jahr < u;
+        const anspruch = eigentuemer ? 0 : elBetrag;
+        const anfang = stand;
+        if (anspruch > 0) stand -= 1000;
+        reihe.push({
           jahr,
           hausEigentuemer: eigentuemer,
           hausImVermoegen: eigentuemer,
-          elAnspruch: w(eigentuemer ? 0 : elBetrag),
-        };
-      });
+          elAnspruch: w(anspruch),
+          vermoegensstandAnfang: w(anfang),
+          vermoegensstandEnde: w(stand),
+        });
+      }
       const summe = reihe.reduce((s, z) => s + z.elAnspruch.wert, 0);
       return { reihe, kumuliert: w(summe), hinweise: [] };
     },
-    berechneBeteiligung({ eingabe, elVerlauf }) {
+    berechneBeteiligung({ eingabe, elVerlauf, vermoegensstandChf }) {
       const reihe = elVerlauf.reihe;
       calls.beteiligung.push(reihe.map((z) => z.jahr));
       const summe = reihe.reduce((s, z) => s + z.elAnspruch.wert, 0);
+      const hausNetto = Math.max(
+        0,
+        eingabe.liegenschaft.verkehrswertChf -
+          eingabe.liegenschaft.hypothekChf,
+      );
+      const nachlass =
+        (eingabe.weg === 'erbfall' ? hausNetto : 0) +
+        (vermoegensstandChf ?? eingabe.finanz.uebrigesReinvermoegenChf);
       return {
         weg: eingabe.weg,
         elBezuege: w(summe),
         elLetzteJahre: w(summe),
-        nachlass: w(eingabe.weg === 'erbfall' ? 610000 : 10000),
+        nachlass: w(nachlass),
         rueckerstattung: w(0),
-        pflichtteil: w(eingabe.weg === 'erbfall' ? 305000 : 5000),
+        pflichtteil: w(nachlass / 2),
         sozialhilfeRueckgriff: w(0),
         hinweise: [],
       };
@@ -166,8 +181,9 @@ function zeileFuer(ergebnis, jahr) {
   return zeile;
 }
 
-// T8.1 — Schenkung vor Heimeintritt (Übertragung 2027), Reihe 2028–2032.
-test('T8.1: Schenkung vor Eintritt — Reihe 2028–2032, ohne Haus, EL > 0 je Jahr, Endposition aus kumulierten Reihen + einmalig', () => {
+// T8.1 — Schenkung vor Heimeintritt (Übertragung 2027), Reihe 2028–2032,
+// Todesjahr-Zeile 2032 (E11).
+test('T8.1: Schenkung vor Eintritt — Reihe 2028–2032, 4 EL-Jahre, Todesjahr 2032, Endposition nach D6', () => {
   const { engines } = erstelleStubs();
   const prognose = berechnePrognose({
     eingabe: basisEingabe({
@@ -185,34 +201,34 @@ test('T8.1: Schenkung vor Eintritt — Reihe 2028–2032, ohne Haus, EL > 0 je J
     prognose.reihe.map((zeile) => zeile.jahr),
     [2028, 2029, 2030, 2031, 2032],
   );
-  for (const zeile of prognose.reihe) {
-    assert.equal(zeile.hausImVermoegen, false, `${zeile.jahr}: kein Haus im Vermögen`);
-    assert.ok(zeile.el.wert > 0, `${zeile.jahr}: EL > 0`);
-    assert.ok(zeile.heimkosten.wert > 0, `${zeile.jahr}: Heimkosten ausgewiesen`);
+  for (const jahr of [2028, 2029, 2030, 2031]) {
+    const zeile = zeileFuer(prognose, jahr);
+    assert.equal(zeile.hausImVermoegen, false, `${jahr}: kein Haus im Vermögen`);
+    assert.ok(zeile.el.wert > 0, `${jahr}: EL > 0`);
+    assert.ok(zeile.heimkosten.wert > 0, `${jahr}: Heimkosten ausgewiesen`);
   }
-  assert.equal(prognose.summen.elBezugKumuliert.wert, 5 * 50000);
+  const zeile2032 = zeileFuer(prognose, 2032);
+  assert.equal(zeile2032.heimkosten, null, 'Todesjahr: keine Heimkosten');
+  assert.equal(zeile2032.el, null, 'Todesjahr: kein EL');
+  assert.equal(zeile2032.ereignis?.art, 'erbfall');
+  assert.equal(zeile2032.ereignis.nachlass.wert, 6000);
+  assert.equal(prognose.summen.nachlass.wert, 6000);
+  assert.equal(prognose.summen.elBezugKumuliert.wert, 4 * 50000);
   assert.equal(prognose.summen.einmaligeSteuernAbgaben.wert, 100);
   assert.equal(prognose.summen.laufendeKostenKumuliert.wert, 5000);
 
-  const reihenSumme = prognose.reihe.reduce(
-    (summe, zeile) =>
-      summe +
-      zeile.jahreskostenNetto.wert,
-    0,
-  );
-  const nachlass = prognose.beteiligung.nachlass.wert;
   const hausNetto = 800000 - 200000;
   const erwarteteEndposition =
-    nachlass +
+    prognose.summen.nachlass.wert +
     hausNetto -
     prognose.summen.einmaligeSteuernAbgaben.wert -
-    reihenSumme -
+    prognose.summen.laufendeKostenKumuliert.wert -
     prognose.summen.beteiligungKind.wert;
   assert.equal(prognose.summen.endposition.wert, erwarteteEndposition);
-  assert.equal(prognose.summen.endposition.wert, 672400);
+  assert.equal(prognose.summen.endposition.wert, 600900);
 });
 
-// T8.2 — Schenkung nach Heimeintritt (2029), gleiche Zahlen.
+// T8.2 — Schenkung nach Heimeintritt (2029), gleiche Basis.
 test('T8.2: Schenkung nach Eintritt — 2028 mit Haus (EL 0), ab 2029 ohne Haus (EL > 0), Summen ≠ T8.1', () => {
   const { engines } = erstelleStubs();
   const eingabeNach = basisEingabe({
@@ -231,12 +247,14 @@ test('T8.2: Schenkung nach Eintritt — 2028 mit Haus (EL 0), ab 2029 ohne Haus 
   const zeile2028 = zeileFuer(nach, 2028);
   assert.equal(zeile2028.hausImVermoegen, true, '2028: Haus noch Eigentum');
   assert.equal(zeile2028.el.wert, 0, '2028: EL 0 bei Schwellen-Überschreitung');
-  for (const jahr of [2029, 2030, 2031, 2032]) {
+  for (const jahr of [2029, 2030, 2031]) {
     const zeile = zeileFuer(nach, jahr);
     assert.equal(zeile.hausImVermoegen, false, `${jahr}: kein Haus mehr`);
     assert.ok(zeile.el.wert > 0, `${jahr}: EL > 0`);
   }
-  assert.equal(nach.summen.elBezugKumuliert.wert, 4 * 50000);
+  assert.equal(nach.summen.elBezugKumuliert.wert, 3 * 50000);
+  assert.equal(nach.summen.nachlass.wert, 7000);
+  assert.equal(nach.summen.endposition.wert, 601900);
 
   const vor = berechnePrognose({
     eingabe: basisEingabe({
@@ -249,6 +267,7 @@ test('T8.2: Schenkung nach Eintritt — 2028 mit Haus (EL 0), ab 2029 ohne Haus 
     bundModell: { stichtag: '2026-01-01' },
     engines: erstelleStubs().engines,
   });
+  assert.equal(vor.summen.endposition.wert, 600900);
   assert.notEqual(
     nach.summen.elBezugKumuliert.wert,
     vor.summen.elBezugKumuliert.wert,
@@ -260,8 +279,8 @@ test('T8.2: Schenkung nach Eintritt — 2028 mit Haus (EL 0), ab 2029 ohne Haus 
   );
 });
 
-// T8.3 — Erbfall im Fenster (Tod 2030).
-test('T8.3: Erbfall Tod 2030 — Heim/EL bis vor das Todesjahr, 2030 Nachlass + Rückerstattung, 2031–2032 Endmarkierung', () => {
+// T8.3 — Erbfall (E11: Todesjahr 2032 = Heim 2028 + 5 − 1).
+test('T8.3: Erbfall — Heimjahre und EL-Verlauf 2028–2031, Zeile 2032 mit ereignis + todesjahr, keine Zeile danach', () => {
   const { engines, calls } = erstelleStubs();
   const prognose = berechnePrognose({
     eingabe: basisEingabe({
@@ -277,64 +296,29 @@ test('T8.3: Erbfall Tod 2030 — Heim/EL bis vor das Todesjahr, 2030 Nachlass + 
 
   assert.deepEqual(
     prognose.reihe.filter((z) => z.heimkosten).map((z) => z.jahr),
-    [2028, 2029],
+    [2028, 2029, 2030, 2031],
   );
-  assert.deepEqual(calls.beteiligung.at(-1), [2028, 2029]);
+  assert.deepEqual(calls.beteiligung.at(-1), [2028, 2029, 2030, 2031]);
+  assert.deepEqual(
+    prognose.reihe.map((zeile) => zeile.jahr),
+    [2028, 2029, 2030, 2031, 2032],
+  );
 
-  const zeile2030 = zeileFuer(prognose, 2030);
-  assert.equal(zeile2030.heimkosten, null);
-  assert.equal(zeile2030.el, null);
-  assert.equal(zeile2030.ende, false);
-  assert.equal(zeile2030.ereignis?.art, 'erbfall');
-  assert.equal(zeile2030.ereignis.nachlass.wert, 610000);
-  assert.equal(zeile2030.ereignis.rueckerstattung.wert, 0);
+  const zeile2032 = zeileFuer(prognose, 2032);
+  assert.equal(zeile2032.heimkosten, null);
+  assert.equal(zeile2032.el, null);
+  assert.equal(zeile2032.ereignis?.art, 'erbfall');
+  assert.equal(zeile2032.ereignis.nachlass.wert, 610000);
+  assert.equal(zeile2032.ereignis.rueckerstattung.wert, 0);
   assert.ok(
-    zeile2030.kennzeichnung.some((k) => k.art === 'erbfall-todesjahr'),
+    zeile2032.kennzeichnung.some((k) => k.art === 'todesjahr'),
+    'Kennzeichnung todesjahr fehlt',
   );
-
-  for (const jahr of [2031, 2032]) {
-    const zeile = zeileFuer(prognose, jahr);
-    assert.equal(zeile.ende, true, `${jahr}: Endmarkierung`);
-    assert.equal(zeile.heimkosten, null);
-    assert.equal(zeile.el, null);
-    assert.ok(
-      zeile.kennzeichnung.some((k) => k.art === 'erbfall-reihe-beendet'),
-    );
-  }
-});
-
-// T8.4 — Erbfall vor Heimeintritt (Tod 2026, Eintritt 2028).
-test('T8.4: Erbfall vor Eintritt — keine Heim-/EL-Zeilen, Hinweis Inkonsistenz Prognosefenster, nur Nachlass/Rückerstattung', () => {
-  const { engines, calls } = erstelleStubs();
-  const prognose = berechnePrognose({
-    eingabe: basisEingabe({
-      weg: 'erbfall',
-      uebertragungJahr: 2026,
-      heimJahr: 2028,
-      prognosejahre: 5,
-    }),
-    kantonModell: { kanton: 'BE', stichtag: '2026-01-01' },
-    bundModell: { stichtag: '2026-01-01' },
-    engines,
-  });
-
-  assert.equal(calls.pflegeheim, 0, 'kein Heimkosten-Aufruf');
-  assert.equal(calls.el, 0, 'kein Heim-EL-Aufruf');
-  assert.deepEqual(calls.beteiligung.at(-1), []);
-  for (const zeile of prognose.reihe) {
-    assert.equal(zeile.heimkosten, null);
-    assert.equal(zeile.el, null);
-    assert.equal(zeile.ereignis, undefined);
-  }
-  const hinweis = prognose.hinweise.find(
-    (eintrag) => eintrag.regel === 'erbfall-vor-heimeintritt',
+  assert.equal(
+    prognose.reihe.some((zeile) => zeile.jahr > 2032),
+    false,
+    'keine Zeile nach dem Todesjahr',
   );
-  assert.ok(hinweis, 'Hinweis auf Inkonsistenz fehlt');
-  assert.match(hinweis.text, /Inkonsistenz/);
-  assert.match(hinweis.text, /Prognosefenster/);
-  assert.equal(prognose.beteiligung.nachlass.wert, 610000);
-  assert.equal(typeof prognose.beteiligung.rueckerstattung.wert, 'number');
-  assert.equal(prognose.summen.endposition.wert, 610000 - 100 - 5000);
 });
 
 // T8.5 — Strukturbruch 2029 (C-002) mit echter Laufende-Kosten-Engine.
@@ -438,10 +422,11 @@ test('T8.6: Prognosejahre einstellbar — 3 Jahre → 2028–2030, Summen Teilsu
     [2028, 2029, 2030],
   );
   assert.equal(drei.summen.laufendeKostenKumuliert.wert, 3000);
-  assert.equal(drei.summen.elBezugKumuliert.wert, 3 * 50000);
+  // E11: 3-Jahres-Fenster 2028–2030 → 2 EL-Jahre (2028–2029) à 50 000.
+  assert.equal(drei.summen.elBezugKumuliert.wert, 100000);
   assert.equal(
     drei.summen.elBezugKumuliert.wert,
-    drei.reihe.reduce((s, z) => s + z.el.wert, 0),
+    drei.reihe.reduce((s, z) => s + (z.el ? z.el.wert : 0), 0),
   );
 
   const ohneEingabe = basisEingabe({
@@ -462,70 +447,8 @@ test('T8.6: Prognosejahre einstellbar — 3 Jahre → 2028–2030, Summen Teilsu
   );
   assert.equal(zehn.prognosejahre, 10);
   assert.equal(zehn.summen.laufendeKostenKumuliert.wert, 10 * 1000);
-  assert.equal(zehn.summen.elBezugKumuliert.wert, 10 * 50000);
-});
-
-// T8.3b — Erbjahr getrennt vom Schenkungsjahr (FR-004): erbfall.jahr steuert
-// das Todesjahr, uebertragung.jahr bleibt die lebzeitige Übertragung.
-test('T8.3b: erbfall.jahr ausserhalb des Fensters — keine Erbfall-Zeile im Prognosefenster', () => {
-  const { engines } = erstelleStubs();
-  const prognose = berechnePrognose({
-    eingabe: basisEingabe({
-      weg: 'erbfall',
-      uebertragungJahr: 2027,
-      heimJahr: 2028,
-      erbfallJahr: 2047,
-      prognosejahre: 5,
-    }),
-    kantonModell: { kanton: 'BE', stichtag: '2026-01-01' },
-    bundModell: { stichtag: '2026-01-01' },
-    engines,
-  });
-
-  // Das Todesjahr 2047 liegt nach dem 5-Jahres-Fenster: alle Zeilen sind
-  // Bewohner-Zeilen — keine Erbfall-Zeile, keine Endmarkierung.
-  assert.equal(prognose.reihe.length, 5);
-  for (const zeile of prognose.reihe) {
-    assert.notEqual(zeile.heimkosten, null, `${zeile.jahr}: Heimkosten`);
-    assert.notEqual(zeile.el, null, `${zeile.jahr}: EL`);
-    assert.equal(zeile.ereignis, undefined, `${zeile.jahr}: Erbfall-Zeile`);
-    assert.equal(zeile.ende, false, `${zeile.jahr}: Endmarkierung`);
-  }
-});
-
-// T8.3c — Erbjahr in-window (FR-004): die Erbfall-Zeile landet auf
-// erbfall.jahr (2030), nicht auf uebertragung.jahr (2027, Schenkungsjahr).
-test('T8.3c: Erbfall-Zeile am Erbjahr — Übertragungsjahr bleibt Schenkungsjahr', () => {
-  const { engines } = erstelleStubs();
-  const prognose = berechnePrognose({
-    eingabe: basisEingabe({
-      weg: 'erbfall',
-      uebertragungJahr: 2027,
-      heimJahr: 2028,
-      erbfallJahr: 2030,
-      prognosejahre: 5,
-    }),
-    kantonModell: { kanton: 'BE', stichtag: '2026-01-01' },
-    bundModell: { stichtag: '2026-01-01' },
-    engines,
-  });
-
-  assert.deepEqual(
-    prognose.reihe.filter((z) => z.heimkosten).map((z) => z.jahr),
-    [2028, 2029],
-  );
-  const zeile2030 = zeileFuer(prognose, 2030);
-  assert.equal(zeile2030.ereignis?.art, 'erbfall');
-  assert.ok(
-    zeile2030.kennzeichnung.some((k) => k.art === 'erbfall-todesjahr'),
-  );
-  for (const jahr of [2031, 2032]) {
-    assert.ok(
-      zeileFuer(prognose, jahr).kennzeichnung.some(
-        (k) => k.art === 'erbfall-reihe-beendet',
-      ),
-    );
-  }
+  // Default 10 Jahre ab 2028 → 9 EL-Jahre (2028–2036) à 50 000.
+  assert.equal(zehn.summen.elBezugKumuliert.wert, 450000);
 });
 
 // (b) Integration mit den echten Engines #4–#7 auf BE-Fixture.
@@ -717,17 +640,23 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
     bundModell,
   });
   const pflegeheim = berechnePflegeheim({ eingabe: e, bundModell });
-  const el = berechneEL({ eingabe: e, kantonModell, bundModell });
-  const elReiheEffektiv =
-    weg === 'erbfall'
-      ? el.reihe.filter(
-          (zeile) => zeile.jahr < (e.erbfall?.jahr ?? e.uebertragung.jahr),
-        )
-      : el.reihe;
+  const heimJahrWert =
+    (pflegeheim.eigenanteil.wert + pflegeheim.hotellerieBetreuung.wert) * 365;
+  // E10: heimkostenChfJahr an die EL-Engine; Stand am Reihenende an Beteiligung.
+  const el = berechneEL({
+    eingabe: e,
+    kantonModell,
+    bundModell,
+    heimkostenChfJahr: heimJahrWert,
+  });
+  const standAmEnde =
+    el.reihe.at(-1)?.vermoegensstandEnde?.wert ??
+    e.finanz.uebrigesReinvermoegenChf;
   const beteiligung = berechneBeteiligung({
     eingabe: e,
     bundModell,
-    elVerlauf: { reihe: elReiheEffektiv },
+    elVerlauf: el,
+    vermoegensstandChf: standAmEnde,
   });
   const einmalig = [
     transfer.erbSchenkungsSteuer,
@@ -741,31 +670,20 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
   const elBezug = beteiligung.elBezuege.wert;
   const beteiligungKind =
     beteiligung.rueckerstattung.wert + beteiligung.sozialhilfeRueckgriff.wert;
-  const heimJahrWert =
-    (pflegeheim.eigenanteil.wert + pflegeheim.hotellerieBetreuung.wert) * 365;
-  const anzahlHeimJahre =
-    weg === 'erbfall'
-      ? Math.max(
-          0,
-          Math.min(
-            e.annahmen.prognosejahre,
-            (e.erbfall?.jahr ?? e.uebertragung.jahr) - e.heimEintritt.jahr,
-          ),
-        )
-      : e.annahmen.prognosejahre;
+  // E11: Bewohner-Reihe endet im Todesjahr → uniform prognosejahre − 1 Heimjahre.
+  const anzahlHeimJahre = e.annahmen.prognosejahre - 1;
   const hausNetto = Math.max(
     0,
     e.liegenschaft.verkehrswertChf - e.liegenschaft.hypothekChf,
   );
+  // D6/E10: jährliche Vermögensänderung steckt im Nachlass; keine separate
+  // Heimkosten-/EL-Position in der Endposition.
   const endposition =
     beteiligung.nachlass.wert +
     (weg === 'erbfall' ? 0 : hausNetto) -
     einmalig -
     laufendeKumuliert -
-    anzahlHeimJahre * heimJahrWert +
-    elBezug -
-    beteiligung.rueckerstattung.wert -
-    beteiligung.sozialhilfeRueckgriff.wert;
+    beteiligungKind;
   return {
     nachlass: beteiligung.nachlass.wert,
     hausgegenwert: weg === 'erbfall' ? 0 : hausNetto,
@@ -901,22 +819,22 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
     }
   }
 
-  // Handgerechnete Kontrollwerte für das BE-Fixture.
+  // Handgerechnete Kontrollwerte für das BE-Fixture (E10/E11).
   // Haus netto 600 000 (Verkehrswert 800 000 − Hypothek 200 000), übriges
-  // Reinvermögen 10 000: Erbfall-Nachlass enthält das Haus, lebzeitige Wege
-  // tragen es als Hausgegenwert.
-  assert.equal(erwartet.erbfall.nachlass, 610000);
-  assert.equal(erwartet.schenkung.nachlass, 10000);
+  // Reinvermögen 10 000: Erbfall-Nachlass enthält das Haus (Stand läuft auf 0),
+  // lebzeitige Wege tragen es als Hausgegenwert.
+  assert.equal(erwartet.erbfall.nachlass, 600000);
+  assert.ok(Math.abs(erwartet.schenkung.nachlass - 5455.2) < 1e-6);
   assert.equal(erwartet.erbfall.hausgegenwert, 0);
   assert.equal(erwartet.schenkung.hausgegenwert, 600000);
   assert.equal(erwartet.erbfall.laufendeKostenKumuliert, 43300);
   assert.equal(erwartet.erbfall.elBezugKumuliert, 0);
   assert.equal(erwartet.erbfall.einmaligeSteuernAbgaben, 0);
-  assert.equal(erwartet.erbfall.endposition, 525995.2);
-  assert.equal(erwartet.schenkung.elBezugKumuliert, 152543);
-  assert.equal(erwartet.schenkung.endposition, 515719);
+  assert.ok(Math.abs(erwartet.erbfall.endposition - 556700) < 1e-6);
+  assert.ok(Math.abs(erwartet.schenkung.elBezugKumuliert - 114407.25) < 1e-6);
+  assert.ok(Math.abs(erwartet.schenkung.endposition - 562155.2) < 1e-6);
   assert.equal(erwartet['gemischte-schenkung'].einmaligeSteuernAbgaben, 10800);
-  assert.equal(erwartet['gemischte-schenkung'].endposition, 504919);
+  assert.ok(Math.abs(erwartet['gemischte-schenkung'].endposition - 551355.2) < 1e-6);
 
   const dokument = fakeDokument();
   const behaelter = dokument.createElement('section');
@@ -1013,8 +931,8 @@ test('T8.10: C-004 — Tabelle/SVG ganzzahlig gerundet, Engine-Werte ungerundet 
 
   const endpositionSchenkung = vergleich.wege.schenkung.summen.endposition.wert;
   assert.ok(
-    Math.abs(endpositionSchenkung - 514806.5) < 1e-6,
-    `Engine ungerundet erwartet 514806.5, erhalten ${endpositionSchenkung}`,
+    Math.abs(endpositionSchenkung - 561972.7) < 1e-6,
+    `Engine ungerundet erwartet 561972.7, erhalten ${endpositionSchenkung}`,
   );
   assert.notEqual(
     endpositionSchenkung,
@@ -1028,7 +946,7 @@ test('T8.10: C-004 — Tabelle/SVG ganzzahlig gerundet, Engine-Werte ungerundet 
   const texte = sammleTexte(behaelter).join(' · ');
   assert.doesNotMatch(texte, /\d+[.,]\d+ CHF/, 'Tabelle darf keine Dezimal-CHF zeigen');
   assert.ok(
-    normalisiere(texte).includes('514 807 CHF'),
+    normalisiere(texte).includes('561 973 CHF'),
     `Tabellenwert nicht auf ganze Franken gerundet: ${normalisiere(texte)}`,
   );
   assert.doesNotMatch(texte, /\d+[.,]\d+ CHF/);
@@ -1046,5 +964,145 @@ test('T8.10: C-004 — Tabelle/SVG ganzzahlig gerundet, Engine-Werte ungerundet 
     .filter((text) => text.includes('CHF'));
   for (const titel of svgTitel) {
     assert.doesNotMatch(titel, /\d+[.,]\d+ CHF/);
+  }
+});
+
+// T8.11 — E10/E11: Erbfall mit 100 000 Startvermögen.
+test('T8.11: Erbfall 100 000 — 4 Nicht-EL-Jahre Selbstdefizit 4 544.8 → Stand 81 820.8, Nachlass 681 820.8, Endposition 638 520.8', () => {
+  const prognose = berechnePrognose({
+    eingabe: integrationEingabe({
+      weg: 'erbfall',
+      uebrigesReinvermoegenChf: 100000,
+    }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+
+  assert.equal(prognose.el.reihe.length, 4);
+  for (const zeile of prognose.el.reihe) {
+    assert.equal(zeile.elAnspruch.wert, 0, `${zeile.jahr}: kein EL`);
+    assert.ok(Math.abs(zeile.selbstdefizit.wert - 4544.8) < 1e-6);
+  }
+  assert.ok(
+    Math.abs(prognose.el.reihe.at(-1).vermoegensstandEnde.wert - 81820.8) < 1e-6,
+  );
+  assert.ok(Math.abs(prognose.summen.nachlass.wert - 681820.8) < 1e-6);
+  assert.equal(prognose.summen.laufendeKostenKumuliert.wert, 43300);
+  assert.ok(Math.abs(prognose.summen.endposition.wert - 638520.8) < 1e-6);
+});
+
+// T8.12 — E10/E11: Schenkung 2027 mit 100 000 Startvermögen.
+test('T8.12: Schenkung 2027, 100 000 — 2028 EL 0, 2029 EL 25 044.71, EL-Bezug 82 465.1124, Nachlass 63 513.0624', () => {
+  const prognose = berechnePrognose({
+    eingabe: integrationEingabe({
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      uebrigesReinvermoegenChf: 100000,
+    }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+
+  const zeile2028 = zeileFuer(prognose, 2028);
+  assert.equal(zeile2028.el.wert, 0);
+  const zeile2029 = zeileFuer(prognose, 2029);
+  assert.ok(Math.abs(zeile2029.el.wert - 25044.71) < 1e-6);
+  assert.ok(
+    Math.abs(prognose.summen.elBezugKumuliert.wert - 82465.1124) < 1e-6,
+  );
+  assert.ok(Math.abs(prognose.summen.nachlass.wert - 63513.0624) < 1e-6);
+
+  const zeile2032 = zeileFuer(prognose, 2032);
+  assert.equal(zeile2032.ereignis?.art, 'erbfall');
+  assert.equal(zeile2032.heimkosten, null);
+  assert.equal(zeile2032.el, null);
+  assert.ok(zeile2032.laufendeKosten?.wert > 0);
+  assert.equal(zeile2032.eigentuemer, 'kind');
+
+  // D6: Endposition = Nachlass + Hausgegenwert − einmalige Steuern − laufende
+  // Kosten − Beteiligung des Kindes (EL-Rückerstattung 23 513.0624).
+  assert.ok(
+    Math.abs(prognose.beteiligung.rueckerstattung.wert - 23513.0624) < 1e-6,
+  );
+  assert.ok(
+    Math.abs(prognose.summen.endposition.wert - 596700) < 1e-6,
+    `Endposition erwartet 596700, erhalten ${prognose.summen.endposition.wert}`,
+  );
+});
+
+// T8.13 — E11-Kern: Erbjahr = Ende des Prognosezeitraums in allen Wegen.
+test('T8.13: E11 — Tod 2046 in allen Wegen gleich, Bewohner-Reihe endet 2045, Heimkosten-Kumulat gleich', () => {
+  const vergleich = berechneVergleich({
+    eingabe: integrationEingabe({ heimJahr: 2037, prognosejahre: 10 }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+
+  for (const weg of ['erbfall', 'schenkung', 'gemischte-schenkung']) {
+    const wegErgebnis = vergleich.wege[weg];
+    assert.equal(wegErgebnis.todJahr, 2046, `${weg}: todJahr`);
+    assert.equal(wegErgebnis.reihe.length, 10);
+    assert.equal(wegErgebnis.reihe.at(-1).jahr, 2046);
+    assert.equal(
+      wegErgebnis.reihe.some((zeile) => zeile.jahr > 2046),
+      false,
+      `${weg}: keine Zeile nach todJahr`,
+    );
+    const heimZeilen = wegErgebnis.reihe.filter((zeile) => zeile.heimkosten);
+    assert.equal(heimZeilen.at(-1).jahr, 2045, `${weg}: Bewohner-Reihe endet 2045`);
+    assert.equal(heimZeilen.length, 9);
+    const todesZeile = zeileFuer(wegErgebnis, 2046);
+    assert.equal(
+      todesZeile.ereignis.nachlass.wert,
+      wegErgebnis.beteiligung.nachlass.wert,
+      `${weg}: ereignis.nachlass`,
+    );
+  }
+
+  // 5-Jahres-Fixture: Heimkosten-Kumulat im Erbfall- und Schenkungsweg gleich.
+  const vergleichKurz = berechneVergleich({
+    eingabe: integrationEingabe({ heimJahr: 2037, prognosejahre: 5 }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  assert.equal(
+    vergleichKurz.wege.erbfall.summen.heimkostenKumuliert.wert,
+    vergleichKurz.wege.schenkung.summen.heimkostenKumuliert.wert,
+  );
+  assert.ok(
+    Math.abs(vergleichKurz.wege.erbfall.summen.heimkostenKumuliert.wert - 162819.2) <
+      1e-6,
+  );
+});
+
+// T8.14 — Randfall prognosejahre = 1 (design.md §5): nur die Todesjahr-Zeile,
+// kein Heimjahr, Nachlass = unverbrauchter Startstand.
+test('T8.14: Randfall prognosejahre 1 — nur Todesjahr-Zeile, Nachlass = Startstand', () => {
+  const vergleich = berechneVergleich({
+    eingabe: integrationEingabe({ heimJahr: 2028, prognosejahre: 1 }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  for (const weg of ['erbfall', 'schenkung', 'gemischte-schenkung']) {
+    const wegErgebnis = vergleich.wege[weg];
+    assert.equal(wegErgebnis.todJahr, 2028, `${weg}: todJahr`);
+    assert.equal(wegErgebnis.reihe.length, 1, `${weg}: nur Todesjahr-Zeile`);
+    const zeile = wegErgebnis.reihe[0];
+    assert.equal(zeile.jahr, 2028);
+    assert.equal(zeile.heimkosten, null, `${weg}: kein Heimjahr`);
+    assert.equal(zeile.el, null, `${weg}: kein EL-Jahr`);
+    assert.ok(
+      zeile.kennzeichnung.some((k) => k.art === 'todesjahr'),
+      `${weg}: Todesjahr-Kennzeichnung`,
+    );
+    assert.ok(zeile.ereignis, `${weg}: ereignis im Todesjahr`);
+    assert.ok(
+      Math.abs(
+        zeile.ereignis.nachlass.wert -
+          (weg === 'erbfall' ? 800000 - 200000 + 10000 : 10000),
+      ) < 1e-6,
+      `${weg}: Nachlass = unverbrauchter Startstand`,
+    );
+    assert.equal(wegErgebnis.el.reihe.length, 0, `${weg}: keine EL-Zeile`);
   }
 });

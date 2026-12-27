@@ -52,7 +52,7 @@ test('T2.1: Fixture ergibt ein gueltiges §4.1-Eingabeobjekt mit allen Schluesse
     weg: 'gemischte-schenkung',
     uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
     heimEintritt: { jahr: 2028 },
-    erbfall: { jahr: null },
+    erbfall: { jahr: 2032 },
     konstellation: { beziehung: 'direktes-kind', zivilstand: 'verwitwet' },
     finanz: {
       ahvIvRenteChfJahr: 25000,
@@ -94,11 +94,6 @@ test('T2.2: unbrauchbare Eingaben blockieren mit deutschen Meldungen', () => {
       name: 'fehlendes Uebertragungsjahr',
       eingabe: fixture({ uebertragung: { gegenleistungChf: 600000 } }),
       stichwort: /Übertragungsjahr/,
-    },
-    {
-      name: 'Erbjahr 1899',
-      eingabe: fixture({ erbfall: { jahr: 1899 } }),
-      stichwort: /Erbjahr/,
     },
     {
       name: 'negativer Verkehrswert',
@@ -233,7 +228,7 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /gemischte Schenkung/i,
     /Gegenleistung/,
     /Jahr der Übertragung/,
-    /Erbjahr \(bei Erbfall: Todesjahr\)/,
+    /Erbjahr \(Todesjahr, abgeleitet\)/,
     /Jahr des Pflegeheim-Eintritts/,
     /Direktes Kind/,
     /Verwitwet/,
@@ -327,4 +322,47 @@ test('T2.8: eingabe.js laesst sich in Node ohne DOM importieren', async () => {
   const modul = await import(url);
   assert.equal(typeof modul.validiereEingabe, 'function');
   assert.equal(typeof modul.rundeChf, 'function');
+});
+
+// T2.9 — E11: Erbjahr wird abgeleitet (Heimeintritt + Prognosejahre − 1).
+test('T2.9: Erbjahr abgeleitet — 2037 + 10 − 1 = 2046, mitgegebenes Jahr überschrieben, ohne Heimeintritt null, kein Block', () => {
+  const standard = validiereEingabe(
+    fixture({
+      heimEintritt: { jahr: 2037 },
+      annahmen: { pflegestufe: 6, prognosejahre: 10 },
+    }),
+  );
+  assert.equal(standard.eingabe.erbfall.jahr, 2046);
+
+  // Default prognosejahre 10.
+  const ohnePrognose = validiereEingabe({
+    ...fixture(),
+    heimEintritt: { jahr: 2037 },
+    annahmen: { pflegestufe: 6 },
+    erbfall: { jahr: 1999 },
+  });
+  assert.equal(ohnePrognose.eingabe.annahmen.prognosejahre, 10);
+  assert.equal(ohnePrognose.eingabe.erbfall.jahr, 2046);
+
+  // Mitgegebenes erbfall.jahr wird überschrieben.
+  const ueberschrieben = validiereEingabe(
+    fixture({ erbfall: { jahr: 1999 } }),
+  );
+  assert.equal(ueberschrieben.gueltig, true);
+  assert.equal(ueberschrieben.eingabe.erbfall.jahr, 2032);
+
+  // Ohne Heimeintritt bleibt erbfall.jahr null.
+  const ohneHeim = validiereEingabe(fixture({ heimEintritt: {} }));
+  assert.equal(ohneHeim.eingabe.erbfall.jahr, null);
+  assert.equal(ohneHeim.gueltig, false);
+  assert.ok(
+    ohneHeim.meldungen.some((meldung) => meldung.feld === 'heimEintritt.jahr'),
+  );
+
+  // Keine erbfall-Validierung mehr.
+  const keinBlock = validiereEingabe(fixture({ erbfall: { jahr: 1899 } }));
+  assert.equal(
+    keinBlock.meldungen.some((meldung) => meldung.feld === 'erbfall.jahr'),
+    false,
+  );
 });
