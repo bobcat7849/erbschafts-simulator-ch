@@ -51,18 +51,8 @@ export function baueTransferZeilen(ergebnis) {
       provenance: ergebnis.erbSchenkungsSteuer,
     },
   ];
-  if (ergebnis.gemischteSchenkung) {
-    const gemischt = ergebnis.gemischteSchenkung;
-    zeilen.push({
-      label: 'Gemischte Schenkung',
-      text: `${gemischt.bejaht.wert ? 'bejaht' : 'verneint'} · ` +
-        `Differenz ${wertText(gemischt.differenz.wert)}` +
-        (gemischt.differenzProzent
-          ? ` (${formatiereProzent(gemischt.differenzProzent.wert)})`
-          : ''),
-      provenance: gemischt.bejaht,
-    });
-  }
+  // Position «Gemischte Schenkung» entfernt (Nutzerwunsch); die Begründung
+  // des verneinten Falls bleibt als Hinweis unter der Tabelle (T4.12b).
   zeilen.push({
     label: 'Handänderungssteuer',
     text: `${wertText(ergebnis.handaenderungssteuer.wert)}` +

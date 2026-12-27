@@ -372,14 +372,13 @@ test('T4.12: gemeinsame Transfer-Tabelle — Spalte je Weg, fehlende Positionen 
   );
 
   const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
+  // Position «Gemischte Schenkung» entfernt (Nutzerwunsch).
   const reihen = koerper.kinder;
-  const gemischtReihe = reihen.find(
-    (zeile) => zeile.kinder[0].textContent === 'Gemischte Schenkung',
+  assert.equal(
+    reihen.some((zeile) => zeile.kinder[0].textContent === 'Gemischte Schenkung'),
+    false,
+    'keine Zeile «Gemischte Schenkung» erwartet',
   );
-  assert.ok(gemischtReihe, 'Zeile «Gemischte Schenkung» fehlt');
-  assert.equal(gemischtReihe.kinder[1].textContent, '—');
-  assert.equal(gemischtReihe.kinder[2].textContent, '—');
-  assert.match(gemischtReihe.kinder[3].textContent, /bejaht/);
 
   const listen = section.kinder.filter((kind) => kind.tagName === 'ul');
   // GGSt-Hinweise entfernt (Nutzerwunsch); im bejaht-Fall gibt es keinen
@@ -410,11 +409,13 @@ test('T4.12b: gemeinsame Transfer-Tabelle, verneint — Hinweis «Gemischte Sche
   const koerper = section.kinder
     .find((kind) => kind.tagName === 'table')
     .kinder.find((kind) => kind.tagName === 'tbody');
-  const gemischtReihe = koerper.kinder.find(
-    (zeile) => zeile.kinder[0].textContent === 'Gemischte Schenkung',
+  // Position «Gemischte Schenkung» entfernt (Nutzerwunsch).
+  assert.equal(
+    koerper.kinder.some(
+      (zeile) => zeile.kinder[0].textContent === 'Gemischte Schenkung',
+    ),
+    false,
   );
-  assert.match(gemischtReihe.kinder[1].textContent, /verneint/);
-  assert.match(gemischtReihe.kinder[1].textContent, /Differenz 0/);
 
   const listen = section.kinder.filter((kind) => kind.tagName === 'ul');
   assert.equal(listen.length, 1);
