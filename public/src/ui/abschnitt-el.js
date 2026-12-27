@@ -242,29 +242,43 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     const f = formatiereChf;
     let berechnungText;
     if (zeile.schenkungAnrechnung?.wert > 0) {
-      // Schenkung ausführlich und in einfachen Worten (Nutzerwunsch): das
-      // Haus zählt nicht mehr, aber das Gesetz rechnet so, als wäre es da.
+      // Schenkung ausführlich und in einfachen Worten (Nutzerwunsch): die
+      // drei Bausteine Flüssiges, Schenkungs-Anrechnung und Wohnrecht mit
+      // ihren Zahlen erklärt.
       const anrechnung = zeile.schenkungAnrechnung;
-      const wohnrecht = zeile.wohnrechtKapitalwert?.wert ?? 0;
-      const basis = anrechnung.schenkungsWert ?? anrechnung.wert;
+      const wohn = zeile.wohnrechtKapitalwert;
+      const hausNetto = anrechnung.hausNetto ?? 0;
+      const gegenleistung = anrechnung.gegenleistung ?? 0;
+      const schenkungsjahr = anrechnung.schenkungsjahr ?? null;
       const abzuege = anrechnung.abzuege ?? 0;
-      const teile = [];
-      if (wohnrecht > 0) {
-        teile.push(
-          `Das Recht, selbst weiter zu wohnen, ist selbst ein Vermögenswert: ` +
-            `${f(wohnrecht)} (Modellannahme: 10 × Jahresmietwert, 3 % des Verkehrswerts). `,
-        );
+      let schrittSchenkung =
+        `2. Schenkungs-Anrechnung: ${f(anrechnung.wert)}. Das Haus gehört dem Kind ` +
+        'und zählt nicht mehr; das Gesetz rechnet aber so, als hätte der Elternteil ' +
+        `es noch (Art. 11a Abs. 2 ELG). Verschenkt wurden ${f(anrechnung.schenkungsWert)}: ` +
+        `Haus netto ${f(hausNetto)} (Verkehrswert ${f(anrechnung.verkehrswert)} − Hypothek ${f(anrechnung.hypothek)})` +
+        (wohn.wert > 0
+          ? ` minus Wohnrecht-Kapitalwert ${f(wohn.wert)}, das blieb beim Elternteil (Praxis der Schenkungssteuer)`
+          : '') +
+        (gegenleistung > 0 ? ` minus Gegenleistung ${f(gegenleistung)}` : '') +
+        '. Davon bleibt im Jahr nach der Schenkung alles übrig, danach jedes Jahr 10 000 weniger ' +
+        `(Art. 17e ELV)${schenkungsjahr ? `: Schenkung ${schenkungsjahr}, im Jahr ${zeile.jahr} also ${abzuege} × 10 000 = ${f(abzuege * 10000)} abgezogen` : ''} — ` +
+        `übrig bleiben ${f(anrechnung.wert)}. Das schützt vor der «Rettungsschenkung» kurz vor dem Heimeintritt. `;
+      let schrittWohnrecht = '';
+      if (wohn.wert > 0) {
+        schrittWohnrecht =
+          `3. Wohnrecht-Kapitalwert: ${f(wohn.wert)}. Das Recht, selbst weiter zu wohnen, ` +
+          'ist selbst ein Vermögenswert — man kann es wie eine Gratiswohnung bewerten. ' +
+          'Modellannahme (Nutzerentscheidung): Jahresmietwert = 3 % des Verkehrswerts = ' +
+          `${f(wohn.jahresmietwert)}, Kapitalwert = 10 × Jahresmietwert = ${f(wohn.wert)}. ` +
+          'Das Recht erlischt mit dem Tod. ';
       }
       berechnungText =
-        `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr}: Das Haus gehört ` +
-        'dem Kind und zählt nicht mehr zum Vermögen des Elternteils. Das Gesetz ' +
-        'rechnet aber so, als hätte der Elternteil es noch: verschenkt wurden ' +
-        `${f(basis)} (Haus netto minus Wohnrecht-Kapitalwert minus allfällige ` +
-        `Gegenleistung), davon werden je Jahr seit der Schenkung 10 000 abgezogen ` +
-        `(Art. 17e ELV; im Jahr ${zeile.jahr}: ${f(10000 * abzuege)}) — übrig ` +
-        `bleiben ${f(anrechnung.wert)}. ` +
-        teile.join('') +
-        `Und das flüssige Vermögen am Jahresanfang: ${f(stand)}. ` +
+        `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr} ` +
+        `in ${wohn.wert > 0 ? 'drei' : 'zwei'} Teilen: ` +
+        `1. Flüssiges Vermögen am Jahresanfang: ${f(stand)} — was vom eingetragenen ` +
+        'Vermögen übrig ist, nach den bisherigen Selbstzahlungen der Heimkosten. ' +
+        schrittSchenkung +
+        schrittWohnrecht +
         `Vermögen insgesamt ${f(zeile.vermoegen.wert)} · Vermögensschwelle ` +
         `${f(zeile.vermoegensschwelle?.wert)} (Art. 9a Abs. 1 ELG): ab der Schwelle ` +
         'kein EL-Anspruch, die Heimkosten werden selbst bezahlt (Selbstdefizit).';

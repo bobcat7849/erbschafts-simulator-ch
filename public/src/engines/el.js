@@ -298,6 +298,8 @@ function vorbereiten({
     uebrigesReinvermoegen,
     verkehrswert,
     hausNetto,
+    hypothek,
+    gegenleistung,
     wohnrechtVorbehalten,
     wohnrechtJahresmietwert,
     wohnrechtKapitalwert,
@@ -346,6 +348,8 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
     wohnrechtJahresmietwert,
     wohnrechtKapitalwert,
     schenkungAnrechnungWert,
+    hypothek,
+    gegenleistung,
     uebertragungJahr,
     selbstbewohnt,
     freibetragParam,
@@ -547,7 +551,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
           'Reinvermögen der Vermögensschwelle (Art. 9a Abs. 1 ELG)'
         : 'Kein Wohnrecht-Kapitalwert (ohne Vorbehalt oder Erbfall)',
       wohnrechtKapitalwert > 0 ? summenStand : stichtag,
-      { jahresmietwert: wohnrechtJahresmietwert },
+      { jahresmietwert: wohnrechtJahresmietwert, verkehrswert },
     ),
     schenkungAnrechnung: wertMitProvenance(
       schenkungAnrechnung,
@@ -562,7 +566,15 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
           `${new Intl.NumberFormat('de-CH').format(10000 * schenkungAbzuege)} vermindert`
         : 'Keine Schenkungs-Anrechnung (Erbfall oder kein verschenkter Netto-Wert)',
       schenkungAnrechnungWert > 0 ? summenStand : stichtag,
-      { schenkungswert: schenkungAnrechnungWert, abzuege: schenkungAbzuege },
+      {
+        schenkungswert: schenkungAnrechnungWert,
+        verkehrswert,
+        hypothek,
+        gegenleistung,
+        hausNetto,
+        schenkungsjahr: uebertragungJahr,
+        abzuege: schenkungAbzuege,
+      },
     ),
     vermoegenFuerVerzehr: wertMitProvenance(
       vermoegenFuerVerzehr,

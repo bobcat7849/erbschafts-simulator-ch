@@ -1239,6 +1239,20 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     assert.match(absatz.textContent, /Vermögensschwelle/);
     assert.match(absatz.textContent, /Art\. 9a Abs\. 1 ELG/);
   }
+  // Schenkungs-Gruppe (kaufnahe Schenkung, Gegenleistung 600 000 = Haus
+  // netto): keine Schenkungs-Anrechnung, kurze Berechnung mit Liegenschaft.
+  // Erbfall-Gruppe nennt die Liegenschaft ebenfalls.
+  const schenkungsAbsatz = absaetze.find((absatz) =>
+    absatz.textContent.startsWith('Schenkung, Gemischte Schenkung'),
+  );
+  assert.ok(schenkungsAbsatz);
+  assert.match(schenkungsAbsatz.textContent, /Liegenschaft netto/);
+  assert.doesNotMatch(schenkungsAbsatz.textContent, /Schenkungs-Anrechnung: /);
+  const erbfallAbsatz = absaetze.find((absatz) =>
+    absatz.textContent.startsWith('Erbfall'),
+  );
+  assert.ok(erbfallAbsatz);
+  assert.match(erbfallAbsatz.textContent, /Liegenschaft netto/);
   assert.equal(
     section.kinder.some((kind) => kind.tagName === 'ul'),
     false,
@@ -1288,4 +1302,43 @@ test('T8.16b: EL-Tabelle — Weg-Spalten auch bei identischen Werten', () => {
       `«${metrik}» darf keine gemeinsame Spalte mehr haben`,
     );
   }
+});
+
+// T8.16c — Detaillierte Vermögens-Berechnung der Schenkungs-Gruppe
+// (Nutzerwunsch): Bausteine Schenkungs-Anrechnung mit Art.-17e-Abbau.
+test('T8.16c: EL-Abschnitt — Schenkungs-Anrechnung ausführlich erklärt', () => {
+  const vergleich = berechneVergleich({
+    eingabe: integrationEingabe({
+      uebertragungJahr: 2027,
+      gegenleistungChf: 0,
+    }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  const elGruppen = [
+    { wege: ['erbfall'], el: vergleich.wege.erbfall.el },
+    {
+      wege: ['schenkung', 'gemischte-schenkung'],
+      el: vergleich.wege.schenkung.el,
+    },
+  ];
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittEl(dokument, behaelter, elGruppen, {});
+
+  const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-el');
+  const absaetze = section.kinder.filter((kind) => kind.tagName === 'p');
+  const schenkungsAbsatz = absaetze.find((absatz) =>
+    absatz.textContent.startsWith('Schenkung, Gemischte Schenkung'),
+  );
+  assert.ok(schenkungsAbsatz, 'Schenkungs-Absatz fehlt');
+  const text = schenkungsAbsatz.textContent;
+  assert.match(text, /in zwei Teilen/);
+  assert.match(text, /Schenkungs-Anrechnung: /);
+  assert.match(text, /Art\. 11a Abs\. 2 ELG/);
+  assert.match(text, /Haus netto /);
+  assert.match(text, /Art\. 17e ELV/);
+  assert.match(text, /Schenkung 2027/);
+  assert.match(text, /Rettungsschenkung/);
+  assert.doesNotMatch(text, /Wohnrecht-Kapitalwert/);
 });
