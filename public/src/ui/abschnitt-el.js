@@ -261,7 +261,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   const beziehungsjahr = ersteZeileVon(elGruppen[0])?.jahr;
   // Zwischentitel (Nutzerwunsch) über der Vermögens-Berechnungstabelle.
   const vermoegenTitel = dokument.createElement('h4');
-  vermoegenTitel.textContent = `Vermögens-Berechnung im Jahr ${beziehungsjahr ?? ''}`.trim();
+  vermoegenTitel.textContent = 'Vermögensberechnung bei Heimeintritt';
   abschnitt.append(vermoegenTitel);
   const vermoegenZeile = (label, wertVon, quelle, tooltip) => {
     const zeile = dokument.createElement('tr');
