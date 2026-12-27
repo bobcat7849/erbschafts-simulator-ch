@@ -589,7 +589,9 @@ test('T7.10: Nachlass-Abschnitt — Titel «1 · Nachlass», Wert je Weg, Berech
   assert.equal(titel?.textContent, '1 · Nachlass');
   const text = normalisiere(sammleTexte(behaelter).join(' · '));
   assert.ok(
-    text.includes('1 · Nachlass · Position · Erbfall · Nachlass · 610 000 CHF'),
+    text.includes(
+      '1 · Nachlass · Position · Erbfall · Vermögensstand am Erbfall (flüssig) · 10 000 CHF · Haus netto im Nachlass · 600 000 CHF · Nachlass · 610 000 CHF',
+    ),
     `Nachlass-Abschnitt unerwartet: ${text}`,
   );
   assert.ok(

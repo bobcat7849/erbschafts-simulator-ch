@@ -192,10 +192,13 @@ export function berechneBeteiligung({
 
   // Quelle-Text mit den tatsächlichen Zahlen (für Zell-Tooltip,
   // Zeilenkopf-Tooltip und Berechnungsblock); Anzeige rundet (C-004).
+  // Die Nachlass-Komponenten (Vermögensstand, Haus netto) werden als
+  // eigene Ergebniswerte mitgeliefert — der Nachlass-Abschnitt zeigt
+  // die Berechnung je Zeile.
+  const hausNetto = Math.max(0, verkehrswert - hypothek);
   let nachlassWert;
   let nachlassQuelle;
   if (weg === 'erbfall') {
-    const hausNetto = Math.max(0, verkehrswert - hypothek);
     nachlassWert = hausNetto + vermoegensstand;
     nachlassQuelle =
       `Nachlass Erbfall: Haus netto ${Math.round(hausNetto)} ` +
@@ -319,6 +322,18 @@ export function berechneBeteiligung({
       `Summe EL-Anspruch der letzten ${jahre} Jahre vor dem Tod (Art. 16a/16b ELG)`,
       elLetzteJahreStand,
       { jahre },
+    ),
+    vermoegensstand: wertMitProvenance(
+      vermoegensstand,
+      'Vermögensstand am Erbfall (flüssig; E10: Stand am Ende der Bewohner-Reihe, sonst übriges Reinvermögen)',
+      stichtag,
+    ),
+    hausImNachlass: wertMitProvenance(
+      weg === 'erbfall' ? hausNetto : 0,
+      weg === 'erbfall'
+        ? `Haus netto im Nachlass: Verkehrswert ${Math.round(verkehrswert)} − Hypothek ${Math.round(hypothek)} (FR-014; E9)`
+        : 'Kein Haus im Nachlass: bei lebzeitiger Übertragung gehört die Liegenschaft dem Kind (FR-014; E9)',
+      stichtag,
     ),
     nachlass,
     rueckerstattung,

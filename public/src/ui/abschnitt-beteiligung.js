@@ -67,15 +67,21 @@ export function rendereAbschnittNachlass(dokument, behaelter, gruppen, optionen 
   kopf.append(kopfZeile);
   tabelle.append(kopf);
 
-  const zeile = dokument.createElement('tr');
-  const nachlassKopf = dokument.createElement('th');
-  nachlassKopf.scope = 'row';
-  nachlassKopf.textContent = 'Nachlass';
-  zeile.append(nachlassKopf);
-  for (const gruppe of gruppen) {
-    setzeWertZelle(dokument, zeile, gruppe.beteiligung.nachlass, undefined, optionen);
-  }
-  tabelle.append(zeile);
+  const zeileFuer = (label, feld) => {
+    const zeile = dokument.createElement('tr');
+    const positionKopf = dokument.createElement('th');
+    positionKopf.scope = 'row';
+    positionKopf.textContent = label;
+    zeile.append(positionKopf);
+    for (const gruppe of gruppen) {
+      setzeWertZelle(dokument, zeile, gruppe.beteiligung[feld], undefined, optionen);
+    }
+    tabelle.append(zeile);
+  };
+
+  zeileFuer('Vermögensstand am Erbfall (flüssig)', 'vermoegensstand');
+  zeileFuer('Haus netto im Nachlass', 'hausImNachlass');
+  zeileFuer('Nachlass', 'nachlass');
   abschnitt.append(tabelle);
 
   haengeBerechnungAn(dokument, abschnitt, optionen);
