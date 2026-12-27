@@ -1,9 +1,10 @@
 // Nachvollziehbarkeit: Quellen je Zahl, Glossar-Verlinkung, Disclaimer —
-// Ticket #2.9, Testdesign Stage 3 T9.1–T9.6 (FR-017, FR-018, NFR-002/003,
+// Ticket #2.9, Testdesign Stage 3 T9.1–T9.7 (FR-017, FR-018, NFR-002/003,
 // C-002/003). Fixture-Modelle stehen in dieser Testdatei (Design §8).
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -513,5 +514,21 @@ test('T9.6: Ergebnisseite verlinkt das Glossar', async () => {
     ergebnis[0],
     /href="glossar\.html"/,
     'kein Glossar-Link im Ergebnisbereich (Infobox) erwartet',
+  );
+});
+
+// T9.7 — Glossar Single Source of Truth: docs/glossary.md ist die einzige
+// Quelle; public/glossar.html und public/src/ui/glossar-daten.js müssen dem
+// generierten Stand entsprechen.
+test('T9.7: Glossar — glossar.html und glossar-daten.js sind aus docs/glossary.md generiert', () => {
+  const lauf = spawnSync(
+    process.execPath,
+    ['scripts/generate-glossar.mjs', '--check'],
+    { cwd: ROOT, encoding: 'utf8' },
+  );
+  assert.equal(
+    lauf.status,
+    0,
+    `Glossar veraltet: ${lauf.stderr || lauf.stdout || lauf.error}`,
   );
 });

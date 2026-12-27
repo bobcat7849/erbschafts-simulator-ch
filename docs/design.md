@@ -1,6 +1,6 @@
 # Design — Erbschafts-Simulator CH
 
-> **Status:** Solution-Design vom 16.12.2026 (Solution-Architect, Stage 2). Verbindliche Quelle: [`docs/requirements.md`](requirements.md) (Commit `17be351`), Glossar: [`docs/glossary.md`](glossary.md), Ursprung und Entscheidungsprotokoll: [bobcat7849/home#2](https://github.com/bobcat7849/home/issues/2). Bei Widerspruch gilt requirements.md; dieses Design entscheidet nur, was die Anforderungen offen lassen — Technik (C-006), Schichten, Datenstrukturen, Daten-Eigentum, Ereignisfolge, Testgerüst — und wiederholt keine Anforderung.
+> **Status:** Solution-Design vom 16.12.2026 (Solution-Architect, Stage 2). Verbindliche Quelle: [`docs/requirements.md`](requirements.md) (Commit `17be351`), Glossar (Single Source of Truth): [`docs/glossary.md`](glossary.md), Ursprung und Entscheidungsprotokoll: [bobcat7849/home#2](https://github.com/bobcat7849/home/issues/2). Bei Widerspruch gilt requirements.md; dieses Design entscheidet nur, was die Anforderungen offen lassen — Technik (C-006), Schichten, Datenstrukturen, Daten-Eigentum, Ereignisfolge, Testgerüst — und wiederholt keine Anforderung.
 
 ## 1 Architekturübersicht
 
@@ -17,6 +17,7 @@ Browser (GitHub Pages, Projektseite /erbschafts-simulator-ch/)
 Node (Entwicklung, CI)
    tests/*.test.js — importiert die Engines direkt (require/import ohne Browser),
    node --test tests/*.test.js (Glob-Form; Verzeichnis-Argument bricht ab, Fleet-Impediment)
+   node scripts/generate-glossar.mjs (Glossar aus docs/glossary.md erzeugen; --check prüft auf Aktualität)
 ```
 
 Datenfluss: Formular → Eingabe-Objekt (`src/eingabe.js`, validiert) → Engines berechnen je Übertragungsweg eine Jahresreihe (Ereignisfolge nach FR-004/E4) → UI rendert die Übersichtstabelle und je Kennzahl einen Abschnitt in deren Reihenfolge (FR-015). Jeder Ergebniswert trägt seine Provenance (Rechtsgrundlage, Parameter, Stichtag) strukturiert mit — je Wert als Tooltip an der Tabellenzelle, zentral sind alle Quellen auf der Seite Quellen ausgewiesen (FR-017, NFR-002).
@@ -27,7 +28,7 @@ Datenfluss: Formular → Eingabe-Objekt (`src/eingabe.js`, validiert) → Engine
 
 Begründung gegen die GitHub-Pages/CI-Constraints:
 
-- **Pages liefert den Checkout 1:1** (NFR-007): der Workflow lädt `public/` als Artefakt — kein Bundler, keine Base-Path-Konfiguration, keine generierten Dateien. Relative Datenlade-URLs via `import.meta.url` funktionieren auf der Projektseite ohne jede Pfadkonfiguration.
+- **Pages liefert den Checkout 1:1** (NFR-007): der Workflow lädt `public/` als Artefakt — kein Bundler, keine Base-Path-Konfiguration, kein Build-Schritt in der CI; die zwei aus `docs/glossary.md` generierten Dateien sind eingecheckt und werden per Test gegen die Quelle geprüft. Relative Datenlade-URLs via `import.meta.url` funktionieren auf der Projektseite ohne jede Pfadkonfiguration.
 - **CI minimal und registry-frei:** `node --test` + Pages-Aktionen; keine `node_modules`, kein Cache, kein `npm ci` — weniger Fehlerflächen genau dort, wo die Fleet-Impediments liegen (Pages-Enablement, Push-Trigger).
 - **Fleet-Prior-Art:** ahv-simulation fährt dasselbe Muster (DOM-freier Kern, `node --test`, null Abhängigkeiten) offline-fähig in der Agent-Umgebung.
 
@@ -40,7 +41,8 @@ Begründung gegen die GitHub-Pages/CI-Constraints:
 | Pfad | Rolle | Anforderungen |
 |---|---|---|
 | `public/index.html` | Eingabeformular + Ergebnisbereich, Deutsch | FR-001–007, FR-015–018, C-005 |
-| `public/glossar.html` | Glossar mit Ankern (aus `docs/glossary.md` gepflegt, statisch) | NFR-003 |
+| `public/glossar.html` | Glossar mit Ankern (generiert aus `docs/glossary.md`, nicht von Hand bearbeiten) | NFR-003 |
+| `public/src/ui/glossar-daten.js` | Generierte Glossar-Daten: Begriffe, Anker, Definitionen, Varianten (Quelle: `docs/glossary.md`) | NFR-003 |
 | `public/quellen.html` | Quellen nach Referenz (Tabellen Referenz/Quelltext/Vollzug), eigene Seite; Navigation Simulator/Glossar/Quellen | FR-017, NFR-002 |
 | `public/anwendung.css` | Stile | — |
 | `public/src/main.js` | Orchestrierung (Berechnen-Knopf, Kantonswechsel, Render) | FR-015, NFR-001 |
@@ -54,8 +56,9 @@ Begründung gegen die GitHub-Pages/CI-Constraints:
 | `public/src/engines/prognose.js` | Ereignisfolge, Jahresreihe ab Heimeintritt bis zum Todesjahr (E11), Szenarienvergleich | FR-004, FR-015, E4, E10, E11 |
 | `public/src/ui/ergebnisse.js` | Übersichtstabelle + Endposition | FR-015, C-004 |
 | `public/src/ui/abschnitt-<bereich>.js` | Detail-Abschnitt je Engine-Ergebnis (transfer, laufende-kosten, pflegeheim, beteiligung) | FR-008–014 |
-| `public/src/ui/terminologie.js` | Fachbegriffe → glossar.html-Anker | NFR-003 |
+| `public/src/ui/terminologie.js` | Terminologie-Funktionen (Glossar-Links, Tooltips, Anker) auf generierten Glossar-Daten | NFR-003 |
 | `public/src/ui/quellen-referenzen.js` | Quelltext und Vollzug je Quellen-Eintrag (Tooltips an Quellenreferenzen) | FR-017, NFR-002 |
+| `scripts/generate-glossar.mjs` | Generator: `docs/glossary.md` → `public/glossar.html` und `public/src/ui/glossar-daten.js` (`--check` für Tests) | NFR-003 |
 | `public/data/kantone/index.json` | Manifest der Kantonsmodelle | NFR-005 |
 | `public/data/kantone/be.json`, `zh.json` | Kantonsmodelle, je Parameter `quelle` + `stand` | C-001, C-002, C-007 |
 | `public/data/bund.json` | Bundesparameter (E7): OKP-Plateaus, Eigenanteil-Deckel, EL-Konstanten, Eigenmietwert-Ende | C-002, C-007 |
