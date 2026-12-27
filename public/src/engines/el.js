@@ -472,9 +472,16 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
       freibetragParam.quelle,
       freibetragParam.stand,
     ),
+    // Durchreichung: liegt die tatsächlich verrechnete Heim-Tagestaxe unter
+    // dem Höchstansatz, nennt die Quelle beide Werte; sonst die BSV-Quelle
+    // des Höchstansatzes allein (Art. 10 Abs. 2 ELG).
     tagestaxeAnrechenbar: wertMitProvenance(
       tagestaxeAnrechenbar,
-      tagestaxeHoechst.quelle,
+      heimTagestaxeChfTag !== undefined && heimTagestaxeChfTag !== null
+        ? `Art. 10 Abs. 2 ELG (SR 831.30): tatsächlich verrechnete ` +
+          `Heim-Tagestaxe CHF ${heimTagestaxeChfTag}/Tag, höchstens ` +
+          `Höchstansatz ${tagestaxeHoechst.wert} (${tagestaxeHoechst.quelle})`
+        : tagestaxeHoechst.quelle,
       tagestaxeHoechst.stand,
       {
         hoechstbetrag: tagestaxeHoechst.wert,
@@ -486,7 +493,11 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
     ),
     tagestaxeJahr: wertMitProvenance(
       tagestaxeJahr,
-      tagestaxeHoechst.quelle,
+      heimTagestaxeChfTag !== undefined && heimTagestaxeChfTag !== null
+        ? `Art. 10 Abs. 2 ELG (SR 831.30): tatsächlich verrechnete ` +
+          `Heim-Tagestaxe CHF ${heimTagestaxeChfTag}/Tag × 365, höchstens ` +
+          `Höchstansatz ${tagestaxeHoechst.wert} (${tagestaxeHoechst.quelle})`
+        : tagestaxeHoechst.quelle,
       tagestaxeHoechst.stand,
       { tage: 365 },
     ),

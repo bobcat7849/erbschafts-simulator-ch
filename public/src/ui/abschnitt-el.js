@@ -153,18 +153,22 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       });
   }
 
-  // Spaltenplan: 'Jahr' plus je Kennzahl eine gemeinsame Spalte oder
-  // Spalten je Weg-Gruppe.
+  // Spaltenplan: 'Jahr', dann die gemeinsamen Spalten (weg-gleiche
+  // Kennzahlen), dann die Weg-Spalten je Gruppe in Gruppenreihenfolge
+  // (alle Erbfall-Spalten, dann alle Schenkung-Spalten, …).
   const spaltenPlan = [{ art: 'jahr' }];
   for (const metrik of METRIKEN) {
     if (metrik.gemeinsam) {
       spaltenPlan.push({ art: 'metrik', metrik, gruppeIndex: 0 });
-    } else {
-      elGruppen.forEach((gruppe, gruppeIndex) => {
-        spaltenPlan.push({ art: 'metrik', metrik, gruppeIndex });
-      });
     }
   }
+  elGruppen.forEach((gruppe, gruppeIndex) => {
+    for (const metrik of METRIKEN) {
+      if (!metrik.gemeinsam) {
+        spaltenPlan.push({ art: 'metrik', metrik, gruppeIndex });
+      }
+    }
+  });
 
   const koerper = dokument.createElement('tbody');
   const formatiereStand = (zeile) => {

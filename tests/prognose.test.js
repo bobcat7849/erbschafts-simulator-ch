@@ -645,11 +645,14 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
   const heimJahrWert =
     (pflegeheim.eigenanteil.wert + pflegeheim.hotellerieBetreuung.wert) * 365;
   // E10: heimkostenChfJahr an die EL-Engine; Stand am Reihenende an Beteiligung.
+  // Die tatsächliche Heim-Tagestaxe wird durchgereicht (wie prognose.js).
   const el = berechneEL({
     eingabe: e,
     kantonModell,
     bundModell,
     heimkostenChfJahr: heimJahrWert,
+    heimTagestaxeChfTag:
+      pflegeheim.eigenanteil.wert + pflegeheim.hotellerieBetreuung.wert,
   });
   const standAmEnde =
     el.reihe.at(-1)?.vermoegensstandEnde?.wert ??
@@ -793,7 +796,7 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
     nachlass: 'Nachlass',
     hausgegenwert: 'Hausgegenwert bei lebzeitiger Übertragung',
     einmaligeSteuernAbgaben: 'Einmalige Steuern/Abgaben',
-    laufendeKostenKumuliert: 'Laufende Kosten kumuliert',
+    laufendeKostenKumuliert: 'Laufende Kosten Liegenschaft',
     heimkostenKumuliert: 'Heimkosten kumuliert',
     elBezugKumuliert: 'EL-Bezug kumuliert',
     beteiligungKind: 'Beteiligung des Kindes',
@@ -833,7 +836,7 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
   assert.equal(erwartet.erbfall.elBezugKumuliert, 0);
   assert.equal(erwartet.erbfall.einmaligeSteuernAbgaben, 0);
   assert.ok(Math.abs(erwartet.erbfall.endposition - 556700) < 1e-6);
-  assert.ok(Math.abs(erwartet.schenkung.elBezugKumuliert - 114407.25) < 1e-6);
+  assert.ok(Math.abs(erwartet.schenkung.elBezugKumuliert - 13634.4) < 1e-6);
   assert.ok(Math.abs(erwartet.schenkung.endposition - 562155.2) < 1e-6);
   assert.equal(erwartet['gemischte-schenkung'].einmaligeSteuernAbgaben, 10800);
   assert.ok(Math.abs(erwartet['gemischte-schenkung'].endposition - 551355.2) < 1e-6);
@@ -993,8 +996,11 @@ test('T8.11: Erbfall 100 000 — 4 Nicht-EL-Jahre Selbstdefizit 4 544.8 → Stan
   assert.ok(Math.abs(prognose.summen.endposition.wert - 638520.8) < 1e-6);
 });
 
-// T8.12 — E10/E11: Schenkung 2027 mit 100 000 Startvermögen.
-test('T8.12: Schenkung 2027, 100 000 — 2028 EL 0, 2029 EL 25 044.71, EL-Bezug 82 465.1124, Nachlass 63 513.0624', () => {
+// T8.12 — E10/E11: Schenkung 2027 mit 100 000 Startvermögen. Durchreichung
+// der tatsächlichen Heim-Tagestaxe (Eigenanteil + Hotellerie 111.52/Tag statt
+// Höchstansatz): Renten + Vermögensverzehr decken die Ausgaben — der EL-Bezug
+// bleibt 0 in allen Jahren, das Vermögen verzehrt sich bis 63 513.0624.
+test('T8.12: Schenkung 2027, 100 000 — EL-Bezug 0, Nachlass 63 513.0624, Endposition 620213.0624', () => {
   const prognose = berechnePrognose({
     eingabe: integrationEingabe({
       weg: 'schenkung',
@@ -1007,11 +1013,10 @@ test('T8.12: Schenkung 2027, 100 000 — 2028 EL 0, 2029 EL 25 044.71, EL-Bezug 
 
   const zeile2028 = zeileFuer(prognose, 2028);
   assert.equal(zeile2028.el.wert, 0);
-  const zeile2029 = zeileFuer(prognose, 2029);
-  assert.ok(Math.abs(zeile2029.el.wert - 25044.71) < 1e-6);
-  assert.ok(
-    Math.abs(prognose.summen.elBezugKumuliert.wert - 82465.1124) < 1e-6,
-  );
+  for (const jahr of [2029, 2030, 2031]) {
+    assert.equal(zeileFuer(prognose, jahr).el.wert, 0, `${jahr}: EL`);
+  }
+  assert.ok(Math.abs(prognose.summen.elBezugKumuliert.wert - 0) < 1e-6);
   assert.ok(Math.abs(prognose.summen.nachlass.wert - 63513.0624) < 1e-6);
 
   const zeile2032 = zeileFuer(prognose, 2032);
@@ -1022,13 +1027,13 @@ test('T8.12: Schenkung 2027, 100 000 — 2028 EL 0, 2029 EL 25 044.71, EL-Bezug 
   assert.equal(zeile2032.eigentuemer, 'kind');
 
   // D6: Endposition = Nachlass + Hausgegenwert − einmalige Steuern − laufende
-  // Kosten − Beteiligung des Kindes (EL-Rückerstattung 23 513.0624).
+  // Kosten − Beteiligung des Kindes (EL-Rückerstattung 0 — kein EL-Bezug).
   assert.ok(
-    Math.abs(prognose.beteiligung.rueckerstattung.wert - 23513.0624) < 1e-6,
+    Math.abs(prognose.beteiligung.rueckerstattung.wert - 0) < 1e-6,
   );
   assert.ok(
-    Math.abs(prognose.summen.endposition.wert - 596700) < 1e-6,
-    `Endposition erwartet 596700, erhalten ${prognose.summen.endposition.wert}`,
+    Math.abs(prognose.summen.endposition.wert - 620213.0624) < 1e-6,
+    `Endposition erwartet 620213.0624, erhalten ${prognose.summen.endposition.wert}`,
   );
 });
 
@@ -1161,19 +1166,19 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     kopfTexte,
     [
       'Jahr',
-      'Vermögensstand (Jahresanfang/-ende) — Erbfall',
-      'Vermögensstand (Jahresanfang/-ende) — Schenkung, Gemischte Schenkung',
-      'Vermögen — Erbfall',
-      'Vermögen — Schenkung, Gemischte Schenkung',
       'Tagestaxe',
       'Auslagen',
       'KVG-Prämie',
       'Ausgaben',
       'Renten',
       'Vermögensverzehr',
+      'Vermögensstand (Jahresanfang/-ende) — Erbfall',
+      'Vermögen — Erbfall',
       'EL-Anspruch — Erbfall',
-      'EL-Anspruch — Schenkung, Gemischte Schenkung',
       'Selbstdefizit — Erbfall',
+      'Vermögensstand (Jahresanfang/-ende) — Schenkung, Gemischte Schenkung',
+      'Vermögen — Schenkung, Gemischte Schenkung',
+      'EL-Anspruch — Schenkung, Gemischte Schenkung',
       'Selbstdefizit — Schenkung, Gemischte Schenkung',
     ],
     `Spaltenplan: ${JSON.stringify(kopfTexte)}`,

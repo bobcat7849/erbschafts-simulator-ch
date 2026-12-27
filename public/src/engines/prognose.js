@@ -167,12 +167,24 @@ export function berechnePrognose({
   }
 
   // EL-Reihe endet vor dem Todesjahr (E11, in allen Wegen gleich). E10:
-  // dynamischer Vermögensverzehr mit heimkostenChfJahr.
+  // dynamischer Vermögensverzehr mit heimkostenChfJahr. Die tatsächlich
+  // verrechnete Heim-Tagestaxe (Eigenanteil + Hotellerie-/Betreuungstaxe,
+  // FR-012) wird durchgereicht: die EL erkennen sie an, höchstens den
+  // kantonalen Höchstansatz (Art. 10 Abs. 2 ELG; el.js rechnet min). Ohne
+  // Aufschlüsselung im Pflegeheim-Ergebnis (nur mit injizierbarem Custom-
+  // heimFn möglich) fällt el.js auf den Höchstansatz zurück.
+  const heimTagestaxeChfTag =
+    pflegeheim &&
+    istZahl(pflegeheim.eigenanteil?.wert) &&
+    istZahl(pflegeheim.hotellerieBetreuung?.wert)
+      ? pflegeheim.eigenanteil.wert + pflegeheim.hotellerieBetreuung.wert
+      : undefined;
   const el = elFn({
     eingabe: eingabeEffektiv,
     kantonModell,
     bundModell,
     heimkostenChfJahr: heimkostenJahr?.wert,
+    heimTagestaxeChfTag,
   });
   const elReiheEffektiv = Array.isArray(el.reihe) ? el.reihe : [];
 

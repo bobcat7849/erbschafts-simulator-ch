@@ -22,7 +22,7 @@ const VERGLEICH_ZEILEN = [
   ['Nachlass', 'nachlass'],
   ['Hausgegenwert bei lebzeitiger Übertragung', 'hausgegenwert'],
   ['Einmalige Steuern/Abgaben', 'einmaligeSteuernAbgaben'],
-  ['Laufende Kosten kumuliert', 'laufendeKostenKumuliert'],
+  ['Laufende Kosten Liegenschaft', 'laufendeKostenKumuliert'],
   ['Heimkosten kumuliert', 'heimkostenKumuliert'],
   ['EL-Bezug kumuliert', 'elBezugKumuliert'],
   ['Beteiligung des Kindes', 'beteiligungKind'],

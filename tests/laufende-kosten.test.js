@@ -259,6 +259,80 @@ function lkFakeDokument() {
 test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
   const dokument = lkFakeDokument();
   const behaelter = dokument.createElement('section');
+  // heimJahr 2027: Eigenmietwert-Effekt weicht 2027/2028 von 2029+ ab
+  // (emEnde 1.1.2029) → die Werte sind je Jahr unterschiedlich → Tabelle.
+  const ergebnisse = [
+    { weg: 'erbfall', ergebnis: berechneLaufendeKosten({
+      eingabe: eingabe({
+        weg: 'erbfall',
+        heimJahr: 2027,
+        wohnrecht: 'wohnrecht-oder-niessbrauch',
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }) },
+    { weg: 'schenkung', ergebnis: berechneLaufendeKosten({
+      eingabe: eingabe({
+        weg: 'schenkung',
+        heimJahr: 2027,
+        wohnrecht: 'wohnrecht-oder-niessbrauch',
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }) },
+    { weg: 'gemischte-schenkung', ergebnis: berechneLaufendeKosten({
+      eingabe: eingabe({
+        weg: 'gemischte-schenkung',
+        heimJahr: 2027,
+        wohnrecht: 'wohnrecht-oder-niessbrauch',
+      }),
+      kantonModell: beFixture(),
+      bundModell: bundFixture(),
+    }) },
+  ];
+  rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnisse);
+
+  const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-laufende-kosten');
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  const kopfZeile = tabelle.kinder
+    .find((kind) => kind.tagName === 'thead')
+    .kinder[0];
+  assert.deepEqual(
+    kopfZeile.kinder.map((zelle) => zelle.textContent),
+    [
+      'Jahr',
+      'Eigentümer je Weg',
+      'Liegenschaftssteuer',
+      'Vermögenssteuer-Effekt',
+      'Eigenmietwert-Effekt',
+      'Unterhalt/Versicherung',
+      'Gesamt',
+      'Hinweis',
+    ],
+  );
+
+  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
+  assert.equal(koerper.kinder.length, ergebnisse[0].ergebnis.reihe.length);
+  // Erbfall: Eigentümer wechselt erst am Erbjahr 2031 (Heim 2027 + 5 − 1,
+  // E11) — die erste Zeile 2027 ist elternteil, Schenkung/gemischte kind.
+  const ersteEigentuemerZelle = koerper.kinder[0].kinder[1].textContent;
+  assert.match(ersteEigentuemerZelle, /Elternteil: Erbfall/);
+  assert.match(ersteEigentuemerZelle, /Kind: Schenkung, Gemischte Schenkung/);
+
+  const summen = section.kinder.find(
+    (kind) => kind.className === 'summe-laufende-kosten',
+  );
+  assert.match(summen.textContent, /Erbfall/);
+  assert.match(summen.textContent, /Schenkung/);
+  assert.match(summen.textContent, /Gemischte Schenkung/);
+});
+
+// T5.2d — Einzeilige Anzeige (datengetrieben): gleiche Werte in allen Jahren
+// (heimJahr 2037 → Eigenmietwert-Effekt 0 in der ganzen Reihe) → eine Zeile
+// mit Eigentümer-Wechsel-Ausweis statt Jahrestabelle.
+test('T5.2d: laufende Kosten je Jahr gleich → eine Zeile statt Tabelle', () => {
+  const dokument = lkFakeDokument();
+  const behaelter = dokument.createElement('section');
   const ergebnisse = [
     { weg: 'erbfall', ergebnis: berechneLaufendeKosten({
       eingabe: eingabe({
@@ -291,38 +365,20 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
   rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnisse);
 
   const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-laufende-kosten');
-  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
-  const kopfZeile = tabelle.kinder
-    .find((kind) => kind.tagName === 'thead')
-    .kinder[0];
-  assert.deepEqual(
-    kopfZeile.kinder.map((zelle) => zelle.textContent),
-    [
-      'Jahr',
-      'Eigentümer je Weg',
-      'Liegenschaftssteuer',
-      'Vermögenssteuer-Effekt',
-      'Eigenmietwert-Effekt',
-      'Unterhalt/Versicherung',
-      'Gesamt',
-      'Hinweis',
-    ],
+  assert.equal(
+    section.kinder.some((kind) => kind.tagName === 'table'),
+    false,
+    'keine Jahrestabelle erwartet',
   );
-
-  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
-  assert.equal(koerper.kinder.length, ergebnisse[0].ergebnis.reihe.length);
-  // Erbfall: Eigentümer wechselt erst am Erbjahr 2041 (Heim 2037 + 5 − 1,
-  // E11) — die erste Zeile 2037 ist elternteil, Schenkung/gemischte kind.
-  const ersteEigentuemerZelle = koerper.kinder[0].kinder[1].textContent;
-  assert.match(ersteEigentuemerZelle, /Elternteil: Erbfall/);
-  assert.match(ersteEigentuemerZelle, /Kind: Schenkung, Gemischte Schenkung/);
-
-  const summen = section.kinder.find(
-    (kind) => kind.className === 'summe-laufende-kosten',
+  const zeile = section.kinder.find(
+    (kind) => kind.className === 'laufende-kosten-einzeilig',
   );
-  assert.match(summen.textContent, /Erbfall/);
-  assert.match(summen.textContent, /Schenkung/);
-  assert.match(summen.textContent, /Gemischte Schenkung/);
+  assert.ok(zeile, 'Einzeiler erwartet');
+  assert.match(zeile.textContent, /pro Jahr/);
+  // Erbfall wechselt am Erbjahr 2041 (Heim 2037 + 5 − 1) zum Kind.
+  assert.match(zeile.textContent, /ab 2041: /);
+  // Quelle-Tooltip bleibt an der Zeile (FR-017).
+  assert.ok(zeile.title.includes('Summe der Komponenten'), 'Quelle-Tooltip');
 });
 
 // T5.3 — Liegenschaftssteuer BE/ZH.
