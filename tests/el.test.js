@@ -280,8 +280,10 @@ test('T6.5a: bewohnt + eigentümlich vor Heimeintritt — Schwelle ohne Haus/Hyp
   assert.equal(mittel.elAnspruch.wert, 8160);
 });
 
-// T6.5b — Nach lebzeitiger Übertragung (Schenkung): Eigentum weg, Haus zählt gar nicht.
-test('T6.5b: nach Schenkung (auch mit Wohnrecht) zählt das Haus weder zur Schwelle noch zum Verzehr → EL 61 660/Jahr', () => {
+// T6.5b — Nach lebzeitiger Übertragung (Schenkung): Eigentum weg, Haus zählt
+// gar nicht; das vorbehaltene Wohnrecht wird kapitalisiert (Modellannahme,
+// Nutzerentscheidung) und kippt mit 250 000 den Anspruch.
+test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohnrecht-Kapitalwert 240 000 kippt den Anspruch → EL 0', () => {
   const ergebnis = berechneEL({
     eingabe: {
       ...eingabe({
@@ -303,10 +305,79 @@ test('T6.5b: nach Schenkung (auch mit Wohnrecht) zählt das Haus weder zur Schwe
   assert.equal(zeile2028.hausEigentuemer, false);
   assert.equal(zeile2028.hausBewohnt, false);
   assert.equal(zeile2028.hausImVermoegen, false);
-  assert.equal(zeile2028.vermoegen.wert, 10000);
-  assert.equal(zeile2028.vermoegenFuerVerzehr.wert, 10000);
-  assert.equal(zeile2028.vermoegensverzehr.wert, 0);
-  assert.equal(zeile2028.elAnspruch.wert, 61660);
+  // Modellannahme: Kapitalwert = 10 × Jahresmietwert (3 % × 800 000 = 24 000).
+  assert.equal(zeile2028.wohnrechtKapitalwert.wert, 240000);
+  assert.match(zeile2028.wohnrechtKapitalwert.quelle, /Modellannahme/);
+  assert.match(zeile2028.vermoegen.quelle, /Wohnrecht-Kapitalwert/);
+  assert.equal(zeile2028.vermoegen.wert, 250000);
+  assert.equal(zeile2028.anspruch.wert, false);
+  assert.equal(zeile2028.elAnspruch.wert, 0);
+  // Ohne Vorbehalt gilt die alte Rechnung weiter (Haus weg, EL 61 660).
+  const ohneWohnrecht = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      uebrigesReinvermoegenChf: 10000,
+      verkehrswertChf: 800000,
+      hypothekChf: 200000,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+  assert.equal(ohneWohnrecht.reihe[0].wohnrechtKapitalwert.wert, 0);
+  assert.equal(ohneWohnrecht.reihe[0].vermoegen.wert, 10000);
+  assert.equal(ohneWohnrecht.reihe[0].elAnspruch.wert, 61660);
+});
+
+// T6.5d — Wohnrecht-Kapitalwert (Modellannahme, Nutzerentscheidung):
+// Erbfall ohne Wirkung; Hinweis im EL-Ergebnis.
+test('T6.5d: Wohnrecht-Kapitalwert im Erbfall ohne Wirkung; Hinweis bei lebzeitiger Übertragung', () => {
+  const erbfallMitWohnrecht = berechneEL({
+    eingabe: {
+      ...eingabe({
+        kanton: 'ZH',
+        weg: 'erbfall',
+        heimJahr: 2028,
+        uebrigesReinvermoegenChf: 10000,
+        verkehrswertChf: 800000,
+        hypothekChf: 200000,
+      }),
+      nutzung: { form: 'selbstbewohnt', wohnrecht: 'wohnrecht-oder-niessbrauch' },
+    },
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+  for (const zeile of erbfallMitWohnrecht.reihe) {
+    assert.equal(zeile.wohnrechtKapitalwert.wert, 0);
+  }
+  assert.equal(
+    erbfallMitWohnrecht.hinweise.some((h) => h.regel === 'wohnrecht-kapitalisierung'),
+    false,
+  );
+
+  const schenkungMitWohnrecht = berechneEL({
+    eingabe: {
+      ...eingabe({
+        kanton: 'ZH',
+        weg: 'schenkung',
+        uebertragungJahr: 2027,
+        heimJahr: 2028,
+        uebrigesReinvermoegenChf: 10000,
+        verkehrswertChf: 800000,
+        hypothekChf: 200000,
+      }),
+      nutzung: { form: 'selbstbewohnt', wohnrecht: 'wohnrecht-oder-niessbrauch' },
+    },
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+  const hinweis = schenkungMitWohnrecht.hinweise.find(
+    (h) => h.regel === 'wohnrecht-kapitalisierung',
+  );
+  assert.ok(hinweis);
+  assert.match(hinweis.text, /240 ?000/);
 });
 
 // T6.5c — Heimeintritt-Übergang (Erbfall-Weg ab Eintrittsjahr): Bewohnung endet,
