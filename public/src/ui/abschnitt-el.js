@@ -239,37 +239,63 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     const zeile = gruppe.el.reihe[0];
     if (!zeile?.vermoegen) continue;
     const stand = zeile.vermoegensstandAnfang?.wert ?? 0;
-    const teile = [`Stand ${formatiereChf(stand)}`];
+    const f = formatiereChf;
+    let berechnungText;
     if (zeile.schenkungAnrechnung?.wert > 0) {
-      teile.push(
-        `Schenkungs-Anrechnung ${formatiereChf(zeile.schenkungAnrechnung.wert)} ` +
-          '(Art. 17e ELV; je Jahr um 10 000 weniger)',
-      );
-    }
-    if (zeile.wohnrechtKapitalwert?.wert > 0) {
-      teile.push(
-        `Wohnrecht-Kapitalwert ` +
-          `${formatiereChf(zeile.wohnrechtKapitalwert.wert)} (Modellannahme)`,
-      );
-    }
-    if (zeile.hausImVermoegen) {
-      const hausAnteil = Math.max(
-        0,
-        zeile.vermoegen.wert -
-          stand -
-          (zeile.schenkungAnrechnung?.wert ?? 0) -
-          (zeile.wohnrechtKapitalwert?.wert ?? 0),
-      );
-      teile.push(`Liegenschaft netto ${formatiereChf(hausAnteil)}`);
+      // Schenkung ausführlich und in einfachen Worten (Nutzerwunsch): das
+      // Haus zählt nicht mehr, aber das Gesetz rechnet so, als wäre es da.
+      const anrechnung = zeile.schenkungAnrechnung;
+      const wohnrecht = zeile.wohnrechtKapitalwert?.wert ?? 0;
+      const basis = anrechnung.schenkungsWert ?? anrechnung.wert;
+      const abzuege = anrechnung.abzuege ?? 0;
+      const teile = [];
+      if (wohnrecht > 0) {
+        teile.push(
+          `Das Recht, selbst weiter zu wohnen, ist selbst ein Vermögenswert: ` +
+            `${f(wohnrecht)} (Modellannahme: 10 × Jahresmietwert, 3 % des Verkehrswerts). `,
+        );
+      }
+      berechnungText =
+        `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr}: Das Haus gehört ` +
+        'dem Kind und zählt nicht mehr zum Vermögen des Elternteils. Das Gesetz ' +
+        'rechnet aber so, als hätte der Elternteil es noch: verschenkt wurden ' +
+        `${f(basis)} (Haus netto minus Wohnrecht-Kapitalwert minus allfällige ` +
+        `Gegenleistung), davon werden je Jahr seit der Schenkung 10 000 abgezogen ` +
+        `(Art. 17e ELV; im Jahr ${zeile.jahr}: ${f(10000 * abzuege)}) — übrig ` +
+        `bleiben ${f(anrechnung.wert)}. ` +
+        teile.join('') +
+        `Und das flüssige Vermögen am Jahresanfang: ${f(stand)}. ` +
+        `Vermögen insgesamt ${f(zeile.vermoegen.wert)} · Vermögensschwelle ` +
+        `${f(zeile.vermoegensschwelle?.wert)} (Art. 9a Abs. 1 ELG): ab der Schwelle ` +
+        'kein EL-Anspruch, die Heimkosten werden selbst bezahlt (Selbstdefizit).';
+    } else {
+      const teile = [`Stand ${f(stand)}`];
+      if (zeile.wohnrechtKapitalwert?.wert > 0) {
+        teile.push(
+          `Wohnrecht-Kapitalwert ` +
+            `${f(zeile.wohnrechtKapitalwert.wert)} (Modellannahme)`,
+        );
+      }
+      if (zeile.hausImVermoegen) {
+        const hausAnteil = Math.max(
+          0,
+          zeile.vermoegen.wert -
+            stand -
+            (zeile.schenkungAnrechnung?.wert ?? 0) -
+            (zeile.wohnrechtKapitalwert?.wert ?? 0),
+        );
+        teile.push(`Liegenschaft netto ${f(hausAnteil)}`);
+      }
+      berechnungText =
+        `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr}: ` +
+        `${teile.join(' + ')} = Vermögen ${f(zeile.vermoegen.wert)} ` +
+        `· Vermögensschwelle ${f(zeile.vermoegensschwelle?.wert)} ` +
+        '(Art. 9a Abs. 1 ELG): ab der Schwelle kein EL-Anspruch, die ' +
+        'Heimkosten werden selbst bezahlt (Selbstdefizit).';
     }
     const berechnung = dokument.createElement('p');
     berechnung.className = 'vermoegen-berechnung';
-    berechnung.textContent =
-      `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr}: ` +
-      `${teile.join(' + ')} = Vermögen ${formatiereChf(zeile.vermoegen.wert)} ` +
-      `· Vermögensschwelle ${formatiereChf(zeile.vermoegensschwelle?.wert)} ` +
-      '(Art. 9a Abs. 1 ELG): ab der Schwelle kein EL-Anspruch, die ' +
-      'Heimkosten werden selbst bezahlt (Selbstdefizit).';
+    berechnung.textContent = berechnungText;
     abschnitt.append(berechnung);
   }
   // Kumuliert-Zeile und Hinweise bewusst nicht gerendert (Nutzerentscheidung);
