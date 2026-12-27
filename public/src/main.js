@@ -179,13 +179,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
       dokument,
       behaelter,
       WEGE.map((weg) => vergleich.wege[weg].transfer),
-      {
-        ...optionen,
-        berechnungen: [
-          ...berechnungenFuer('hausgegenwert'),
-          ...berechnungenFuer('einmaligeSteuernAbgaben'),
-        ],
-      },
+      optionen,
     );
 
     // Weg-unabhängige Abschnitte einmal statt dreifach: die Pflegeheim-

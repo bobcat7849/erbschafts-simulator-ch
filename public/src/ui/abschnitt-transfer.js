@@ -5,7 +5,7 @@
 // benötigt ein Dokument-Objekt.
 
 import { WEG_LABEL } from '../engines/prognose.js';
-import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
+import { formatiereChf } from './ergebnisse.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 
 function formatiereProzent(wert) {
@@ -192,5 +192,4 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
     }
     abschnitt.append(liste);
   }
-  haengeBerechnungAn(dokument, abschnitt, optionen);
 }
