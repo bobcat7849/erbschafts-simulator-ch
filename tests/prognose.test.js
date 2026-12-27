@@ -1240,3 +1240,47 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     'EL-Abschnitt enthält nur noch Titel und Tabelle',
   );
 });
+
+// T8.16b — Nutzerentscheidung: die weg-abhängigen Kennzahlen (Vermögensstand,
+// Vermögen, EL-Anspruch, Selbstdefizit) zeigen immer Weg-Spalten, auch wenn
+// die Werte je Weg-Gruppe identisch sind (100 000-Fixture: kein EL-Bezug).
+test('T8.16b: EL-Tabelle — Weg-Spalten auch bei identischen Werten', () => {
+  const vergleich = berechneVergleich({
+    eingabe: integrationEingabe({ uebrigesReinvermoegenChf: 100000 }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  const elGruppen = [
+    { wege: ['erbfall'], el: vergleich.wege.erbfall.el },
+    {
+      wege: ['schenkung', 'gemischte-schenkung'],
+      el: vergleich.wege.schenkung.el,
+    },
+  ];
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittEl(dokument, behaelter, elGruppen, {});
+
+  const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-el');
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  const kopf = tabelle.kinder.find((kind) => kind.tagName === 'thead');
+  const kopfTexte = kopf.kinder[0].kinder.map((zelle) => zelle.textContent);
+  for (const metrik of [
+    'Vermögensstand (Jahresanfang/-ende)',
+    'Vermögen',
+    'EL-Anspruch',
+    'Selbstdefizit',
+  ]) {
+    for (const gruppe of ['Erbfall', 'Schenkung, Gemischte Schenkung']) {
+      assert.ok(
+        kopfTexte.includes(`${metrik} — ${gruppe}`),
+        `Spalte «${metrik} — ${gruppe}» fehlt: ${JSON.stringify(kopfTexte)}`,
+      );
+    }
+    assert.equal(
+      kopfTexte.filter((text) => text === metrik).length,
+      0,
+      `«${metrik}» darf keine gemeinsame Spalte mehr haben`,
+    );
+  }
+});

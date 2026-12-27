@@ -88,6 +88,9 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   const METRIKEN = [
     {
       spalte: 'Vermögensstand (Jahresanfang/-ende)',
+      // Nutzerentscheidung: weg-abhängige Kennzahlen zeigen immer
+      // Weg-Spalten, auch wenn die Werte je Gruppe identisch sind.
+      wegAbhaengig: true,
       identitaet: (zeile) =>
         JSON.stringify([
           zeile.vermoegensstandAnfang?.wert,
@@ -105,15 +108,15 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
         );
       },
     },
-    { spalte: 'Vermögen', feld: 'vermoegen' },
+    { spalte: 'Vermögen', feld: 'vermoegen', wegAbhaengig: true },
     { spalte: 'Tagestaxe', feld: 'tagestaxeJahr' },
     { spalte: 'Auslagen', feld: 'persoenlicheAuslagen' },
     { spalte: 'KVG-Prämie', feld: 'kvgPraemie' },
     { spalte: 'Ausgaben total', feld: 'ausgaben' },
     { spalte: 'Renten', feld: 'renten' },
     { spalte: 'Vermögensverzehr', feld: 'vermoegensverzehr' },
-    { spalte: 'EL-Anspruch', feld: 'elAnspruch' },
-    { spalte: 'Selbstdefizit', feld: 'selbstdefizit' },
+    { spalte: 'EL-Anspruch', feld: 'elAnspruch', wegAbhaengig: true },
+    { spalte: 'Selbstdefizit', feld: 'selbstdefizit', wegAbhaengig: true },
   ];
   // Identität je Kennzahl: Wert UND Quelle (Rechtsgrundlage) müssen
   // übereinstimmen — sonst zeigen Weg-Spalten die falsche Rechtsgrundlage.
@@ -139,7 +142,8 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   for (const metrik of METRIKEN) {
     metrik.gemeinsam =
       elGruppen.length === 1 ||
-      jahre.every((jahr) => {
+      (!metrik.wegAbhaengig &&
+        jahre.every((jahr) => {
         const identitaet = elGruppen.map((gruppe) => {
           const zeile = zeileFuer(gruppe, jahr);
           return zeile
@@ -149,7 +153,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
             : null;
         });
         return identitaet.every((wert) => wert === identitaet[0]);
-      });
+      }));
   }
 
   // Spaltenplan: 'Jahr', dann die gemeinsamen Spalten (weg-gleiche
