@@ -205,6 +205,32 @@ export function berechnePrognose({
     vermoegensstandChf: standAmEnde,
     liegenschaftswertChf: liegenschaftswertAmEnde,
   });
+  // Verwandtenunterstützung und Sozialhilfe je Heimjahr an die EL-Reihe
+  // hängen (Spalten in der Tabelle «Ergänzungsleistungen und
+  // Verwandtenunterstützung je Jahr»).
+  const verwandtenReihe = Array.isArray(beteiligung?.verwandtenunterstuetzungReihe)
+    ? beteiligung.verwandtenunterstuetzungReihe
+    : [];
+  const sozialhilfeReihe = Array.isArray(beteiligung?.sozialhilfeReihe)
+    ? beteiligung.sozialhilfeReihe
+    : [];
+  const elErgebnis = {
+    ...el,
+    reihe: elReiheEffektiv.map((zeile) => {
+      const verwandtenEintrag = verwandtenReihe.find(
+        (e) => e.jahr === zeile.jahr,
+      );
+      const sozialhilfeEintrag = sozialhilfeReihe.find(
+        (e) => e.jahr === zeile.jahr,
+      );
+      if (!verwandtenEintrag && !sozialhilfeEintrag) return zeile;
+      return {
+        ...zeile,
+        ...(verwandtenEintrag ? { verwandtenunterstuetzung: verwandtenEintrag } : {}),
+        ...(sozialhilfeEintrag ? { sozialhilfe: sozialhilfeEintrag } : {}),
+      };
+    }),
+  };
 
   const lkReihe = Array.isArray(laufendeKosten.reihe)
     ? laufendeKosten.reihe
@@ -277,20 +303,23 @@ export function berechnePrognose({
 
   const beteiligungKindWert =
     numerisch(beteiligung.rueckerstattung) +
-    numerisch(beteiligung.sozialhilfeRueckgriff);
+    numerisch(beteiligung.sozialhilfeRueckgriff) +
+    numerisch(beteiligung.verwandtenunterstuetzung);
   const beteiligungKind = wertMitProvenance(
     beteiligungKindWert,
-    'Beteiligung des Kindes: EL-Rückerstattung durch Erben + Sozialhilfe-Rückgriff (FR-014)',
+    'Beteiligung des Kindes: EL-Rückerstattung durch Erben + Sozialhilfe-Rückgriff + Verwandtenunterstützung (FR-014)',
     spaetesterStand(
       [
         beteiligung.rueckerstattung?.stand,
         beteiligung.sozialhilfeRueckgriff?.stand,
+        beteiligung.verwandtenunterstuetzung?.stand,
       ],
       stichtag,
     ),
   );
 
-  // Endposition am Prognosezeitraum (D6, E10): Vermögen des Nachlasses (bei
+  // Endposition am Prognosezeitraum (E10, Annahme Floor 0/Sozialhilfe):
+  // Vermögen des Nachlasses (bei
   // lebzeitiger Übertragung zusätzlich der Netto-Gegenwert des Hauses, da
   // dieses nicht im Nachlass liegt) minus einmalige Abgaben, kumulierte
   // laufende Kosten und Beteiligung des Kindes. Die jährliche
@@ -317,7 +346,7 @@ export function berechnePrognose({
     beteiligungKindWert;
   const endposition = wertMitProvenance(
     endpositionWert,
-    'Endposition am Prognosezeitraum: Nachlass + Hausgegenwert (lebzeitig) − einmalige Steuern/Abgaben − laufende Kosten − Beteiligung des Kindes (FR-015; E10/D6: jährliche Vermögensänderung steckt im Nachlass, Renten-/EL-Überschuss als konsumiert angenommen)',
+    'Endposition am Prognosezeitraum: Nachlass + Hausgegenwert (lebzeitig) − einmalige Steuern/Abgaben − laufende Kosten − Beteiligung des Kindes (EL-Rückerstattung + Sozialhilfe-Rückgriff + Verwandtenunterstützung; FR-015; E10: jährliche Vermögensänderung steckt im Nachlass — Vermögensstand Floor 0, der ungedeckte Bedarf läuft über Verwandtenunterstützung und Sozialhilfe; Renten-/EL-Überschuss als konsumiert angenommen)',
     spaetesterStand(
       [
         beteiligung.nachlass?.stand,
@@ -358,7 +387,7 @@ export function berechnePrognose({
     transfer,
     laufendeKosten,
     pflegeheim,
-    el,
+    el: elErgebnis,
     beteiligung,
     summen: {
       nachlass: beteiligung.nachlass,

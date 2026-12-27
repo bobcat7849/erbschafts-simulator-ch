@@ -25,11 +25,13 @@
 //   (Verkehrswert − Hypothek − Gegenleistung) zählt zum Reinvermögen der
 //   Schwelle, ab dem 1. Januar des Folgejahres jährlich um 10 000 vermindert,
 //   ohne zeitliches Limit; im Erbfall ohne Wirkung.
-// - D5/D6 (Nutzerentscheidung): reicht das flüssige Vermögen für die
+// - D5/Annahme (Nutzerentscheidung): reicht das flüssige Vermögen für die
 //   ungedeckten Heimkosten nicht, wird die unbewohnte Liegenschaft verwertet;
-//   danach darf der Vermögensstand unter 0 fallen (Schulden aus unbezahlten,
-//   eingeforderten Heimkosten, Art. 17 Abs. 1 ELV, BGE 142 V 311) und wirkt
-//   so an der Vermögensschwelle. Im EL-Jahr friert die Schuld ein.
+//   danach fällt der Vermögensstand höchstens auf 0 (Floor 0). Der ungedeckte
+//   Teil des Selbstdefizits (Restdefizit) wird von Verwandtenunterstützung
+//   und Sozialhilfe getragen (Annahme, siehe beteiligung.js); Kennzeichnung
+//   `sozialhilfe`. Im EL-Jahr deckt EL die laufenden Kosten; der Verzehr wird
+//   auf den Stand begrenzt.
 //
 // Jeder Ergebniswert trägt `{ wert, quelle, stand }`; ungerundet gerechnet,
 // gerundet wird erst in der Anzeige (C-004).
@@ -410,6 +412,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
   let verzehrGrund = null;
   let elAnspruch = 0;
   let selbstdefizit = 0;
+  let restdefizit = 0;
   let verlangteAbbuchung = 0;
   if (anspruchVoraussetzung) {
     verzehrBasis = Math.max(0, vermoegenFuerVerzehr - freibetrag);
@@ -436,23 +439,21 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
   // greift EL (mit Vermögensverzehr). Bei der Schenkung gibt es keine
   // verwertbare Liegenschaft (Haus gehört dem Kind). Die Verwertung läuft nur
   // in der Selbstzahlphase — im EL-Jahr deckt EL die laufenden Heimkosten.
-  const restNachFluessig = Math.max(0, verlangteAbbuchung - stand);
+  const restNachFluessig = Math.max(0, verlangteAbbuchung - Math.max(0, stand));
   const verwertung =
     !anspruchVoraussetzung && restNachFluessig > 0 && hausInSchwelle && hausWert > 0
       ? hausWert
       : 0;
-  // D6 (Nutzerentscheidung): der Stand darf unter 0 fallen — unbezahlte
-  // Heim-Rechnungen laufen zu echten Schulden auf, die eingefordert werden
-  // (Art. 17 Abs. 1 ELV: Schulden mindern das Reinvermögen; BGE 142 V 311:
-  // tatsächlich bestehende, wirtschaftlich belastende Schulden). Sie wirken
-  // damit über den negativen Stand direkt an der Vermögensschwelle. Im
-  // EL-Jahr zahlt EL die laufenden Kosten — die Schuld friert ein; der
-  // Verzehr wird auf den vorhandenen Stand begrenzt.
-  const abbuchung = anspruchVoraussetzung
-    ? Math.min(verlangteAbbuchung, Math.max(0, stand))
-    : verlangteAbbuchung;
-  const restdefizit = 0;
-  const vermoegensstandEnde = stand + verwertung - abbuchung;
+  // Annahme (Nutzerentscheidung): der Vermögensstand bleibt >= 0 (Floor 0).
+  // Der ungedeckte Teil des Selbstdefizits (Restdefizit) wird von
+  // Verwandtenunterstützung und Sozialhilfe getragen (beteiligung.js).
+  // Im EL-Jahr deckt EL die laufenden Kosten; der Verzehr ist auf den
+  // vorhandenen Stand begrenzt.
+  const verfuegbar = Math.max(0, stand) + verwertung;
+  const abbuchung = Math.min(verlangteAbbuchung, verfuegbar);
+  restdefizit =
+    !anspruchVoraussetzung ? Math.max(0, verlangteAbbuchung - verfuegbar) : 0;
+  const vermoegensstandEnde = Math.max(0, verfuegbar - abbuchung);
   const liegenschaftswertEnde = eigentuemer
     ? Math.max(0, hausWert - verwertung)
     : 0;
@@ -470,14 +471,14 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
       stand: summenStand,
     });
   }
-  if (vermoegensstandEnde < 0) {
+  if (restdefizit > 0) {
     kennzeichnung.push({
-      art: 'schulden',
+      art: 'sozialhilfe',
       text:
-        `Schulden: CHF ${Math.round(-vermoegensstandEnde)} unbezahlte Heimkosten ` +
-        '(laufend eingefordert); Schulden mindern das Reinvermögen (D6, Nutzerentscheidung).',
+        `Vermögen aufgebraucht: CHF ${Math.round(restdefizit)} ungedeckter Bedarf ` +
+        '(Verwandtenunterstützung und Sozialhilfe; Annahme, Vermögensstand bleibt bei 0).',
       quelle:
-        'Art. 17 Abs. 1 ELV (SR 831.301); BGE 142 V 311; docs/design.md §5 (D6: Schulden)',
+        'docs/design.md §5 (E10: Vermögensstand Floor 0; Sozialhilfe-Annahme)',
       stand: summenStand,
     });
   }
@@ -695,7 +696,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
     ),
     vermoegensstandEnde: wertMitProvenance(
       vermoegensstandEnde,
-      'Vermögensstand Jahresende: Stand Jahresanfang + Verwertungserlös − Abbuchung; unter 0 = Schulden aus unbezahlten Heimkosten (E10, D5/D6)',
+      'Vermögensstand Jahresende: Stand Jahresanfang + Verwertungserlös − Abbuchung, mindestens 0 (E10; Annahme: Floor 0)',
       summenStand,
     ),
     liegenschaftswertEnde: wertMitProvenance(
@@ -715,7 +716,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
     ),
     restdefizit: wertMitProvenance(
       restdefizit,
-      'Restdefizit (D6: 0 — ungedeckte Heimkosten laufen als Schulden im Vermögensstand auf)',
+      'Restdefizit: ungedeckter Teil des Selbstdefizits nach Verbrauch des Vermögens (Annahme: Verwandtenunterstützung und Sozialhilfe tragen den Rest)',
       summenStand,
     ),
     kennzeichnung,

@@ -195,22 +195,6 @@ test('T1.9: index.html lädt /feedback.js genau einmal direkt vor </body>', asyn
   );
 });
 
-// T1.10 — Quellen und Stichtage auf eigener Seite (FR-017): Sektion + Loader.
-test('T1.10: quellen.html zeigt die Sektion «Quellen und Stichtage» und lädt quellen.js', async () => {
-  const quellen = await readFile(path.join(PUBLIC, 'quellen.html'), 'utf8');
-  assert.match(quellen, /id="quellen-und-stichtage"/);
-  assert.match(quellen, /<h2>Quellen und Stichtage<\/h2>/);
-  assert.match(quellen, /id="quellen-inhalt"/);
-  assert.match(quellen, /<script src="quellen\.js"><\/script>/);
-  const glossar = await readFile(path.join(PUBLIC, 'glossar.html'), 'utf8');
-  assert.doesNotMatch(glossar, /id="quellen-und-stichtage"/);
-  assert.doesNotMatch(glossar, /glossar\.js/);
-  const quellenJs = await readFile(path.join(PUBLIC, 'quellen.js'), 'utf8');
-  assert.match(quellenJs, /data\/bund\.json/);
-  assert.match(quellenJs, /data\/kantone\/be\.json/);
-  assert.match(quellenJs, /data\/kantone\/zh\.json/);
-});
-
 // T1.11 — Navigation zwischen Simulator, Glossar und Quellen (Nutzerwunsch).
 test('T1.11: Simulator, Glossar und Quellen sind gegenseitig über die Seitennavigation verlinkt', async () => {
   const seiten = {
@@ -232,6 +216,27 @@ test('T1.11: Simulator, Glossar und Quellen sind gegenseitig über die Seitennav
         nav[0],
         new RegExp(`<a href="${ziel.replaceAll('.', '\\.')}">`),
         `Link auf ${ziel} fehlt in der Navigation von ${datei}`,
+      );
+    }
+  }
+});
+
+// T1.12 — Quellen nach Referenz in Tabellenform (Nutzerwunsch): Referenz | Quelltext | Vollzug.
+test('T1.12: quellen.html stellt die Quellen nach Referenz als Tabellen mit Referenz, Quelltext und Vollzug dar', async () => {
+  const quellen = await readFile(path.join(PUBLIC, 'quellen.html'), 'utf8');
+  const tabellen = quellen.match(/<table class="tabelle-quellen">[\s\S]*?<\/table>/g) ?? [];
+  assert.ok(tabellen.length > 0, 'keine Quellen-Tabellen gefunden');
+  for (const tabelle of tabellen) {
+    assert.match(tabelle, /<thead>[\s\S]*?<th scope="col">Referenz<\/th>/);
+    assert.match(tabelle, /<thead>[\s\S]*?<th scope="col">Quelltext<\/th>/);
+    assert.match(tabelle, /<thead>[\s\S]*?<th scope="col">Vollzug<\/th>/);
+    const zeilen = tabelle.split('</thead>')[1]?.match(/<tr>[\s\S]*?<\/tr>/g) ?? [];
+    assert.ok(zeilen.length > 0, 'Tabelle ohne Quellen-Zeile');
+    for (const zeile of zeilen) {
+      assert.match(
+        zeile,
+        /<th scope="row">[^<]+<\/th><td>[\s\S]*?<\/td><td>[\s\S]*?<\/td>/,
+        'Quellen-Zeile ohne Nummer, Quelltext oder Vollzug',
       );
     }
   }

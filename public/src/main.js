@@ -44,6 +44,13 @@ export function sammleRohEingabe(form) {
       pkRenteChfJahr: formWert(form, 'pkRenteChfJahr'),
       uebrigesReinvermoegenChf: formWert(form, 'uebrigesReinvermoegenChf'),
     },
+    kind: {
+      einkommenChfJahr: formWert(form, 'kindEinkommenChfJahr'),
+      vermoegenChf: formWert(form, 'kindVermoegenChf'),
+      alter: formWert(form, 'kindAlter'),
+      haushalt: formWert(form, 'kindHaushalt'),
+      kinderImHaushalt: formWert(form, 'kindKinderImHaushalt'),
+    },
     nutzung: {
       wohnrecht:
         formWert(form, 'wohnrecht') === 'Mit vorbehaltenem Wohnrecht'

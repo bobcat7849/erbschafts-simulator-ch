@@ -316,6 +316,7 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
       'Unterhalt/Versicherung',
       'Gesamt',
       'Hinweis',
+      'Quelle',
     ],
   );
 

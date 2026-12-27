@@ -829,10 +829,11 @@ test('T6.14b: flüssiges Vermögen 0 — Erbfall verwertet das Haus, Schenkung b
     assert.ok(Math.abs(zeile.vermoegensstandEnde.wert - erwartet) < 1e-6, `${zeile.jahr}`);
   }
 
-  // Schenkung (D6): der flüssige Stand darf unter 0 fallen — unbezahlte
-  // Heim-Rechnungen laufen als Schulden auf, die das Reinvermögen mindern
-  // (Art. 17 Abs. 1 ELV, BGE 142 V 311). Die Anrechnung sinkt weiter um
-  // 10 000/Jahr (Art. 17e ELV); das Vermögen der Schwelle = Stand + Anrechnung.
+  // Schenkung (Annahme Floor 0): das Vermögen bleibt bei 0; der ungedeckte
+  // Teil des Selbstdefizits (Restdefizit) wird von Verwandtenunterstützung
+  // und Sozialhilfe getragen (beteiligung.js). Die Anrechnung sinkt weiter
+  // um 10 000/Jahr (Art. 17e ELV); das Vermögen der Schwelle = Stand +
+  // Anrechnung.
   const schenkung = berechneEL({
     eingabe: eingabe({
       kanton: 'BE',
@@ -853,19 +854,27 @@ test('T6.14b: flüssiges Vermögen 0 — Erbfall verwertet das Haus, Schenkung b
   for (let index = 1; index < anrechnungen.length; index += 1) {
     assert.equal(anrechnungen[index], anrechnungen[index - 1] - 10000);
   }
-  let schulden = 0;
   for (const zeile of schenkung.reihe) {
     assert.equal(zeile.vermoegen.wert, zeile.vermoegensstandAnfang.wert + zeile.schenkungAnrechnung.wert);
-    // Schulden wachsen je Jahr um das Selbstdefizit (kein verwertbares Vermögen).
-    schulden += zeile.selbstdefizit.wert;
-    assert.ok(
-      Math.abs(zeile.vermoegensstandEnde.wert + schulden) < 1e-6,
-      `${zeile.jahr}: Stand = −Schulden`,
+    // Je Jahr steht der ungedeckte Teil des Selbstdefizits als Restdefizit
+    // bereit (kein verwertbares Vermögen); der Vermögensstand bleibt bei 0.
+    assert.equal(
+      zeile.vermoegensstandEnde.wert,
+      0,
+      `${zeile.jahr}: Vermögensstand bleibt bei 0`,
     );
-    assert.equal(zeile.restdefizit.wert, 0);
     assert.ok(
+      Math.abs(zeile.restdefizit.wert - zeile.selbstdefizit.wert) < 1e-6,
+      `${zeile.jahr}: Restdefizit ${zeile.restdefizit.wert} ≠ Selbstdefizit ${zeile.selbstdefizit.wert}`,
+    );
+    assert.ok(
+      zeile.kennzeichnung.some((k) => k.art === 'sozialhilfe'),
+      `${zeile.jahr}: Kennzeichnung sozialhilfe fehlt`,
+    );
+    assert.equal(
       zeile.kennzeichnung.some((k) => k.art === 'schulden'),
-      `${zeile.jahr}: Kennzeichnung schulden fehlt`,
+      false,
+      `${zeile.jahr}: keine Schulden-Kennzeichnung mehr`,
     );
   }
 });

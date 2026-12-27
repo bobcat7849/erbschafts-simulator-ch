@@ -32,10 +32,12 @@ export const AHV_IV_PLAUSIBILITAETSQUELLE = {
 // sind als Modellannahmen dokumentiert (C-001).
 const STANDARD_PFLEGESTUFE = 6;
 const STANDARD_HOTELLERIE_BETREUUNG_CHF_TAG = 100;
+const STANDARD_KIND_ALTER = 50;
 
 export const KANTONE = ['BE', 'ZH'];
 export const WOHNRECHT_VARIANTEN = ['keins', 'wohnrecht'];
 export const BEMESSUNGSSATZ_MODI = ['kanton', 'eigener-satz'];
+export const KIND_HAUSHALTE = ['alleinstehend', 'verheiratet'];
 
 // Kaufmännische Rundung auf ganze Franken, nur für die Anzeige (C-004).
 export function rundeChf(betrag) {
@@ -65,6 +67,7 @@ export function normalisiereEingabe(roh = {}) {
   const uebertragung = quelle.uebertragung ?? {};
   const heimEintritt = quelle.heimEintritt ?? {};
   const finanz = quelle.finanz ?? {};
+  const kind = quelle.kind ?? {};
   const nutzung = quelle.nutzung ?? {};
   const annahmen = quelle.annahmen ?? {};
 
@@ -127,6 +130,13 @@ export function normalisiereEingabe(roh = {}) {
       ahvIvRenteChfJahr: zuZahl(finanz.ahvIvRenteChfJahr, 0),
       pkRenteChfJahr: zuZahl(finanz.pkRenteChfJahr, 0),
       uebrigesReinvermoegenChf: zuZahl(finanz.uebrigesReinvermoegenChf, 0),
+    },
+    kind: {
+      einkommenChfJahr: zuZahl(kind.einkommenChfJahr, 0),
+      vermoegenChf: zuZahl(kind.vermoegenChf, 0),
+      alter: zuZahl(kind.alter, STANDARD_KIND_ALTER),
+      haushalt: kind.haushalt ?? 'alleinstehend',
+      kinderImHaushalt: zuZahl(kind.kinderImHaushalt, 0),
     },
     nutzung: {
       form: 'selbstbewohnt',
@@ -203,6 +213,38 @@ export function validiereEingabe(roh = {}) {
     f.uebrigesReinvermoegenChf < 0
   ) {
     melde('finanz.uebrigesReinvermoegenChf', 'Übriges Reinvermögen darf nicht negativ sein.');
+  }
+
+  const k = eingabe.kind;
+  if (!Number.isFinite(k.einkommenChfJahr) || k.einkommenChfJahr < 0) {
+    melde(
+      'kind.einkommenChfJahr',
+      'Steuerbares Einkommen des Kindes darf nicht negativ sein.',
+    );
+  }
+  if (!Number.isFinite(k.vermoegenChf) || k.vermoegenChf < 0) {
+    melde(
+      'kind.vermoegenChf',
+      'Steuerbares Vermögen des Kindes darf nicht negativ sein.',
+    );
+  }
+  if (!Number.isInteger(k.alter) || k.alter < 18 || k.alter > 120) {
+    melde(
+      'kind.alter',
+      'Alter des Kindes muss eine ganze Zahl von 18 bis 120 Jahren sein.',
+    );
+  }
+  if (!KIND_HAUSHALTE.includes(k.haushalt)) {
+    melde(
+      'kind.haushalt',
+      'Haushalt des Kindes muss «alleinstehend» oder «verheiratet» sein.',
+    );
+  }
+  if (!Number.isInteger(k.kinderImHaushalt) || k.kinderImHaushalt < 0) {
+    melde(
+      'kind.kinderImHaushalt',
+      'Kinder im Haushalt des Kindes müssen eine ganze Zahl ab 0 sein.',
+    );
   }
 
   if (!WOHNRECHT_VARIANTEN.includes(eingabe.nutzung.wohnrecht)) {

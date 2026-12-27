@@ -5,6 +5,7 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
+import { quelleZelle } from './quellen-referenzen.js';
 
 const EIGENTUEMER_LABEL = {
   elternteil: 'Elternteil',
@@ -135,6 +136,7 @@ export function rendereAbschnittLaufendeKosten(
       textOverride ? null : wertObjekt,
       optionen,
     );
+    tr.append(quelleZelle(dokument, '—'));
     tbody.append(tr);
   };
 
@@ -142,7 +144,7 @@ export function rendereAbschnittLaufendeKosten(
     const erstes = erste.reihe[0];
     const kopf = dokument.createElement('thead');
     const kopfZeile = dokument.createElement('tr');
-    for (const spalte of ['Position', 'Wert (alle Übertragungswege)']) {
+    for (const spalte of ['Position', 'Wert (alle Übertragungswege)', 'Quelle']) {
       const th = dokument.createElement('th');
       th.textContent = spalte;
       kopfZeile.append(th);
@@ -181,6 +183,7 @@ export function rendereAbschnittLaufendeKosten(
       'Unterhalt/Versicherung',
       'Gesamt',
       'Hinweis',
+      'Quelle',
     ]) {
       const th = dokument.createElement('th');
       th.textContent = spalte;
@@ -208,6 +211,7 @@ export function rendereAbschnittLaufendeKosten(
         setzeZelle(dokument, tr, formatiereChf(komponente.wert), provenanz, optionen);
       }
       setzeZelle(dokument, tr, zeile.kennzeichnung?.text ?? '');
+      tr.append(quelleZelle(dokument, '—'));
       koerper.append(tr);
     }
     tabelle.append(koerper);

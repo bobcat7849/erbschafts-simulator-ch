@@ -1,10 +1,12 @@
-// public/src/ui/abschnitt-el.js — Ergebnis-Abschnitt Ergänzungsleistungen:
-// EINE Tabelle über alle Übertragungswege, Zeile je Jahr; weg-abhängige
-// Kennzahlen (Vermögensstand, Vermögen, Verzehr, EL, Selbstdefizit) als
-// Spalten je Weg-Gruppe, weg-gleiche Kennzahlen gemeinsam (FR-013; C-004
-// Anzeige ganze Franken). DOM-frei importierbar; benötigt ein Dokument-Objekt.
+// public/src/ui/abschnitt-el.js — Ergebnis-Abschnitt Ergänzungsleistungen und
+// Verwandtenunterstützung: EINE Tabelle über alle Übertragungswege, Zeile je
+// Jahr; weg-abhängige Kennzahlen (Vermögensstand, Vermögen, Verzehr, EL,
+// Selbstdefizit, Verwandtenunterstützung, Sozialhilfe) als Spalten je
+// Weg-Gruppe, weg-gleiche Kennzahlen gemeinsam (FR-013, E12; C-004 Anzeige
+// ganze Franken). DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
 import { formatiereChf } from './ergebnisse.js';
+import { quelleZelle } from './quellen-referenzen.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 import { WEG_LABEL } from '../engines/prognose.js';
 import { setzeZelle, wertZelle } from './abschnitt-pflegeheim.js';
@@ -46,11 +48,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     gruppe.wege.map((weg) => WEG_LABEL[weg] ?? weg).join(', ');
 
   const titel = dokument.createElement('h3');
-  titel.textContent =
-    '6 · Ergänzungsleistungen je Jahr' +
-    (optionen.pflegestufe !== undefined && optionen.pflegestufe !== null
-      ? ` — Pflegestufe ${optionen.pflegestufe}`
-      : '');
+  titel.textContent = '6 · Ergänzungsleistungen und Verwandtenunterstützung je Jahr';
   abschnitt.append(titel);
 
   const elTabelle = dokument.createElement('table');
@@ -62,10 +60,10 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   const spaltenTooltips = {
     'Jahr':
       'Kalenderjahr des Prognosezeitraums (Heimeintrittsjahr bis Erbjahr, E11).',
-    'Vermögensstand (Jahresanfang/-ende)':
-      findeTerminologieEintrag('Vermögensstand')?.definition,
-    'Vermögen EL':
-      'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand, Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV), plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht, das vorbehaltene Wohnrecht wird nicht angerechnet.',
+    'Vermögensstand Elternteil (Jahresanfang/-ende)':
+      findeTerminologieEintrag('Vermögensstand Elternteil')?.definition,
+    'Vermögen EL (Elternteil)':
+      findeTerminologieEintrag('Vermögen EL')?.definition,
     'Tagestaxe': findeTerminologieEintrag('EL-Tageshöchstbetrag')?.definition,
     'Auslagen':
       'Persönliche Auslagen des Bewohners, kantonaler Satz pro Monat × 12 Monate (Art. 10 Abs. 2 ELG).',
@@ -80,6 +78,9 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     'EL-Anspruch':
       'EL-Anspruch des Jahres: anerkannte Ausgaben abzüglich anrechenbarer Einnahmen (Renten und Vermögensverzehr); nur mit Vermögen unter der Schwelle (Art. 9a und 10 ELG).',
     'Selbstdefizit': findeTerminologieEintrag('Selbstdefizit')?.definition,
+    'Verwandtenunterstützung':
+      findeTerminologieEintrag('Verwandtenunterstützung')?.definition,
+    'Sozialhilfe': findeTerminologieEintrag('Sozialhilfe')?.definition,
   };
 
   // Weg-abhängige Kennzahlen erhalten Spalten je Weg-Gruppe, weg-gleiche
@@ -87,7 +88,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   // den Werten abgeleitet, nicht fest verdrahtet.
   const METRIKEN = [
     {
-      spalte: 'Vermögensstand (Jahresanfang/-ende)',
+      spalte: 'Vermögensstand Elternteil (Jahresanfang/-ende)',
       // Nutzerentscheidung: weg-abhängige Kennzahlen zeigen immer
       // Weg-Spalten, auch wenn die Werte je Gruppe identisch sind.
       wegAbhaengig: true,
@@ -108,7 +109,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
         );
       },
     },
-    { spalte: 'Vermögen EL', feld: 'vermoegen', wegAbhaengig: true },
+    { spalte: 'Vermögen EL (Elternteil)', feld: 'vermoegen', wegAbhaengig: true },
     { spalte: 'Tagestaxe', feld: 'tagestaxeJahr' },
     { spalte: 'Auslagen', feld: 'persoenlicheAuslagen' },
     { spalte: 'KVG-Prämie', feld: 'kvgPraemie' },
@@ -117,6 +118,12 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     { spalte: 'Vermögensverzehr', feld: 'vermoegensverzehr' },
     { spalte: 'EL-Anspruch', feld: 'elAnspruch', wegAbhaengig: true },
     { spalte: 'Selbstdefizit', feld: 'selbstdefizit', wegAbhaengig: true },
+    {
+      spalte: 'Verwandtenunterstützung',
+      feld: 'verwandtenunterstuetzung',
+      wegAbhaengig: true,
+    },
+    { spalte: 'Sozialhilfe', feld: 'sozialhilfe', wegAbhaengig: true },
   ];
   // Identität je Kennzahl: Wert UND Quelle (Rechtsgrundlage) müssen
   // übereinstimmen — sonst zeigen Weg-Spalten die falsche Rechtsgrundlage.
@@ -186,8 +193,8 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     if (metrik.render) {
       metrik.render(dokument2, tr, zeile);
     } else if (
-      metrik.feld === 'selbstdefizit' &&
-      !(zeile.selbstdefizit && Number.isFinite(zeile.selbstdefizit.wert))
+      !zeile[metrik.feld] ||
+      !Number.isFinite(zeile[metrik.feld].wert)
     ) {
       setzeZelle(dokument2, tr, '—');
     } else {
@@ -203,9 +210,15 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       if (tooltip) th.title = tooltip;
     } else {
       const metrik = spalte.metrik;
+      const label =
+        metrik.spalte === 'Tagestaxe' &&
+        optionen.pflegestufe !== undefined &&
+        optionen.pflegestufe !== null
+          ? `Tagestaxe (Pflegestufe ${optionen.pflegestufe})`
+          : metrik.spalte;
       th.textContent = metrik.gemeinsam
-        ? metrik.spalte
-        : `${metrik.spalte} — ${gruppeLabel(elGruppen[spalte.gruppeIndex])}`;
+        ? label
+        : `${label} — ${gruppeLabel(elGruppen[spalte.gruppeIndex])}`;
       const tooltip = spaltenTooltips[metrik.spalte];
       if (tooltip) th.title = tooltip;
     }
@@ -319,16 +332,14 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     const praxisZelle = dokument.createElement('td');
     praxisZelle.textContent = praxis;
     zeile.append(praxisZelle);
-    const quelleZelle = dokument.createElement('td');
-    quelleZelle.textContent = quelle;
-    zeile.append(quelleZelle);
+    zeile.append(quelleZelle(dokument, quelle));
     vermoegenTabelle.append(zeile);
   };
 
   vermoegenZeile(
-    'Flüssiges Vermögen am Jahresanfang',
+    'Vermögensstand Elternteil am Jahresanfang',
     (zeile) => f(zeile?.vermoegensstandAnfang?.wert),
-    'Eingabe: übriges Reinvermögen; E10 (Jahresraster)',
+    'ELG Art. 9a Abs. 1',
     'Was vom eingetragenen Vermögen übrig ist — nach den bisherigen Selbstzahlungen der Heimkosten (E10).',
     'übriges Reinvermögen − bisherige Selbstzahlungen der Heimkosten',
     'Die EL-Stellen zählen die ausgewiesenen Konten am ersten Tag des Bezugsmonats (Art. 2 Abs. 2 ELV).',
@@ -339,7 +350,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       zeile?.schenkungAnrechnung?.wert > 0
         ? f(zeile.schenkungAnrechnung.wert)
         : '—',
-    'Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG; Abbau je 10 000: Art. 17e ELV',
+    'ELG Art. 9a Abs. 3 / ELG Art. 11a Abs. 2 / ELV Art. 17e',
     'Das verschenkte Haus wird so gerechnet, als hätte der Elternteil es noch: ' +
       'Basis = Haus netto (Verkehrswert − Hypothek) − Gegenleistung; im ' +
       'Schenkungsjahr und im Folgejahr voll, danach je Jahr 10 000 weniger ' +
@@ -363,7 +374,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       );
       return f(hausAnteil);
     },
-    'Art. 9a Abs. 2 ELG (SR 831.30)',
+    'ELG Art. 9a Abs. 2',
     'Nur solange der Elternteil Eigentümer ist und nicht mehr selbst wohnt: ' +
       'Verkehrswert − Hypothek.',
     liegenschaftBerechnung,
@@ -373,15 +384,9 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       'Heimkosten nicht, wird die Liegenschaft verwertet (Sozialhilfe-Praxis verlangt Verwertung) und der Erlös zahlt die Heimkosten weiter.',
   );
   vermoegenZeile(
-    'Vermögen (Summe)',
+    'Vermögen EL (Elternteil, Summe)',
     (zeile) => f(zeile?.vermoegen?.wert),
-    'Art. 9a Abs. 1 ELG',
-  );
-  vermoegenZeile(
-    'Vermögensschwelle',
-    (zeile) => f(zeile?.vermoegensschwelle?.wert),
-    (ersteZeileVon(elGruppen[0])?.vermoegensschwelle?.quelle) ??
-      'Art. 9a Abs. 1 ELG',
+    'ELG Art. 9a Abs. 1; ELG Art. 9a Abs. 2; ELG Art. 9a Abs. 3 / ELG Art. 11a Abs. 2 / ELV Art. 17e',
   );
   abschnitt.append(vermoegenTabelle);
   // Kumuliert-Zeile und Hinweise bewusst nicht gerendert (Nutzerentscheidung);

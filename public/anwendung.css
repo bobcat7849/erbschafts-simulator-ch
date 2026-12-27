@@ -174,7 +174,8 @@ section {
 .tabelle-el,
 .tabelle-beteiligung,
 .tabelle-nachlass,
-.tabelle-vermoegen {
+.tabelle-vermoegen,
+.tabelle-quellen {
   border-collapse: collapse;
   width: 100%;
   margin: 0.75rem 0;
@@ -196,7 +197,9 @@ section {
 .tabelle-nachlass th,
 .tabelle-nachlass td,
 .tabelle-vermoegen th,
-.tabelle-vermoegen td {
+.tabelle-vermoegen td,
+.tabelle-quellen th,
+.tabelle-quellen td {
   border: 1px solid var(--farbe-rand);
   padding: 0.35rem 0.5rem;
   text-align: left;

@@ -18,44 +18,44 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Erb-/Schenkungssteuer',
     anker: 'erb-schenkungssteuer',
     definition:
-      'Gemeinsame Position für die kantonale Steuer auf dem Erwerb von Todes wegen (Erbschaftssteuer) bzw. auf unentgeltliche Zuwendungen unter Lebenden (Schenkungssteuer); direkte Nachkommen sind in Bern und Zürich befreit.',
+      'Gemeinsame Position für die kantonale Steuer auf dem Erwerb von Todes wegen (Erbschaftssteuer) bzw. auf unentgeltliche Zuwendungen unter Lebenden (Schenkungssteuer).',
   },
   {
     begriff: 'Schenkung',
     anker: 'schenkung',
     definition:
-      'Unentgeltliche Übertragung des Hauses zu Lebzeiten (Art. 239 OR); steuerbar am Liegenschaftsort.',
+      'Unentgeltliche Übertragung des Hauses zu Lebzeiten; steuerbar am Liegenschaftsort.',
   },
   {
     begriff: 'Gemischte Schenkung',
     anker: 'gemischte-schenkung',
     varianten: ['gemischte Schenkung'],
     definition:
-      'Übertragung gegen Gegenleistung, die unter dem Verkehrswert liegt; die nicht gedeckte Differenz gilt als Zuwendung (Vermutung ab ca. 25 % Differenz, BGE 2C_785/2020). Ein symbolischer Kaufpreis («1-CHF-Schenkung») gilt substanzbezogen als gemischte Schenkung und schützt nicht vor Steuer oder EL-Anrechnung.',
+      'Übertragung gegen Gegenleistung, die unter dem Verkehrswert liegt; die nicht gedeckte Differenz gilt als Zuwendung. Ein symbolischer Kaufpreis («1-CHF-Schenkung») gilt substanzbezogen als gemischte Schenkung und schützt nicht vor Steuer oder EL-Anrechnung.',
   },
   {
     begriff: 'Erbvorbezug',
     anker: 'erbvorbezug',
     definition:
-      'Lebzeitige Zuwendung an einen künftigen gesetzlichen Erben, die im Erbfall auf dessen Erbteil angerechnet (ausgeglichen) wird (Art. 626/627 ZGB).',
+      'Lebzeitige Zuwendung an einen künftigen gesetzlichen Erben, die im Erbfall auf dessen Erbteil angerechnet (ausgeglichen) wird.',
   },
   {
     begriff: 'Pflichtteil',
     anker: 'pflichtteil',
     definition:
-      'Nicht entziehbarer Mindesterbteil von Nachkommen und Ehegatten; seit 1.1.2023 die Hälfte des gesetzlichen Erbanspruchs (Art. 470/471 ZGB).',
+      'Nicht entziehbarer Mindesterbteil von Nachkommen und Ehegatten.',
   },
   {
     begriff: 'Erbschaftssteuer',
     anker: 'erbschaftssteuer',
     definition:
-      'Kantionale (teils gemeindliche) Steuer auf dem Erwerb von Todes wegen; direkte Nachkommen in Bern und Zürich befreit.',
+      'Kantonale (teils gemeindliche) Steuer auf dem Erwerb von Todes wegen.',
   },
   {
     begriff: 'Schenkungssteuer',
     anker: 'schenkungssteuer',
     definition:
-      'Kantionale (teils gemeindliche) Steuer auf unentgeltlichen Zuwendungen unter Lebenden; meist gleicher Tarif wie bei der Erbschaftssteuer.',
+      'Kantonale (teils gemeindliche) Steuer auf unentgeltlichen Zuwendungen unter Lebenden; meist gleicher Tarif wie bei der Erbschaftssteuer.',
   },
   {
     begriff: 'Bemessungssatz',
@@ -67,7 +67,7 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Steuerwert',
     anker: 'steuerwert',
     definition:
-      'Von der Steuerbehörde für die Vermögenssteuer angesetzter Wert der Liegenschaft; heisst im Kanton Bern «amtlicher Wert». Bern bemisst die Erb-/Schenkungsteuer danach, Zürich nach dem Verkehrswert.',
+      'Von der Steuerbehörde für die Vermögenssteuer angesetzter Wert der Liegenschaft; heisst im Kanton Bern «amtlicher Wert».',
   },
   {
     begriff: 'Verkehrswert',
@@ -78,25 +78,25 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Steuerbare Zuwendung',
     anker: 'steuerbare-zuwendung',
     definition:
-      'Steuerbasis der Erb-/Schenkungssteuer: beim Erbfall und bei der Schenkung der massgebende Wert der Liegenschaft (BE: amtlicher Wert; ZH: Verkehrswert), bei der gemischten Schenkung die nicht gedeckte Differenz zwischen Wert und Gegenleistung.',
+      'Steuerbasis der Erb-/Schenkungssteuer; Bemessung je Kanton und Übertragungsweg.',
   },
   {
     begriff: 'Handänderungssteuer',
     anker: 'handaenderungssteuer',
     definition:
-      'Kantionale Abgabe beim Eigentumswechsel an Liegenschaften; Bern 1.8 % (Nachkommen und Erbgang befreit), Zürich keine (abgeschafft per 1.1.2005).',
+      'Kantonale Abgabe beim Eigentumswechsel an Liegenschaften.',
   },
   {
     begriff: 'Grundstückgewinnsteuer',
     anker: 'grundstueckgewinnsteuer',
     definition:
-      'Kantionale Steuer auf dem Gewinn bei entgeltlicher Veräusserung; bei Erbfall, Schenkung, Erbvorbezug und gemischter Schenkung vollständiger Aufschub (BGer 9C_271/2025); der Erwerber übernimmt die latente Steuer.',
+      'Kantonale Steuer auf dem Gewinn bei entgeltlicher Veräusserung.',
   },
   {
     begriff: 'Grundbuchgebühr',
     anker: 'grundbuchgebuehr',
     definition:
-      'Gebühr für die Grundbuch-Umschreibung bei der lebzeitigen Übertragung (ZH: 1 ‰ des Verkehrswerts, min. CHF 100); im Erbfall nicht anfallend.',
+      'Gebühr für die Grundbuch-Umschreibung bei der lebzeitigen Übertragung; im Erbfall nicht anfallend.',
   },
   {
     begriff: 'Eigenmietwert',
@@ -121,13 +121,13 @@ export const TERMINOLOGIE = Object.freeze([
     anker: 'ergaenzungsleistungen-el',
     varianten: ['Ergänzungsleistungen'],
     definition:
-      'Bedarfsabhängige Leistungen von Bund und Kanton zur AHV/IV; im Heim zählen Tagestaxe, persönliche Auslagen und KVG-Prämien gegen Renten und Vermögensverzehr.',
+      'Bedarfsabhängige Leistungen von Bund und Kanton zur AHV/IV; im Heim zählen anerkannte Ausgaben gegen Renten und Vermögensverzehr.',
   },
   {
     begriff: 'Pflegebeitrag nach Plateaus',
     anker: 'pflegebeitrag-nach-plateaus',
     definition:
-      'OKP-Beitrag an die Pflegekosten im Heim in 12 Stufen (Plateaus zu 20 Minuten; CHF 9.60–115.20 pro Tag, Art. 7a Abs. 3 KLV), festgelegt nach Ermittlung des Pflegebedarfs; im Simulator generisch nach Bundesrecht abgebildet (E7).',
+      'OKP-Beitrag an die Pflegekosten im Heim nach Plateaus zu 20 Minuten, festgelegt nach Ermittlung des Pflegebedarfs; im Simulator generisch nach Bundesrecht abgebildet (E7).',
   },
   {
     begriff: 'Pflegestufe',
@@ -138,122 +138,140 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Persönliche Auslagen',
     anker: 'persoenliche-auslagen',
     definition:
-      'Kantonaler Pauschalbetrag für persönliche Auslagen des Bewohners; im EL-Anspruch als anerkannte Ausgabe mit dem kantonalen Satz pro Monat × 12 gerechnet (Art. 10 Abs. 2 ELG, SR 831.30; Modellannahme).',
+      'Kantonaler Pauschalbetrag für persönliche Auslagen des Bewohners; im Modell mit dem kantonalen Satz pro Monat × 12 gerechnet (Modellannahme).',
   },
   {
     begriff: 'EL-Freibetrag (Vermögen)',
     anker: 'el-freibetrag-vermoegen',
     definition:
-      'Bei der Verzehr-Basis ausser Acht gelassener Betrag des flüssigen Vermögens: CHF 30 000 für Einzelpersonen, CHF 50 000 für Ehepaare (Art. 11 Abs. 1 lit. c ELG, SR 831.30); erst das übersteigende Vermögen verzehrt.',
+      'Bei der Verzehr-Basis ausser Acht gelassener Betrag des flüssigen Vermögens (Ehepaare: CHF 50 000).',
   },
   {
     begriff: 'EL-Tageshöchstbetrag',
     anker: 'el-tageshoechstbetrag',
     definition:
-      'Kantonal fester Höchstansatz je Pflegestufe für die im EL-Anspruch anerkannten Pflegekosten (BSV-Mitteilungen Nr. 497, 2025; BE Stufe 6: CHF 203.55/Tag); anerkannt wird die tatsächliche Heim-Tagestaxe, höchstens dieser Betrag (Art. 10 Abs. 2 ELG, SR 831.30).',
+      'Kantonal fester Höchstansatz je Pflegestufe für die im EL-Anspruch anerkannten Pflegekosten; anerkannt wird die tatsächliche Heim-Tagestaxe, höchstens dieser Betrag.',
   },
   {
     begriff: 'KVG-Prämie',
     anker: 'kvg-praemie',
     definition:
-      'Grundversicherungs-Prämie nach KVG; im Modell als anerkannte Ausgabe mit dem Bundes-Default gerechnet (bund.json kvgPraemieDefault; Modellannahme, FR-013).',
+      'Grundversicherungs-Prämie nach KVG; im Modell mit dem Bundes-Default gerechnet (bund.json kvgPraemieDefault; Modellannahme, FR-013).',
   },
   {
     begriff: 'Liegenschafts-Freibetrag im Verzehr',
     anker: 'liegenschafts-freibetrag-im-verzehr',
     definition:
-      'CHF 112 500: von der selbstbewohnten Liegenschaft zählt im Vermögensverzehr nur der CHF 112 500 übersteigende Netto-Wert (Art. 11 Abs. 1 lit. c ELG, SR 831.30, Stichtag 1.1.2026).',
+      'Betrag, bis zu dem die selbstbewohnte Liegenschaft im Vermögensverzehr ausser Ansatz bleibt.',
   },
   {
     begriff: 'Eigenanteil Pflege',
     anker: 'eigenanteil-pflege',
     definition:
-      'Beteiligung des Bewohners an den Pflegekosten, bundesrechtlich gedeckelt auf max. CHF 23.00 pro Tag (20 % des höchsten OKP-Beitrags; Art. 25a Abs. 5 KVG, Art. 7c KLV); Kantone können sie ganz oder teilweise übernehmen.',
+      'Beteiligung des Bewohners an den Pflegekosten; Kantone können sie ganz oder teilweise übernehmen.',
   },
   {
     begriff: 'Restfinanzierung',
     anker: 'restfinanzierung',
     definition:
-      'Der nach OKP-Beitrag und Eigenanteil verbleibende Rest der anerkannten Pflegekosten, getragen von Kanton oder Gemeinde (Art. 25a Abs. 5 KVG).',
+      'Der nach OKP-Beitrag und Eigenanteil verbleibende Rest der anerkannten Pflegekosten, getragen von Kanton oder Gemeinde.',
   },
   {
     begriff: 'Tagestaxe',
     anker: 'tagestaxe',
     definition:
-      'Vom Heim verrechneter Tagespreis (Bestandteile: Pflegetaxe, Betreuungstaxe, Hotellerietaxe); für die EL gilt ein kantinaler Höchstbetrag (BE 180.55–203.55 je Pflegestufe; ZH 268.–).',
+      'Vom Heim verrechneter Tagespreis (Bestandteile: Pflegetaxe, Betreuungstaxe, Hotellerietaxe).',
   },
   {
     begriff: 'Betreuungstaxe',
     anker: 'betreuungstaxe',
     definition:
-      'Nicht krankenversicherungspflichtige Betreuungsleistungen des Heims, voll zulasten des Bewohners.',
+      'Nicht krankenversicherungspflichtige Betreuungsleistungen des Heims.',
   },
   {
     begriff: 'Hotellerietaxe',
     anker: 'hotellerietaxe',
-    definition: 'Kosten für Wohnen und Verpflegung im Heim, voll zulasten des Bewohners.',
+    definition: 'Kosten für Wohnen und Verpflegung im Heim.',
   },
   {
     begriff: 'Vermögensverzehr',
     anker: 'vermoegensverzehr',
     definition:
-      'EL-Anrechnung von Vermögen oberhalb des Freibetrags (CHF 30 000/50 000) als Einkommen; Basis 1/15 des über CHF 30 000 übersteigenden Vermögens, für Altersrentner 1/10, im Heim kantonale Erhöhung auf max. 1/5 pro Jahr (Art. 11 Abs. 1 lit. c und Abs. 2 ELG, SR 831.30); bewohnte eigene Liegenschaft nur mit dem über CHF 112 500 übersteigenden Netto-Wert (Art. 11 Abs. 1 lit. c ELG). Nach E10 wird der Verzehr je Jahr auf dem aktuellen Vermögensstand neu berechnet und im EL-Jahr vom Vermögensstand abgebucht; ohne EL-Anspruch mindert das Selbstdefizit den Vermögensstand.',
+      'EL-Anrechnung von Vermögen oberhalb des Freibetrags als Einkommen. Nach E10 wird der Verzehr je Jahr auf dem aktuellen Vermögensstand Elternteil neu berechnet und im EL-Jahr davon abgebucht; ohne EL-Anspruch mindert das Selbstdefizit den Vermögensstand Elternteil.',
+  },
+  {
+    begriff: 'Vermögen des Kindes',
+    anker: 'vermoegen-des-kindes',
+    definition:
+      'Für die Verwandtenunterstützung massgebendes Vermögen des Kindes: eingetragenes Vermögen des Kindes plus Netto-Wert des verschenkten Hauses (Verkehrswert − Hypothek − Gegenleistung), solange es dem Kind gehört; daraus wird der Vermögensverzehr nach Altersquote berechnet.',
+  },
+  {
+    begriff: 'Vermögen EL',
+    anker: 'vermoegen-el',
+    definition:
+      'Massgebendes Vermögen des Elternteils für die Vermögensschwelle: Vermögensstand Elternteil plus Schenkungs-Anrechnung und Liegenschaft netto, soweit der Elternteil Eigentümer ist; eine selbstbewohnte Liegenschaft bleibt ausser Acht.',
   },
   {
     begriff: 'Vermögensschwelle',
     anker: 'vermoegensschwelle',
     definition:
-      'Reinvermögen, das für einen EL-Anspruch unterhalb der Schwelle liegen muss (alleinstehend CHF 100 000/200 000; exakt CHF 100 000 → kein Anspruch, Art. 9a Abs. 1 ELG, SR 831.30); eine selbstbewohnte Liegenschaft im Eigentum des Elternteils bleibt ausser Acht, solange er sie bewohnt (Art. 9a Abs. 2 ELG). Nach E10 wird die Schwelle je Jahr am Vermögensstand des Jahresanfangs geprüft.',
+      'Reinvermögen, das für einen EL-Anspruch unterhalb der Schwelle liegen muss.',
   },
   {
-    begriff: 'Vermögensstand',
-    anker: 'vermoegensstand',
+    begriff: 'Vermögensstand Elternteil',
+    anker: 'vermoegensstand-elternteil',
     definition:
-      'Flüssiges Reinvermögen des Elternteils im Jahresraster: Stand am Jahresanfang vor Verzehr oder Selbstzahlung und Stand am Jahresende nach der Abbuchung (E10); die Liegenschaft bleibt unangetastet.',
+      'Flüssiges Reinvermögen des Elternteils im Jahresraster: Stand am Jahresanfang vor Verzehr oder Selbstzahlung und Stand am Jahresende nach der Abbuchung (E10), mindestens 0; die Liegenschaft wird bei Bedarf verwertet.',
   },
   {
     begriff: 'Selbstdefizit',
     anker: 'selbstdefizit',
     definition:
-      'Jährlicher Fehlbetrag im Heim, den der Elternteil nach Abzug der Renten selbst trägt (Heimkosten sowie persönliche Auslagen und KVG-Prämie), wenn kein EL-Anspruch besteht (E10); er wird vom Vermögensstand abgebucht, höchstens bis zu dessen Nullpunkt.',
+      'Jährlicher Fehlbetrag im Heim, den der Elternteil nach Abzug der Renten selbst trägt (Heimkosten sowie persönliche Auslagen und KVG-Prämie), wenn kein EL-Anspruch besteht (E10); er wird vom Vermögensstand Elternteil abgebucht, höchstens bis zu dessen Nullpunkt; der ungedeckte Rest wird von Verwandtenunterstützung und Sozialhilfe getragen.',
   },
   {
     begriff: 'Rückzahlbare Vorschüsse',
     anker: 'rueckzahlbare-vorschuesse',
     definition:
-      'Von der EL- oder Fürsorgestelle vorfinanzierte Heim- und Lebenshaltungskosten, die aus Nachzahlungen oder aus dem Nachlass zurückzuzahlen sind (Art. 22 ELV, kantonales Sozialrecht).',
+      'Von der EL- oder Fürsorgestelle vorfinanzierte Heim- und Lebenshaltungskosten, die aus Nachzahlungen oder aus dem Nachlass zurückzuzahlen sind (kantonales Sozialrecht).',
   },
   {
     begriff: 'Pfandeinbehalt',
     anker: 'pfandeinbehalt',
     definition:
-      'Sicherheiten (z. B. Grundpfand, Schuldbrief, Abtretung) zugunsten der EL- oder Fürsorgestelle für rückzahlbare Vorschüsse; im Simulator generisch, ohne kantonale Besonderheiten abgebildet (E7).',
+      'Sicherheiten (z. B. Grundpfand, Schuldbrief, Abtretung) für rückzahlbare Vorschüsse; im Simulator generisch abgebildet (E7).',
   },
   {
     begriff: 'EL-Rückerstattung durch Erben',
     anker: 'el-rueckerstattung-durch-erben',
     varianten: ['EL-Rückerstattung'],
     definition:
-      'Nach dem Tod der EL-beziehenden Person schulden die Erben die EL der letzten 10 Jahre, soweit der Nachlass CHF 40 000 übersteigt (Art. 16a/16b ELG, seit 1.1.2021; bei Ehepaaren erst beim Zweitverstorbenen).',
+      'Nach dem Tod der EL-beziehenden Person schulden die Erben die bezogenen Leistungen aus dem Nachlass; bei Ehepaaren erst beim Zweitverstorbenen.',
+  },
+  {
+    begriff: 'Sozialhilfe',
+    anker: 'sozialhilfe',
+    definition:
+      'Wirtschaftliche Hilfe der Gemeinde für Personen in Not; im Modell deckt sie den ungedeckten Teil des Selbstdefizits nach Verbrauch des Vermögens und nach Abzug der Verwandtenunterstützung (Annahme); der Vermögensstand Elternteil bleibt bei 0.',
   },
   {
     begriff: 'Sozialhilfe-Rückgriff auf Erben',
     anker: 'sozialhilfe-rueckgriff-auf-erben',
     varianten: ['Sozialhilfe-Rückgriff'],
     definition:
-      'Kantionale Rückerstattung bezogener Sozialhilfe aus dem Nachlass, für Nachkommen und Ehegatten in der Praxis meist auf den Pflichtteil begrenzt (SKOS-Richtlinien, kantonal verschieden).',
+      'Kantonale Rückerstattung bezogener Sozialhilfe aus dem Nachlass für Nachkommen und Ehegatten (kantonal verschieden).',
   },
   {
     begriff: 'Drittauszahlung',
     anker: 'drittauszahlung',
     definition:
-      'Direkte Auszahlung von EL an Krankenversicherer und Heim statt an die bezugsberechtigte Person (Art. 21c ELV, seit 1.1.2021; Reihenfolge: KVG-Prämie, persönliche Auslagen, Heim bis zur Höhe der Tagestaxe).',
+      'Direkte Auszahlung von EL an Krankenversicherer und Heim statt an die bezugsberechtigte Person; Reihenfolge: KVG-Prämie, persönliche Auslagen, Heim bis zur Höhe der Tagestaxe.',
   },
   {
     begriff: 'Verwandtenunterstützung',
     anker: 'verwandtenunterstuetzung',
     definition:
-      'Subsidiäre zivilrechtliche Unterhaltspflicht von Verwandten in Notlagen (Art. 328 ZGB); gegenüber Heimkosten in der Praxis selten durchgesetzt, wird als Hinweis ausgewiesen.',
+      'Subsidiäre zivilrechtliche Unterhaltspflicht von Verwandten in Notlagen; der Beitrag des Kindes wird nur bei Bedarf des Elternteils (Vermögen null, Selbstdefizit > 0) aus dem Einkommen und Vermögen des Kindes (inkl. verschenktem Haus) berechnet.',
   },
   {
     begriff: 'Kantonsmodell',
@@ -265,7 +283,7 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Notariatsgebühr',
     anker: 'notariatsgebuehr',
     definition:
-      'Gebühr des Notars für die Beurkundung der lebzeitigen Übertragung (ZH: 1 ‰ des Verkehrswerts, min. CHF 100); im Erbfall nicht anfallend.',
+      'Gebühr des Notars für die Beurkundung der lebzeitigen Übertragung; im Erbfall nicht anfallend.',
   },
   {
     begriff: 'Prognosezeitraum',
@@ -277,7 +295,7 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Wohnrecht',
     anker: 'wohnrecht',
     definition:
-      'Recht des Elternteils, nach der lebzeitigen Übertragung selbst weiter im Haus zu wohnen (Art. 776 ff. ZGB); strikt persönlich gebunden, nicht übertragbar, nicht vererbbar, erlischt mit dem Tod. In der EL-Vermögensbemessung wird es nicht angerechnet (Vollzugspraxis: unveräusserlich und nicht verwertbar; solange selbst bewohnt wirkt es als Mietwert-Einnahme, Art. 12 ELV); im Modell wirkt es auf die Zuordnung der laufenden Kosten; beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt. Abgegrenzt vom Niessbrauch.',
+      'Recht des Elternteils, nach der lebzeitigen Übertragung selbst weiter im Haus zu wohnen (Art. 776 ff. ZGB); strikt persönlich gebunden, nicht übertragbar, nicht vererbbar, erlischt mit dem Tod. Im Modell wirkt es auf die Zuordnung der laufenden Kosten; beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt. Abgegrenzt vom Niessbrauch.',
   },
   {
     begriff: 'Niessbrauch',

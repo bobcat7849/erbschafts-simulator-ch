@@ -5,6 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 import { berechnePrognose, berechneVergleich } from '../public/src/engines/prognose.js';
 import { berechneTransfer } from '../public/src/engines/transfer.js';
@@ -15,6 +16,7 @@ import { berechneEL } from '../public/src/engines/el.js';
 import { berechneBeteiligung } from '../public/src/engines/beteiligung.js';
 import { rendereErgebnisse } from '../public/src/ui/ergebnisse.js';
 import { rendereAbschnittEl } from '../public/src/ui/abschnitt-el.js';
+import { rendereAbschnittBeteiligung } from '../public/src/ui/abschnitt-beteiligung.js';
 import { elBeteiligungIdentisch } from '../public/src/main.js';
 import { rundeChf } from '../public/src/eingabe.js';
 
@@ -35,6 +37,7 @@ function basisEingabe({
   uebrigesReinvermoegenChf = 10000,
   hotellerie = 100,
   wohnrecht = 'keins',
+  kind = {},
 } = {}) {
   return {
     kanton,
@@ -52,6 +55,14 @@ function basisEingabe({
       ahvIvRenteChfJahr: 25000,
       pkRenteChfJahr: 20000,
       uebrigesReinvermoegenChf,
+    },
+    kind: {
+      einkommenChfJahr: 0,
+      vermoegenChf: 0,
+      alter: 50,
+      haushalt: 'alleinstehend',
+      kinderImHaushalt: 0,
+      ...kind,
     },
     nutzung: { form: 'selbstbewohnt', wohnrecht },
     annahmen: {
@@ -618,6 +629,23 @@ function bundIntegrationModell() {
         quelle: 'Art. 16a/16b ELG (Testquelle)',
         stand: '2026-12-16',
       },
+      verwandtenunterstuetzung: {
+        pauschaleAlleinstehendChfJahr: 120000,
+        pauschaleVerheiratetChfJahr: 180000,
+        pauschaleProKindChfJahr: 20400,
+        freibetragAlleinstehendChf: 250000,
+        freibetragVerheiratetChf: 500000,
+        freibetragProKindChf: 40000,
+        verzehrQuoten: [
+          { abAlter: 18, bisAlter: 30, faktor: '1/60' },
+          { abAlter: 31, bisAlter: 40, faktor: '1/50' },
+          { abAlter: 41, bisAlter: 50, faktor: '1/40' },
+          { abAlter: 51, bisAlter: 60, faktor: '1/30' },
+          { abAlter: 61, bisAlter: 120, faktor: '1/20' },
+        ],
+        quelle: 'SKOS-Richtlinien D.4.3 (Testquelle)',
+        stand: '2026-12-16',
+      },
     },
   };
 }
@@ -678,7 +706,9 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
   const laufendeKumuliert = laufendeKosten.kumuliert.gesamt.wert;
   const elBezug = beteiligung.elBezuege.wert;
   const beteiligungKind =
-    beteiligung.rueckerstattung.wert + beteiligung.sozialhilfeRueckgriff.wert;
+    beteiligung.rueckerstattung.wert +
+    beteiligung.sozialhilfeRueckgriff.wert +
+    (beteiligung.verwandtenunterstuetzung?.wert ?? 0);
   // E11: Bewohner-Reihe endet im Todesjahr → uniform prognosejahre − 1 Heimjahre.
   const anzahlHeimJahre = e.annahmen.prognosejahre - 1;
   const hausNetto = Math.max(
@@ -893,9 +923,12 @@ test('T8.17: Pflegeheim-Abschnitt — Spalten «Stufe 6 (gewählt)» und «Stufe
   rendereAbschnittPflegeheim(dokument, behaelter, gewaehlt, {
     pflegeheimMaxStufe: stufe12,
   });
-  const tabelle = behaelter.kinder
-    .find((kind) => kind.id === 'ergebnis-pflegeheim')
-    .kinder.find((kind) => kind.tagName === 'table');
+  const section = behaelter.kinder.find(
+    (kind) => kind.id === 'ergebnis-pflegeheim',
+  );
+  const titel = section.kinder.find((kind) => kind.tagName === 'h3');
+  assert.equal(titel?.textContent, '5 · Pflegeheimkosten');
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
   const kopfTexte = tabelle.kinder
     .find((kind) => kind.tagName === 'thead')
     .kinder[0].kinder.map((zelle) => zelle.textContent);
@@ -904,6 +937,7 @@ test('T8.17: Pflegeheim-Abschnitt — Spalten «Stufe 6 (gewählt)» und «Stufe
     'Stufe 6 (gewählt)',
     'Stufe 12 (maximal)',
     'Zulasten',
+    'Quelle',
   ]);
   const okpZeile = tabelle.kinder.find(
     (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('OKP-Beitrag'),
@@ -1162,10 +1196,15 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   ];
   const dokument = fakeDokument();
   const behaelter = dokument.createElement('section');
-  rendereAbschnittEl(dokument, behaelter, elGruppen, {});
+  rendereAbschnittEl(dokument, behaelter, elGruppen, { pflegestufe: 8 });
 
   const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-el');
   assert.ok(section, 'EL-Abschnitt fehlt');
+  const titel = section.kinder.find((kind) => kind.tagName === 'h3');
+  assert.equal(
+    titel?.textContent,
+    '6 · Ergänzungsleistungen und Verwandtenunterstützung je Jahr',
+  );
   const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
   const kopf = tabelle.kinder.find((kind) => kind.tagName === 'thead');
   const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
@@ -1174,30 +1213,36 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     kopfTexte,
     [
       'Jahr',
-      'Tagestaxe',
+      'Tagestaxe (Pflegestufe 8)',
       'Auslagen',
       'KVG-Prämie',
       'Ausgaben total',
       'Renten',
       'Vermögensverzehr',
-      'Vermögensstand (Jahresanfang/-ende) — Erbfall',
-      'Vermögen EL — Erbfall',
+      'Vermögensstand Elternteil (Jahresanfang/-ende) — Erbfall',
+      'Vermögen EL (Elternteil) — Erbfall',
       'EL-Anspruch — Erbfall',
       'Selbstdefizit — Erbfall',
-      'Vermögensstand (Jahresanfang/-ende) — Schenkung, Gemischte Schenkung',
-      'Vermögen EL — Schenkung, Gemischte Schenkung',
+      'Verwandtenunterstützung — Erbfall',
+      'Sozialhilfe — Erbfall',
+      'Vermögensstand Elternteil (Jahresanfang/-ende) — Schenkung, Gemischte Schenkung',
+      'Vermögen EL (Elternteil) — Schenkung, Gemischte Schenkung',
       'EL-Anspruch — Schenkung, Gemischte Schenkung',
       'Selbstdefizit — Schenkung, Gemischte Schenkung',
+      'Verwandtenunterstützung — Schenkung, Gemischte Schenkung',
+      'Sozialhilfe — Schenkung, Gemischte Schenkung',
     ],
     `Spaltenplan: ${JSON.stringify(kopfTexte)}`,
   );
 
   // Weg-abhängige Kennzahlen: Spalte je Weg-Gruppe.
   for (const metrik of [
-    'Vermögensstand (Jahresanfang/-ende)',
-    'Vermögen EL',
+    'Vermögensstand Elternteil (Jahresanfang/-ende)',
+    'Vermögen EL (Elternteil)',
     'EL-Anspruch',
     'Selbstdefizit',
+    'Verwandtenunterstützung',
+    'Sozialhilfe',
   ]) {
     assert.ok(
       kopfTexte.includes(`${metrik} — Erbfall`),
@@ -1211,7 +1256,7 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   // Weg-gleiche Kennzahlen: eine gemeinsame Spalte (im 10 000-Fixture
   // verzehrt kein Weg — der Verzehr ist weg-gleich 0).
   for (const metrik of [
-    'Tagestaxe',
+    'Tagestaxe (Pflegestufe 8)',
     'Ausgaben total',
     'Renten',
     'Vermögensverzehr',
@@ -1264,23 +1309,18 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   );
   assert.match(
     vermoegenZeilen
-      .find((zeile) => zeile.kinder[0].textContent === 'Vermögensschwelle')
-      .kinder[1].textContent,
-    /100/,
-  );
-  assert.match(
-    vermoegenZeilen
       .find((zeile) => zeile.kinder[0].textContent === 'Liegenschaft netto')
       .kinder[1].textContent,
     /600/,
   );
-  // Zeile «Vergleich mit der Schwelle» bewusst entfernt (Nutzerentscheidung).
-  assert.equal(
-    vermoegenZeilen.find(
-      (zeile) => zeile.kinder[0].textContent === 'Vergleich mit der Schwelle',
-    ),
-    undefined,
-  );
+  // Zeilen «Vermögensschwelle» und «Vergleich mit der Schwelle» bewusst
+  // entfernt (Nutzerentscheidung).
+  for (const label of ['Vermögensschwelle', 'Vergleich mit der Schwelle']) {
+    assert.equal(
+      vermoegenZeilen.find((zeile) => zeile.kinder[0].textContent === label),
+      undefined,
+    );
+  }
 });
 
 // T8.16b — Nutzerentscheidung: die weg-abhängigen Kennzahlen (Vermögensstand,
@@ -1308,10 +1348,12 @@ test('T8.16b: EL-Tabelle — Weg-Spalten auch bei identischen Werten', () => {
   const kopf = tabelle.kinder.find((kind) => kind.tagName === 'thead');
   const kopfTexte = kopf.kinder[0].kinder.map((zelle) => zelle.textContent);
   for (const metrik of [
-    'Vermögensstand (Jahresanfang/-ende)',
-    'Vermögen EL',
+    'Vermögensstand Elternteil (Jahresanfang/-ende)',
+    'Vermögen EL (Elternteil)',
     'EL-Anspruch',
     'Selbstdefizit',
+    'Verwandtenunterstützung',
+    'Sozialhilfe',
   ]) {
     for (const gruppe of ['Erbfall', 'Schenkung, Gemischte Schenkung']) {
       assert.ok(
@@ -1329,7 +1371,7 @@ test('T8.16b: EL-Tabelle — Weg-Spalten auch bei identischen Werten', () => {
 
 // T8.16c — Vermögens-Berechnungstabelle: Schenkungs-Anrechnung als eigene
 // Position mit Quelle-Spalte (Nutzerwunsch).
-test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung und Quelle', () => {
+test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung und Quelle', async () => {
   const vergleich = berechneVergleich({
     eingabe: integrationEingabe({
       uebertragungJahr: 2027,
@@ -1370,8 +1412,6 @@ test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung u
   assert.match(anrechnungsZeile.kinder[3].textContent, /Gegenleistung/);
   assert.match(anrechnungsZeile.kinder[3].textContent, /10 000/);
   assert.match(anrechnungsZeile.kinder[4].textContent, /Rettungsschenkung/);
-  assert.match(anrechnungsZeile.kinder[5].textContent, /Art\. 9a Abs\. 3/);
-  assert.match(anrechnungsZeile.kinder[5].textContent, /Art\. 17e ELV/);
   assert.match(
     anrechnungsZeile.kinder[0].title,
     /als hätte der Elternteil es noch/,
@@ -1381,12 +1421,266 @@ test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung u
   // angerechnet) — keine Zeile dazu.
   assert.equal(zeileVon('Wohnrecht-Kapitalwert (Modellannahme)'), undefined);
 
-  // Summe und Schwelle stehen als eigene Positionen; die Quelle der
-  // Schwelle kommt aus dem Parameter (im Fixture eine Testquelle).
-  assert.match(zeileVon('Vermögen (Summe)').kinder[5].textContent, /Art\. 9a/);
-  assert.ok(
-    zeileVon('Vermögensschwelle').kinder[3].textContent.trim().length > 0,
-    'Vermögensschwelle ohne Quelle',
+  // Summe steht als eigene Position; jede Quelle referenziert nur Einträge der
+  // Quellen-Seite, mit Quelltext und Vollzug im Tooltip.
+  const quellenHtml = await readFile(
+    new URL('../public/quellen.html', import.meta.url),
+    'utf8',
   );
+  const quellenEintraege = new Map(
+    [
+      ...quellenHtml.matchAll(
+        /<tr><th scope="row">([^<]+)<\/th><td>([\s\S]*?)<\/td><td>([\s\S]*?)<\/td><\/tr>/g,
+      ),
+    ].map((treffer) => [
+      treffer[1],
+      { quelltext: treffer[2], vollzug: treffer[3] },
+    ]),
+  );
+  for (const zeile of zeilen) {
+    const quelleZelle = zeile.kinder.at(-1);
+    for (const referenz of quelleZelle.textContent
+      .split(';')
+      .map((teil) => teil.trim())) {
+      const eintrag = quellenEintraege.get(referenz);
+      assert.ok(
+        eintrag,
+        `Quelle «${referenz}» steht nicht auf der Quellen-Seite`,
+      );
+      assert.ok(
+        quelleZelle.title?.includes(eintrag.quelltext),
+        `Tooltip zu ${referenz} ohne Quelltext`,
+      );
+      assert.ok(
+        quelleZelle.title?.includes(eintrag.vollzug),
+        `Tooltip zu ${referenz} ohne Vollzug`,
+      );
+    }
+  }
   assert.equal(zeileVon('Vergleich mit der Schwelle'), undefined);
+});
+
+// T8.18 — Verwandtenunterstützung und Sozialhilfe in der EL-Tabelle je Jahr
+// und Verwandtenunterstützung als Summe in der Beteiligung des Kindes (E12):
+// subsidiär nur bei Bedarf des Elternteils (Vermögen 0 und Selbstdefizit > 0),
+// gedeckelt auf das Restdefizit; den Rest trägt die Sozialhilfe (Annahme);
+// der Vermögensstand Elternteil bleibt >= 0; das verschenkte Haus zählt ab
+// Übertragung zum Vermögen des Kindes.
+test('T8.18: Verwandtenunterstützung je Jahr nur bei Bedarf (Vermögen des Elternteils 0, Selbstdefizit > 0), Sozialhilfe = Restbedarf − Verwandtenunterstützung, Vermögensstand >= 0, Summe bei Beteiligung des Kindes', () => {
+  const eingabe = integrationEingabe({
+    gegenleistungChf: 0,
+    uebertragungJahr: 2029,
+    kind: {
+      einkommenChfJahr: 150000,
+      vermoegenChf: 300000,
+      alter: 50,
+      haushalt: 'alleinstehend',
+      kinderImHaushalt: 0,
+    },
+  });
+  const vergleich = berechneVergleich({
+    eingabe,
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+
+  // EL-Jahre 2028–2031. Erbfall: Elternteil hat Vermögen (Liegenschaft bzw.
+  // Verwertungserlös) → kein Bedarf, Verwandtenunterstützung 0. Schenkung:
+  // Übertragung 2029; 2028 zählt das Haus noch nicht, ab 2029 gehört es dem
+  // Kind (netto 600 000). Bedarf entsteht erst, wenn der Vermögensstand 0 ist
+  // und ein Selbstdefizit (4 544.8) anfällt: 2030 ungedeckter Teil 3 634.4,
+  // 2031 4 544.8 (SKOS-Beitrag 23 125 bzw. 15 625 wird nicht erreicht).
+  const erbfallReihe = vergleich.wege.erbfall.el.reihe;
+  const schenkungReihe = vergleich.wege.schenkung.el.reihe;
+  [
+    [schenkungReihe, [0, 0, 3634.4, 4544.8]],
+    [erbfallReihe, [0, 0, 0, 0]],
+  ].forEach(([reihe, erwartet]) => {
+    reihe.forEach((zeile, index) => {
+      assert.ok(
+        Math.abs(zeile.verwandtenunterstuetzung.wert - erwartet[index]) < 1e-6,
+        `${zeile.jahr}: ${zeile.verwandtenunterstuetzung.wert} ≠ ${erwartet[index]}`,
+      );
+    });
+  });
+  assert.equal(
+    vergleich.wege.erbfall.beteiligung.verwandtenunterstuetzung.wert,
+    0,
+  );
+  assert.ok(
+    Math.abs(
+      vergleich.wege.schenkung.beteiligung.verwandtenunterstuetzung.wert -
+        8179.2,
+    ) < 1e-6,
+  );
+
+  // Annahme Floor 0: der Vermögensstand Elternteil bleibt >= 0; der
+  // ungedeckte Teil des Selbstdefizits steht als Restdefizit bereit.
+  for (const reihe of [erbfallReihe, schenkungReihe]) {
+    for (const zeile of reihe) {
+      assert.ok(
+        zeile.vermoegensstandEnde.wert >= 0,
+        `${zeile.jahr}: Vermögensstand < 0`,
+      );
+      assert.ok(zeile.restdefizit.wert >= 0, `${zeile.jahr}: Restdefizit < 0`);
+      assert.equal(
+        zeile.sozialhilfe.wert,
+        0,
+        `${zeile.jahr}: SKOS-Beitrag deckt den Bedarf`,
+      );
+      assert.ok(zeile.sozialhilfe.stand);
+    }
+  }
+  assert.ok(Math.abs(schenkungReihe[2].restdefizit.wert - 3634.4) < 1e-6);
+  assert.equal(schenkungReihe[2].vermoegensstandEnde.wert, 0);
+  assert.ok(Math.abs(schenkungReihe[3].restdefizit.wert - 4544.8) < 1e-6);
+  assert.equal(schenkungReihe[3].vermoegensstandEnde.wert, 0);
+
+  // Summe bei Beteiligung des Kindes: EL-Rückerstattung + Sozialhilfe-
+  // Rückgriff + Verwandtenunterstützung.
+  for (const weg of ['erbfall', 'schenkung']) {
+    const b = vergleich.wege[weg].beteiligung;
+    assert.equal(
+      vergleich.wege[weg].summen.beteiligungKind.wert,
+      b.rueckerstattung.wert +
+        b.sozialhilfeRueckgriff.wert +
+        b.verwandtenunterstuetzung.wert,
+      `${weg}: Beteiligung des Kindes enthält die Verwandtenunterstützung`,
+    );
+  }
+
+  // EL-Tabelle: Spalte «Verwandtenunterstützung» je Weg-Gruppe mit den
+  // Jahreswerten.
+  const gruppen = [
+    { wege: ['erbfall'], el: vergleich.wege.erbfall.el },
+    { wege: ['schenkung', 'gemischte-schenkung'], el: vergleich.wege.schenkung.el },
+  ];
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittEl(dokument, behaelter, gruppen, { pflegestufe: 8 });
+  const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-el');
+  const tabelle = section.kinder.find(
+    (kind) => kind.tagName === 'table' && kind.className === 'tabelle-el',
+  );
+  const kopfTexte = tabelle.kinder
+    .find((kind) => kind.tagName === 'thead')
+    .kinder[0].kinder.map((zelle) => zelle.textContent);
+  const spalteErbfall = kopfTexte.indexOf('Verwandtenunterstützung — Erbfall');
+  const spalteSchenkung = kopfTexte.indexOf(
+    'Verwandtenunterstützung — Schenkung, Gemischte Schenkung',
+  );
+  assert.ok(spalteErbfall > 0 && spalteSchenkung > 0, 'Spalten fehlen');
+  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
+  const zeileFuerJahr = (jahr) =>
+    koerper.kinder.find((zeile) => zeile.kinder[0].textContent === String(jahr));
+  for (const jahr of [2028, 2029]) {
+    assert.equal(
+      normalisiere(zeileFuerJahr(jahr).kinder[spalteErbfall].textContent),
+      '0 CHF',
+    );
+    assert.equal(
+      normalisiere(zeileFuerJahr(jahr).kinder[spalteSchenkung].textContent),
+      '0 CHF',
+    );
+  }
+  assert.equal(
+    normalisiere(zeileFuerJahr(2030).kinder[spalteErbfall].textContent),
+    '0 CHF',
+  );
+  assert.equal(
+    normalisiere(zeileFuerJahr(2030).kinder[spalteSchenkung].textContent),
+    '3 634 CHF',
+  );
+  assert.equal(
+    normalisiere(zeileFuerJahr(2031).kinder[spalteErbfall].textContent),
+    '0 CHF',
+  );
+  assert.equal(
+    normalisiere(zeileFuerJahr(2031).kinder[spalteSchenkung].textContent),
+    '4 545 CHF',
+  );
+
+  // Spalte «Sozialhilfe» je Weg-Gruppe (hier 0, weil der SKOS-Beitrag den
+  // Bedarf deckt).
+  const spalteSozialhilfeErbfall = kopfTexte.indexOf('Sozialhilfe — Erbfall');
+  const spalteSozialhilfeSchenkung = kopfTexte.indexOf(
+    'Sozialhilfe — Schenkung, Gemischte Schenkung',
+  );
+  assert.ok(
+    spalteSozialhilfeErbfall > 0 && spalteSozialhilfeSchenkung > 0,
+    'Sozialhilfe-Spalten fehlen',
+  );
+  for (const jahr of [2028, 2029, 2030, 2031]) {
+    assert.equal(
+      normalisiere(
+        zeileFuerJahr(jahr).kinder[spalteSozialhilfeErbfall].textContent,
+      ),
+      '0 CHF',
+    );
+    assert.equal(
+      normalisiere(
+        zeileFuerJahr(jahr).kinder[spalteSozialhilfeSchenkung].textContent,
+      ),
+      '0 CHF',
+    );
+  }
+
+  // Ohne Leistungsfähigkeit des Kindes (Einkommen 0): Verwandtenunterstützung
+  // 0, die Sozialhilfe trägt das Restdefizit (2030 3 634.4, 2031 4 544.8);
+  // im Übergangsjahr 2030 wird zuerst das Restvermögen von 910.4 verbraucht.
+  const ohneKind = berechneVergleich({
+    eingabe: integrationEingabe({
+      gegenleistungChf: 0,
+      uebertragungJahr: 2029,
+      kind: {
+        einkommenChfJahr: 0,
+        vermoegenChf: 0,
+        alter: 50,
+        haushalt: 'alleinstehend',
+        kinderImHaushalt: 0,
+      },
+    }),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  const schenkungOhne = ohneKind.wege.schenkung.el.reihe;
+  schenkungOhne.forEach((zeile, index) => {
+    const erwartet = [0, 0, 3634.4, 4544.8][index];
+    assert.equal(zeile.verwandtenunterstuetzung.wert, 0);
+    assert.ok(
+      Math.abs(zeile.sozialhilfe.wert - erwartet) < 1e-6,
+      `${zeile.jahr}: Sozialhilfe ${zeile.sozialhilfe.wert} ≠ ${erwartet}`,
+    );
+  });
+  assert.ok(
+    Math.abs(
+      schenkungOhne[2].sozialhilfe.vermoegensverbrauchChfJahr - 910.4,
+    ) < 1e-6,
+  );
+  assert.equal(schenkungOhne[3].vermoegensstandEnde.wert, 0);
+
+  // Beteiligungstabelle: Position «Verwandtenunterstützung (Summe)».
+  const dokument2 = fakeDokument();
+  const behaelter2 = dokument2.createElement('section');
+  rendereAbschnittBeteiligung(dokument2, behaelter2, [
+    { wege: ['erbfall'], beteiligung: vergleich.wege.erbfall.beteiligung },
+    {
+      wege: ['schenkung', 'gemischte-schenkung'],
+      beteiligung: vergleich.wege.schenkung.beteiligung,
+    },
+  ]);
+  const beteiligungSection = behaelter2.kinder.find(
+    (kind) => kind.id === 'ergebnis-beteiligung',
+  );
+  const beteiligungTabelle = beteiligungSection.kinder.find(
+    (kind) => kind.tagName === 'table',
+  );
+  const summenZeile = beteiligungTabelle.kinder.find(
+    (kind) =>
+      kind.tagName === 'tr' &&
+      kind.kinder[0].textContent === 'Verwandtenunterstützung (Summe)',
+  );
+  assert.ok(summenZeile, 'Position Verwandtenunterstützung (Summe) fehlt');
+  assert.equal(normalisiere(summenZeile.kinder[1].textContent), '0 CHF');
+  assert.equal(normalisiere(summenZeile.kinder[2].textContent), '8 179 CHF');
 });

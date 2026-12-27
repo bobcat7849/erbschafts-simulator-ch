@@ -6,7 +6,17 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
+import { quelleZelle } from './quellen-referenzen.js';
 import { findeTerminologieEintrag } from './terminologie.js';
+
+const QUELLEN_JE_POSITION = {
+  'Steuerbare Zuwendung': 'ESchG BE Art. 8; ESchG ZH § 11',
+  'Erb-/Schenkungssteuer': 'ESchG BE Art. 9; ESchG ZH § 11',
+  Handänderungssteuer: 'HG BE; NotGebV ZH',
+  Notariatsgebühr: 'NotGebV ZH',
+  Grundbuchgebühr: 'NotGebV ZH',
+  Grundstückgewinnsteuer: 'ESchG BE Art. 8; ESchG ZH § 11',
+};
 
 function formatiereProzent(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -144,6 +154,10 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
     th.textContent = WEG_LABEL[weg] ?? weg;
     kopfZeile.append(th);
   }
+  const quelleKopf = dokument.createElement('th');
+  quelleKopf.scope = 'col';
+  quelleKopf.textContent = 'Quelle';
+  kopfZeile.append(quelleKopf);
   kopf.append(kopfZeile);
   tabelle.append(kopf);
 
@@ -175,6 +189,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
         optionen,
       );
     }
+    zeile.append(quelleZelle(dokument, QUELLEN_JE_POSITION[vorlage.label] ?? '—'));
     koerper.append(zeile);
   }
   tabelle.append(koerper);

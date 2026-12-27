@@ -5,6 +5,14 @@
 // ist. DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
 import { formatiereChf } from './ergebnisse.js';
+import { quelleZelle } from './quellen-referenzen.js';
+
+const QUELLEN_JE_FELD = {
+  anerkanntePflegekosten: 'ELG Art. 10 Abs. 2',
+  okpBeitrag: 'KLV Art. 7a Abs. 3',
+  eigenanteil: 'KVG Art. 25a Abs. 5 / KLV Art. 7c',
+  restfinanzierung: 'KVG Art. 25a Abs. 5 / KLV Art. 7c',
+};
 
 export function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -74,7 +82,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = `5 · Pflegeheimkosten — Pflegestufe ${pflegeheim.pflegestufe}`;
+  titel.textContent = '5 · Pflegeheimkosten';
   abschnitt.append(titel);
 
   // Zweite Spalte mit der Maximalstufe 12 (Nutzerwunsch), wenn das
@@ -117,6 +125,10 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
   zulastenKopf.scope = 'col';
   zulastenKopf.textContent = 'Zulasten';
   kopfZeile.append(zulastenKopf);
+  const quelleKopf = dokument.createElement('th');
+  quelleKopf.scope = 'col';
+  quelleKopf.textContent = 'Quelle';
+  kopfZeile.append(quelleKopf);
   kopf.append(kopfZeile);
   heimTabelle.append(kopf);
 
@@ -139,6 +151,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     const zulastenZelle = dokument.createElement('td');
     zulastenZelle.textContent = ZULASTEN[feld] ?? '';
     zeile.append(zulastenZelle);
+    zeile.append(quelleZelle(dokument, QUELLEN_JE_FELD[feld] ?? '—'));
     heimTabelle.append(zeile);
   };
 

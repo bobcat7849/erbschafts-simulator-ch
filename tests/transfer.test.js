@@ -368,7 +368,7 @@ test('T4.12: gemeinsame Transfer-Tabelle — Spalte je Weg, fehlende Positionen 
     .kinder[0];
   assert.deepEqual(
     kopfZeile.kinder.map((zelle) => zelle.textContent),
-    ['Position', 'Erbfall', 'Schenkung', 'Gemischte Schenkung'],
+    ['Position', 'Erbfall', 'Schenkung', 'Gemischte Schenkung', 'Quelle'],
   );
 
   const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');

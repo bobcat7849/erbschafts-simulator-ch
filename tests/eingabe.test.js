@@ -59,6 +59,13 @@ test('T2.1: Fixture ergibt ein gueltiges §4.1-Eingabeobjekt mit allen Schluesse
       pkRenteChfJahr: 20000,
       uebrigesReinvermoegenChf: 10000,
     },
+    kind: {
+      einkommenChfJahr: 0,
+      vermoegenChf: 0,
+      alter: 50,
+      haushalt: 'alleinstehend',
+      kinderImHaushalt: 0,
+    },
     nutzung: { form: 'selbstbewohnt', wohnrecht: 'keins' },
     annahmen: {
       pflegestufe: 6,
@@ -112,6 +119,16 @@ test('T2.2: unbrauchbare Eingaben blockieren mit deutschen Meldungen', () => {
         uebertragung: { jahr: 2027, gegenleistungChf: -1 },
       }),
       stichwort: /Gegenleistung/,
+    },
+    {
+      name: 'negatives Einkommen des Kindes',
+      eingabe: fixture({ kind: { einkommenChfJahr: -1 } }),
+      stichwort: /Einkommen des Kindes/,
+    },
+    {
+      name: 'ungültiges Alter des Kindes',
+      eingabe: fixture({ kind: { alter: 12 } }),
+      stichwort: /Alter des Kindes/,
     },
   ];
 
@@ -248,6 +265,12 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /Eigener Satz/,
     /Eigener Bemessungssatz/,
     /name="bemessungssatzProzent"/,
+    /Verwandtenunterstützung/,
+    /Steuerbares Einkommen des Kindes/,
+    /Steuerbares Vermögen des Kindes/,
+    /Alter des Kindes/,
+    /Haushalt des Kindes/,
+    /Kinder im Haushalt des Kindes/,
   ];
   for (const muster of erwartet) {
     assert.match(html, muster, `Feldmuster ${muster} fehlt in index.html`);

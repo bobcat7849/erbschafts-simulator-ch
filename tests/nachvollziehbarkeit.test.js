@@ -188,6 +188,23 @@ function bundModell() {
         quelle: 'Art. 16a/16b ELG (Testquelle)',
         stand: '2026-12-16',
       },
+      verwandtenunterstuetzung: {
+        pauschaleAlleinstehendChfJahr: 120000,
+        pauschaleVerheiratetChfJahr: 180000,
+        pauschaleProKindChfJahr: 20400,
+        freibetragAlleinstehendChf: 250000,
+        freibetragVerheiratetChf: 500000,
+        freibetragProKindChf: 40000,
+        verzehrQuoten: [
+          { abAlter: 18, bisAlter: 30, faktor: '1/60' },
+          { abAlter: 31, bisAlter: 40, faktor: '1/50' },
+          { abAlter: 41, bisAlter: 50, faktor: '1/40' },
+          { abAlter: 51, bisAlter: 60, faktor: '1/30' },
+          { abAlter: 61, bisAlter: 120, faktor: '1/20' },
+        ],
+        quelle: 'SKOS-Richtlinien D.4.3 (Testquelle)',
+        stand: '2026-12-16',
+      },
     },
   };
 }
@@ -209,6 +226,13 @@ function eingabe(extra = {}) {
       ahvIvRenteChfJahr: 25000,
       pkRenteChfJahr: 20000,
       uebrigesReinvermoegenChf: 10000,
+    },
+    kind: {
+      einkommenChfJahr: 0,
+      vermoegenChf: 0,
+      alter: 50,
+      haushalt: 'alleinstehend',
+      kinderImHaushalt: 0,
     },
     nutzung: { form: 'selbstbewohnt', wohnrecht: 'keins' },
     annahmen: {

@@ -103,6 +103,23 @@
       "offen": false,
       "quelle": "Modellannahme (design.md §10): anerkannte Pflegekosten = Faktor 2.0 × OKP-Beitrag der Stufe; Eigenanteil 20 %-Struktur nach KVG, am Stufenmaximum gedeckelt auf CHF 23.00/Tag",
       "stand": "2026-12-16"
+    },
+    "verwandtenunterstuetzung": {
+      "pauschaleAlleinstehendChfJahr": 120000,
+      "pauschaleVerheiratetChfJahr": 180000,
+      "pauschaleProKindChfJahr": 20400,
+      "freibetragAlleinstehendChf": 250000,
+      "freibetragVerheiratetChf": 500000,
+      "freibetragProKindChf": 40000,
+      "verzehrQuoten": [
+        { "abAlter": 18, "bisAlter": 30, "faktor": "1/60" },
+        { "abAlter": 31, "bisAlter": 40, "faktor": "1/50" },
+        { "abAlter": 41, "bisAlter": 50, "faktor": "1/40" },
+        { "abAlter": 51, "bisAlter": 60, "faktor": "1/30" },
+        { "abAlter": 61, "bisAlter": 120, "faktor": "1/20" }
+      ],
+      "quelle": "SKOS-Richtlinien D.4.3 (Praxishilfe «Berechnung der Verwandtenunterstützung», 2021): Pauschale für gehobene Lebensführung CHF 10 000/Monat Alleinstehende bzw. CHF 15 000/Monat Verheiratete, je Kind CHF 1 700/Monat; Vermögensfreibetrag CHF 250 000/500 000, je Kind CHF 40 000; Umwandlungsquote 1/60 bis 1/20 nach Alter",
+      "stand": "2026-12-16"
     }
   }
 }
