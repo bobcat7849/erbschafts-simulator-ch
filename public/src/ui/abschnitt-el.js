@@ -232,6 +232,46 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   }
   elTabelle.append(koerper);
   abschnitt.append(elTabelle);
-  // Kumuliert-Zeile, Berechnungs-Zeile und Hinweise bewusst nicht gerendert
-  // (Nutzerentscheidung: Text entfernt); die Engine-Felder bleiben erhalten.
+
+  // Vermögens-Berechnung je Weg-Gruppe (Nutzerwunsch): Zusammensetzung des
+  // Vermögens im ersten EL-Jahr plus Vermögensschwelle des EL-Anspruchs.
+  for (const gruppe of elGruppen) {
+    const zeile = gruppe.el.reihe[0];
+    if (!zeile?.vermoegen) continue;
+    const stand = zeile.vermoegensstandAnfang?.wert ?? 0;
+    const teile = [`Stand ${formatiereChf(stand)}`];
+    if (zeile.schenkungAnrechnung?.wert > 0) {
+      teile.push(
+        `Schenkungs-Anrechnung ${formatiereChf(zeile.schenkungAnrechnung.wert)} ` +
+          '(Art. 17e ELV; je Jahr um 10 000 weniger)',
+      );
+    }
+    if (zeile.wohnrechtKapitalwert?.wert > 0) {
+      teile.push(
+        `Wohnrecht-Kapitalwert ` +
+          `${formatiereChf(zeile.wohnrechtKapitalwert.wert)} (Modellannahme)`,
+      );
+    }
+    if (zeile.hausImVermoegen) {
+      const hausAnteil = Math.max(
+        0,
+        zeile.vermoegen.wert -
+          stand -
+          (zeile.schenkungAnrechnung?.wert ?? 0) -
+          (zeile.wohnrechtKapitalwert?.wert ?? 0),
+      );
+      teile.push(`Liegenschaft netto ${formatiereChf(hausAnteil)}`);
+    }
+    const berechnung = dokument.createElement('p');
+    berechnung.className = 'vermoegen-berechnung';
+    berechnung.textContent =
+      `${gruppeLabel(gruppe)} — Vermögen im Jahr ${zeile.jahr}: ` +
+      `${teile.join(' + ')} = Vermögen ${formatiereChf(zeile.vermoegen.wert)} ` +
+      `· Vermögensschwelle ${formatiereChf(zeile.vermoegensschwelle?.wert)} ` +
+      '(Art. 9a Abs. 1 ELG): ab der Schwelle kein EL-Anspruch, die ' +
+      'Heimkosten werden selbst bezahlt (Selbstdefizit).';
+    abschnitt.append(berechnung);
+  }
+  // Kumuliert-Zeile und Hinweise bewusst nicht gerendert (Nutzerentscheidung);
+  // die Engine-Felder bleiben erhalten.
 }

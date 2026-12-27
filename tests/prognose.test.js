@@ -1230,14 +1230,19 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   const jahrSpalte = koerper.kinder.map((zeile) => zeile.kinder[0].textContent);
   assert.deepEqual(jahrSpalte, ['2028', '2029', '2030', '2031']);
 
-  // Nutzerentscheidung: Kumuliert-Zeile, Berechnungs-Zeile und Hinweise
-  // werden im EL-Abschnitt nicht mehr gerendert.
+  // Nutzerwunsch: unter der Tabelle steht je Weg-Gruppe die Vermögens-
+  // Berechnung mit der Schwelle; Kumuliert-Zeile und Hinweise bleiben weg.
+  const absaetze = section.kinder.filter((kind) => kind.tagName === 'p');
+  assert.equal(absaetze.length, 2, 'Vermögens-Berechnung je Weg-Gruppe');
+  for (const absatz of absaetze) {
+    assert.equal(absatz.className, 'vermoegen-berechnung');
+    assert.match(absatz.textContent, /Vermögensschwelle/);
+    assert.match(absatz.textContent, /Art\. 9a Abs\. 1 ELG/);
+  }
   assert.equal(
-    section.kinder.some(
-      (kind) => kind.tagName === 'p' || kind.tagName === 'ul',
-    ),
+    section.kinder.some((kind) => kind.tagName === 'ul'),
     false,
-    'EL-Abschnitt enthält nur noch Titel und Tabelle',
+    'keine Hinweise-Listen im EL-Abschnitt',
   );
 });
 
