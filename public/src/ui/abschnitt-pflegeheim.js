@@ -78,76 +78,95 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
   abschnitt.append(titel);
 
   // Zweite Spalte mit der Maximalstufe 12 (Nutzerwunsch), wenn das
-  // Ergebnis mitgereicht wird.
+  // Ergebnis mitgereicht wird; dritte Spalte: wer trägt die Kosten.
   const maxStufe = optionen.pflegeheimMaxStufe ?? null;
   const spalten = maxStufe
     ? [
         `Stufe ${pflegeheim.pflegestufe} (gewählt)`,
         `Stufe ${maxStufe.pflegestufe} (maximal)`,
       ]
-    : [];
+    : [`Stufe ${pflegeheim.pflegestufe} (gewählt)`];
   const zeileWerte = (feld) =>
-    maxStufe ? [pflegeheim[feld], maxStufe[feld]] : pflegeheim[feld];
+    maxStufe ? [pflegeheim[feld], maxStufe[feld]] : [pflegeheim[feld]];
+  // Wer trägt die Position (FR-012; Restfinanzierung Art. 25a Abs. 5 KVG).
+  const ZULASTEN = {
+    okpBeitrag: 'OKP (Krankenversicherung)',
+    anerkanntePflegekosten: 'OKP + Bewohner + Kanton (Aufteilung)',
+    eigenanteil: 'Bewohner',
+    restfinanzierung: 'Kanton/Gemeinde',
+    hotellerieBetreuung: 'Bewohner',
+    totalJahr: 'Bewohner',
+  };
 
   const heimTabelle = dokument.createElement('table');
   heimTabelle.className = 'tabelle-pflegeheim';
-  if (spalten.length > 0) {
-    const kopf = dokument.createElement('thead');
-    const kopfZeile = dokument.createElement('tr');
-    const positionKopf = dokument.createElement('th');
-    positionKopf.scope = 'col';
-    positionKopf.textContent = 'Position';
-    kopfZeile.append(positionKopf);
-    for (const spalte of spalten) {
-      const th = dokument.createElement('th');
-      th.scope = 'col';
-      th.textContent = spalte;
-      kopfZeile.append(th);
-    }
-    kopf.append(kopfZeile);
-    heimTabelle.append(kopf);
+  const kopf = dokument.createElement('thead');
+  const kopfZeile = dokument.createElement('tr');
+  const positionKopf = dokument.createElement('th');
+  positionKopf.scope = 'col';
+  positionKopf.textContent = 'Position';
+  kopfZeile.append(positionKopf);
+  for (const spalte of spalten) {
+    const th = dokument.createElement('th');
+    th.scope = 'col';
+    th.textContent = spalte;
+    kopfZeile.append(th);
   }
-  setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', zeileWerte('okpBeitrag'), formatiereChfTag, optionen);
-  setzeZeile(
-    dokument,
-    heimTabelle,
-    `Anerkannte Pflegekosten (Faktor ${pflegeheim.anerkanntePflegekosten.faktor}${pflegeheim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
-    zeileWerte('anerkanntePflegekosten'),
+  const zulastenKopf = dokument.createElement('th');
+  zulastenKopf.scope = 'col';
+  zulastenKopf.textContent = 'Zulasten';
+  kopfZeile.append(zulastenKopf);
+  kopf.append(kopfZeile);
+  heimTabelle.append(kopf);
+
+  const zeileMitZulasten = (label, feld, formatiere, labelAnhang = '') => {
+    const zeile = dokument.createElement('tr');
+    const kopf = dokument.createElement('th');
+    kopf.scope = 'row';
+    kopf.textContent = label + labelAnhang;
+    zeile.append(kopf);
+    for (const wertObjekt of zeileWerte(feld)) {
+      const zelle = dokument.createElement('td');
+      zelle.textContent = formatiere(wertObjekt.wert);
+      if (wertObjekt.quelle) {
+        zelle.title = wertObjekt.stand
+          ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
+          : wertObjekt.quelle;
+      }
+      zeile.append(zelle);
+    }
+    const zulastenZelle = dokument.createElement('td');
+    zulastenZelle.textContent = ZULASTEN[feld] ?? '';
+    zeile.append(zulastenZelle);
+    heimTabelle.append(zeile);
+  };
+
+  zeileMitZulasten('OKP-Beitrag', 'okpBeitrag', formatiereChfTag);
+  zeileMitZulasten(
+    'Anerkannte Pflegekosten',
+    'anerkanntePflegekosten',
     formatiereChfTag,
-    optionen,
+    ` (Faktor ${pflegeheim.anerkanntePflegekosten.faktor}${pflegeheim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
   );
-  setzeZeile(
-    dokument,
-    heimTabelle,
-    `Eigenanteil (max. ${formatiereChfTag(pflegeheim.eigenanteil.deckel).replace(' CHF/Tag', '')})${pflegeheim.eigenanteil.gedeckelt ? ', gedeckelt' : ''}`,
-    zeileWerte('eigenanteil'),
+  zeileMitZulasten(
+    'Eigenanteil',
+    'eigenanteil',
     formatiereChfTag,
-    optionen,
+    ` (max. ${formatiereChfTag(pflegeheim.eigenanteil.deckel).replace(' CHF/Tag', '')})${pflegeheim.eigenanteil.gedeckelt ? ', gedeckelt' : ''}`,
   );
-  setzeZeile(
-    dokument,
-    heimTabelle,
-    'Restfinanzierung',
-    zeileWerte('restfinanzierung'),
+  zeileMitZulasten('Restfinanzierung', 'restfinanzierung', formatiereChfTag);
+  zeileMitZulasten(
+    'Hotellerie-/Betreuungstaxe',
+    'hotellerieBetreuung',
     formatiereChfTag,
-    optionen,
-  );
-  setzeZeile(
-    dokument,
-    heimTabelle,
-    'Hotellerie-/Betreuungstaxe (zulasten Bewohner)',
-    zeileWerte('hotellerieBetreuung'),
-    formatiereChfTag,
-    optionen,
+    ' (zulasten Bewohner)',
   );
   if (pflegeheim.totalJahr) {
-    setzeZeile(
-      dokument,
-      heimTabelle,
-      'Total pro Jahr (zulasten Bewohner, 365 Tage)',
-      zeileWerte('totalJahr'),
+    zeileMitZulasten(
+      'Total pro Jahr',
+      'totalJahr',
       formatiereChf,
-      optionen,
+      ' (zulasten Bewohner, 365 Tage)',
     );
   }
   abschnitt.append(heimTabelle);

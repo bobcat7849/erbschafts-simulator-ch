@@ -899,12 +899,23 @@ test('T8.17: Pflegeheim-Abschnitt — Spalten «Stufe 6 (gewählt)» und «Stufe
     'Position',
     'Stufe 6 (gewählt)',
     'Stufe 12 (maximal)',
+    'Zulasten',
   ]);
   const okpZeile = tabelle.kinder.find(
     (kind) => kind.tagName === 'tr',
   );
   assert.match(okpZeile.kinder[1].textContent, /57\.60 CHF\/Tag/);
   assert.match(okpZeile.kinder[2].textContent, /115\.20 CHF\/Tag/);
+  assert.equal(okpZeile.kinder[3].textContent, 'OKP (Krankenversicherung)');
+  // Eigenanteil und Hotellerie gehen zulasten des Bewohners.
+  const eigenanteilZeile = tabelle.kinder.find(
+    (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('Eigenanteil'),
+  );
+  assert.equal(eigenanteilZeile.kinder[3].textContent, 'Bewohner');
+  const totalZeile = tabelle.kinder.find(
+    (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('Total pro Jahr'),
+  );
+  assert.equal(totalZeile.kinder[3].textContent, 'Bewohner');
 });
 
 // T8.9 — NFR-001 Antwortzeit.
