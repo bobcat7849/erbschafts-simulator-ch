@@ -5,8 +5,7 @@
 // ist. DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
 import { formatiereChf } from './ergebnisse.js';
-import { ergaenzeQuellenAusweis } from './quellen.js';
-import { erstelleBegriffsLinks } from './terminologie.js';
+import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 export function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -80,17 +79,6 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
   titel.textContent = `Pflegeheimkosten — Pflegestufe ${pflegeheim.pflegestufe}`;
   abschnitt.append(titel);
 
-  const begriffe = erstelleBegriffsLinks(dokument, [
-    'Pflegestufe',
-    'Pflegebeitrag nach Plateaus',
-    'Eigenanteil Pflege',
-    'Restfinanzierung',
-    'Tagestaxe',
-    'Hotellerietaxe',
-    'Betreuungstaxe',
-  ]);
-  if (begriffe) abschnitt.append(begriffe);
-
   const heimTabelle = dokument.createElement('table');
   heimTabelle.className = 'tabelle-pflegeheim';
   setzeZeile(dokument, heimTabelle, 'OKP-Beitrag', pflegeheim.okpBeitrag, formatiereChfTag, optionen);
@@ -126,5 +114,16 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     formatiereChfTag,
     optionen,
   );
+  if (pflegeheim.totalJahr) {
+    setzeZeile(
+      dokument,
+      heimTabelle,
+      'Total pro Jahr (zulasten Bewohner, 365 Tage)',
+      pflegeheim.totalJahr,
+      formatiereChf,
+      optionen,
+    );
+  }
   abschnitt.append(heimTabelle);
+  dedupliziereAusweise(dokument, heimTabelle);
 }

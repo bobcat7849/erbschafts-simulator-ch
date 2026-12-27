@@ -4,8 +4,7 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
-import { ergaenzeQuellenAusweis } from './quellen.js';
-import { erstelleBegriffsLinks } from './terminologie.js';
+import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride, optionen = {}) {
   const zeile = dokument.createElement('tr');
@@ -48,24 +47,10 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis, optio
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = `Beteiligung des Kindes — ${WEG_LABEL[ergebnis.weg] ?? ergebnis.weg}`;
+  titel.textContent =
+    'Beteiligung des Kindes — ' +
+    (optionen.wegLabel ?? WEG_LABEL[ergebnis.weg] ?? ergebnis.weg);
   abschnitt.append(titel);
-
-  const begriffe = erstelleBegriffsLinks(dokument, [
-    'Erbfall',
-    'Schenkung',
-    'Gemischte Schenkung',
-    'Ergänzungsleistungen (EL)',
-    'Rückzahlbare Vorschüsse',
-    'Pfandeinbehalt',
-    'Drittauszahlung',
-    'EL-Rückerstattung durch Erben',
-    'Pflichtteil',
-    'Sozialhilfe-Rückgriff auf Erben',
-    'Verwandtenunterstützung',
-    'Erbvorbezug',
-  ]);
-  if (begriffe) abschnitt.append(begriffe);
 
   const vergleich = dokument.createElement('p');
   vergleich.className = 'summe-beteiligung';
@@ -127,6 +112,7 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis, optio
   );
 
   abschnitt.append(tabelle);
+  dedupliziereAusweise(dokument, tabelle);
 
   const begruendung = dokument.createElement('p');
   begruendung.className = 'begruendung-beteiligung';

@@ -5,7 +5,7 @@
 
 import { rundeChf } from '../eingabe.js';
 import { WEGE, WEG_LABEL } from '../engines/prognose.js';
-import { ergaenzeQuellenAusweis } from './quellen.js';
+import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 const FARBEN = {
   erbfall: '#1f4e79',
@@ -255,6 +255,7 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
+  dedupliziereAusweise(dokument, tabelle);
 
   const zeitreihe = dokument.createElement('div');
   zeitreihe.className = 'zeitreihe';

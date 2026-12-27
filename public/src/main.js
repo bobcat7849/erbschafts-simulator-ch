@@ -66,6 +66,37 @@ function aktualisiereErbjahrFeld(dokument, form) {
     : '';
 }
 
+function ohneWegJson(o) {
+  const { weg, ...rest } = o ?? {};
+  return JSON.stringify(rest);
+}
+
+/**
+ * Vergleicht zwei Weg-Ergebnisse auf Anzeige-Gleichheit der EL-Reihe
+ * (das `weg`-Feld bleibt aussen vor); genutzt, um die EL-Tabelle
+ * gruppiert zu rendern, wenn sich Wege identisch zeigen.
+ */
+export function elAnzeigeIdentisch(a, b) {
+  return ohneWegJson(a?.el) === ohneWegJson(b?.el);
+}
+
+/**
+ * Vergleicht zwei Weg-Ergebnisse auf Anzeige-Gleichheit der Beteiligung.
+ */
+export function beteiligungAnzeigeIdentisch(a, b) {
+  return ohneWegJson(a?.beteiligung) === ohneWegJson(b?.beteiligung);
+}
+
+/**
+ * Vergleicht zwei Weg-Ergebnisse auf Anzeige-Gleichheit von EL und
+ * Beteiligung; genutzt, um die Beteiligungstabelle für Schenkung und
+ * gemischte Schenkung einmal statt zweimal zu rendern, wenn sie
+ * identisch aussehen.
+ */
+export function elBeteiligungIdentisch(a, b) {
+  return elAnzeigeIdentisch(a, b) && beteiligungAnzeigeIdentisch(a, b);
+}
+
 function zeigeListe(dokument, behaelter, titel, eintraege, klasse) {
   if (!behaelter) return;
   behaelter.replaceChildren();
@@ -106,25 +137,78 @@ async function zeigeErgebnisse(dokument, eingabe) {
       optionen,
     );
 
-    // Je Weg unterschiedlich: EL (Ereignisfolge, E9) und
-    // Beteiligung des Kindes (FR-013, FR-014).
+    // EL und Beteiligung des Kindes. EL: eine Tabelle über alle Weg-Gruppen
+    // (identische Wege teilen eine Zeile). Beteiligung je Gruppe: Erbfall
+    // einzeln; Schenkung und gemischte Schenkung teilen sich die Tabelle,
+    // solange die Ergebnisse identisch sind, sonst je Weg.
+    const elWegGruppen = [];
     for (const weg of WEGE) {
-      const ergebnis = vergleich.wege[weg];
-      const wegOptionen = {
+      const letzte = elWegGruppen.at(-1);
+      if (
+        letzte &&
+        elAnzeigeIdentisch(vergleich.wege[letzte.at(-1)], vergleich.wege[weg])
+      ) {
+        letzte.push(weg);
+      } else {
+        elWegGruppen.push([weg]);
+      }
+    }
+    rendereAbschnittEl(
+      dokument,
+      behaelter,
+      elWegGruppen.map((gruppe) => ({
+        wege: gruppe,
+        el: vergleich.wege[gruppe[0]].el,
+      })),
+      {
         ...optionen,
-        abschnittIdSuffix: `-${weg}`,
-        wegLabel: WEG_LABEL[weg],
-      };
-      rendereAbschnittEl(dokument, behaelter, ergebnis.el, {
-        ...wegOptionen,
         pflegestufe:
-          ergebnis.pflegeheim?.pflegestufe ?? eingabe.annahmen?.pflegestufe,
-      });
+          vergleich.wege[WEGE[0]].pflegeheim?.pflegestufe ??
+          eingabe.annahmen?.pflegestufe,
+      },
+    );
+
+    // Keine veralteten Sections aus einem vorherigen Render mit anderer
+    // Gruppierung: Sections leben als fixe ids weiter und werden sonst
+    // nie entfernt. (EL nutzt jetzt nur noch die fixe id `ergebnis-el`.)
+    for (const id of [
+      'ergebnis-el-erbfall',
+      'ergebnis-el-schenkung',
+      'ergebnis-el-gemischte-schenkung',
+    ]) {
+      dokument.getElementById?.(id)?.remove?.();
+    }
+
+    const beteiligungGemeinsam = elBeteiligungIdentisch(
+      vergleich.wege.schenkung,
+      vergleich.wege['gemischte-schenkung'],
+    );
+    for (const id of beteiligungGemeinsam
+      ? [
+          'ergebnis-beteiligung-schenkung',
+          'ergebnis-beteiligung-gemischte-schenkung',
+        ]
+      : ['ergebnis-beteiligung-lebzeitig']) {
+      dokument.getElementById?.(id)?.remove?.();
+    }
+    const beteiligungsGruppen = beteiligungGemeinsam
+      ? [['erbfall'], ['schenkung', 'gemischte-schenkung']]
+      : [['erbfall'], ['schenkung'], ['gemischte-schenkung']];
+    for (const gruppe of beteiligungsGruppen) {
+      const gemeinsam = gruppe.length > 1;
+      const weg = gruppe[0];
+      const ergebnis = vergleich.wege[weg];
       rendereAbschnittBeteiligung(
         dokument,
         behaelter,
         ergebnis.beteiligung,
-        wegOptionen,
+        {
+          ...optionen,
+          abschnittIdSuffix: gemeinsam ? '-lebzeitig' : `-${weg}`,
+          wegLabel: gemeinsam
+            ? 'Schenkung und gemischte Schenkung'
+            : WEG_LABEL[weg],
+        },
       );
     }
 

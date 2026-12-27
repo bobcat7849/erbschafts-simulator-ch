@@ -102,6 +102,9 @@ test('T6.1: Stufe 12 — OKP 115.20, Eigenanteil 23.00 (Deckel), Rest 92.20, Hot
   );
   assert.equal(ergebnis.hotellerieBetreuung.wert, 50);
   assert.equal(ergebnis.hotellerieBetreuung.zulastenBewohner, true);
+  // Total pro Jahr zulasten des Bewohners: (23.00 + 50) × 365.
+  nah(ergebnis.totalJahr.wert, 26645);
+  assert.ok(ergebnis.totalJahr.quelle.length > 0);
 });
 
 // T6.2 — Stufe 10: unter dem Deckel.

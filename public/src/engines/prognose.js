@@ -146,21 +146,24 @@ export function berechnePrognose({
   });
 
   // Heimkosten je Jahr: eigener Anteil des Bewohners (Eigenanteil +
-  // Hotellerie-/Betreuungstaxe, FR-012; Tagestaxe × 365 Tage). E10: vor der
+  // Hotellerie-/Betreuungstaxe, FR-012; Tagestaxe × 365 Tage) — die
+  // Pflegeheim-Engine liefert das Total als `totalJahr`. E10: vor der
   // EL-Engine berechnet, weil sie den Selbstzahlungs-Fehlbetrag braucht.
   const pflegeheim = heimFn({ eingabe: eingabeEffektiv, bundModell });
   let heimkostenJahr = null;
   if (pflegeheim) {
-    const tag = numerisch(pflegeheim.eigenanteil) + numerisch(pflegeheim.hotellerieBetreuung);
-    const stand = spaetesterStand(
-      [pflegeheim.eigenanteil?.stand, pflegeheim.hotellerieBetreuung?.stand],
-      stichtag,
-    );
-    heimkostenJahr = wertMitProvenance(
-      tag * 365,
-      'Heimkosten zulasten des Bewohners: Eigenanteil + Hotellerie-/Betreuungstaxe (FR-012)',
-      stand,
-    );
+    heimkostenJahr = pflegeheim.totalJahr ?? (() => {
+      const tag = numerisch(pflegeheim.eigenanteil) + numerisch(pflegeheim.hotellerieBetreuung);
+      const stand = spaetesterStand(
+        [pflegeheim.eigenanteil?.stand, pflegeheim.hotellerieBetreuung?.stand],
+        stichtag,
+      );
+      return wertMitProvenance(
+        tag * 365,
+        'Heimkosten zulasten des Bewohners: Eigenanteil + Hotellerie-/Betreuungstaxe (FR-012)',
+        stand,
+      );
+    })();
   }
 
   // EL-Reihe endet vor dem Todesjahr (E11, in allen Wegen gleich). E10:

@@ -5,8 +5,7 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
-import { ergaenzeQuellenAusweis } from './quellen.js';
-import { erstelleBegriffsLinks } from './terminologie.js';
+import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 const EIGENTUEMER_LABEL = {
   elternteil: 'Elternteil',
@@ -92,16 +91,6 @@ export function rendereAbschnittLaufendeKosten(
   titel.textContent = 'Laufende Kosten je Jahr — alle Übertragungswege';
   abschnitt.append(titel);
 
-  const begriffe = erstelleBegriffsLinks(dokument, [
-    'Liegenschaftssteuer',
-    'Vermögenssteuer',
-    'Eigenmietwert',
-    'Steuerwert',
-    'Verkehrswert',
-    'Wohnrecht/Niessbrauch',
-  ]);
-  if (begriffe) abschnitt.append(begriffe);
-
   const erste = laufendeErgebnisse[0].ergebnis;
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-laufende-kosten';
@@ -147,6 +136,7 @@ export function rendereAbschnittLaufendeKosten(
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
+  dedupliziereAusweise(dokument, tabelle);
 
   const summen = dokument.createElement('p');
   summen.className = 'summe-laufende-kosten';

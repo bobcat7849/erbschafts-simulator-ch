@@ -13,6 +13,7 @@ import { berechnePflegeheim } from '../public/src/engines/pflegeheim.js';
 import { berechneEL } from '../public/src/engines/el.js';
 import { berechneBeteiligung } from '../public/src/engines/beteiligung.js';
 import { rendereSvgZeitreihe, rendereErgebnisse } from '../public/src/ui/ergebnisse.js';
+import { elBeteiligungIdentisch } from '../public/src/main.js';
 import { rundeChf } from '../public/src/eingabe.js';
 
 function w(wert, quelle = 'Testquelle', stand = '2026-12-16') {
@@ -1105,4 +1106,27 @@ test('T8.14: Randfall prognosejahre 1 — nur Todesjahr-Zeile, Nachlass = Starts
     );
     assert.equal(wegErgebnis.el.reihe.length, 0, `${weg}: keine EL-Zeile`);
   }
+});
+
+// T8.15 — EL/Beteiligung-Gruppierung: Schenkung und gemischte Schenkung
+// teilen sich die Tabellen (identische Anzeige), Erbfall nicht.
+test('T8.15: EL/Beteiligung-Anzeige — lebzeitige Wege identisch, Erbfall unterscheidet sich', () => {
+  const vergleich = berechneVergleich({
+    eingabe: integrationEingabe(),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  assert.equal(
+    elBeteiligungIdentisch(
+      vergleich.wege.schenkung,
+      vergleich.wege['gemischte-schenkung'],
+    ),
+    true,
+    'Schenkung und gemischte Schenkung müssen eine gemeinsame Tabelle teilen',
+  );
+  assert.equal(
+    elBeteiligungIdentisch(vergleich.wege.erbfall, vergleich.wege.schenkung),
+    false,
+    'Erbfall (Haus im Vermögensstand) darf die lebzeitige Tabelle nicht teilen',
+  );
 });

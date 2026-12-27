@@ -6,8 +6,8 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
-import { ergaenzeQuellenAusweis } from './quellen.js';
-import { erstelleBegriffsLinks, findeTerminologieEintrag } from './terminologie.js';
+import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
+import { findeTerminologieEintrag } from './terminologie.js';
 
 function formatiereProzent(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -124,20 +124,6 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
   titel.textContent = 'Einmalige Steuern und Abgaben — alle Übertragungswege';
   abschnitt.append(titel);
 
-  const begriffe = erstelleBegriffsLinks(dokument, [
-    'Erbfall',
-    'Schenkung',
-    'Gemischte Schenkung',
-    'Erbschaftssteuer',
-    'Schenkungssteuer',
-    'Bemessungssatz',
-    'Steuerwert',
-    'Verkehrswert',
-    'Handänderungssteuer',
-    'Grundstückgewinnsteuer',
-  ]);
-  if (begriffe) abschnitt.append(begriffe);
-
   const zeilenJeWeg = transfers.map((transfer) => ({
     weg: transfer.weg,
     zeilen: baueTransferZeilen(transfer),
@@ -192,6 +178,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
+  dedupliziereAusweise(dokument, tabelle);
 
   // Hinweise unter der Tabelle: GGSt-Hinweise sind für alle Wege gleich —
   // einmal statt dreifach; der gemischte-Schenkungs-Hinweis (verneint:
