@@ -45,7 +45,11 @@ export function sammleRohEingabe(form) {
       uebrigesReinvermoegenChf: formWert(form, 'uebrigesReinvermoegenChf'),
     },
     nutzung: {
-      wohnrecht: formWert(form, 'wohnrecht'),
+      wohnrecht:
+        formWert(form, 'wohnrecht') ===
+        'Mit vorbehaltenem Wohnrecht oder Niessbrauch'
+          ? 'wohnrecht-oder-niessbrauch'
+          : 'keins',
     },
     annahmen: {
       pflegestufe: formWert(form, 'pflegestufe'),

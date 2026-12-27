@@ -83,10 +83,7 @@
           </div>
           <div class="feld" id="feld-wohnrecht">
             <label for="wohnrecht" title="Recht des Elternteils, selbst weiter im Haus zu wohnen (Wohnrecht, Art. 776 ff. ZGB) bzw. das Haus umfassend zu nutzen (Niessbrauch, Art. 745 ff. ZGB); beim Erbfall ohne Wirkung.">Wohnrecht/Niessbrauch bei lebzeitiger Übertragung</label>
-            <select id="wohnrecht" name="wohnrecht" disabled>
-              <option value="keins">Ohne Vorbehalt</option>
-              <option value="wohnrecht-oder-niessbrauch" selected>Mit vorbehaltenem Wohnrecht oder Niessbrauch</option>
-            </select>
+            <input id="wohnrecht" name="wohnrecht" type="text" value="Mit vorbehaltenem Wohnrecht oder Niessbrauch" readonly aria-readonly="true">
             <p class="feldhilfe">Eingabe deaktiviert: das vorbehaltene Wohnrecht ist im Modell (noch) nicht kapitalisiert; die Berechnung läuft vorerst mit dem vorbehaltenen Wohnrecht, ohne dessen Vermögensanrechnung.</p>
           </div>
         </fieldset>
