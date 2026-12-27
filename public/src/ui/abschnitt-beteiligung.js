@@ -18,7 +18,71 @@ function setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen = {}
 }
 
 /**
- * Rendert die Beteiligung des Kindes (EL-Bezüge, Nachlass, EL-Rückerstattung,
+ * Rendert den Nachlass-Abschnitt (Kennzahl 1): Wert je Weg-Gruppe in einer
+ * Tabelle plus Berechnungs-Zeile. `gruppen` ist ein Array `{ wege,
+ * beteiligung }` (gleiche Gruppierung wie die Beteiligung).
+ */
+export function rendereAbschnittNachlass(dokument, behaelter, gruppen, optionen = {}) {
+  if (
+    !dokument ||
+    !behaelter ||
+    !Array.isArray(gruppen) ||
+    gruppen.length === 0
+  ) {
+    return;
+  }
+
+  const abschnittId = 'ergebnis-nachlass';
+  let abschnitt = dokument.getElementById?.(abschnittId);
+  if (!abschnitt) {
+    abschnitt = dokument.createElement('section');
+    abschnitt.id = abschnittId;
+    const disclaimer = behaelter.querySelector?.('.disclaimer');
+    if (disclaimer) {
+      behaelter.insertBefore(abschnitt, disclaimer);
+    } else {
+      behaelter.append(abschnitt);
+    }
+  }
+  abschnitt.replaceChildren();
+
+  const titel = dokument.createElement('h3');
+  titel.textContent = '1 · Nachlass';
+  abschnitt.append(titel);
+
+  const tabelle = dokument.createElement('table');
+  tabelle.className = 'tabelle-nachlass';
+  const kopf = dokument.createElement('thead');
+  const kopfZeile = dokument.createElement('tr');
+  const positionKopf = dokument.createElement('th');
+  positionKopf.scope = 'col';
+  positionKopf.textContent = 'Position';
+  kopfZeile.append(positionKopf);
+  for (const gruppe of gruppen) {
+    const th = dokument.createElement('th');
+    th.scope = 'col';
+    th.textContent = gruppe.wege.map((weg) => WEG_LABEL[weg] ?? weg).join(', ');
+    kopfZeile.append(th);
+  }
+  kopf.append(kopfZeile);
+  tabelle.append(kopf);
+
+  const zeile = dokument.createElement('tr');
+  const nachlassKopf = dokument.createElement('th');
+  nachlassKopf.scope = 'row';
+  nachlassKopf.textContent = 'Nachlass';
+  zeile.append(nachlassKopf);
+  for (const gruppe of gruppen) {
+    setzeWertZelle(dokument, zeile, gruppe.beteiligung.nachlass, undefined, optionen);
+  }
+  tabelle.append(zeile);
+  abschnitt.append(tabelle);
+
+  haengeBerechnungAn(dokument, abschnitt, optionen);
+}
+
+/**
+ * Rendert die Beteiligung des Kindes (EL-Bezüge, EL-Rückerstattung,
  * Pflichtteil, Sozialhilfe-Rückgriff und Hinweis-Bausteine) in EINER Tabelle:
  * Zeile je Position, Spalte je Weg-Gruppe. `gruppen` ist ein Array
  * `{ wege, beteiligung }`.
@@ -53,7 +117,7 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
   const mehrereGruppen = gruppen.length > 1;
 
   const titel = dokument.createElement('h3');
-  titel.textContent = '1, 7 · Beteiligung des Kindes';
+  titel.textContent = '7 · Beteiligung des Kindes';
   abschnitt.append(titel);
 
   // Kumuliert-Zeile: bei einer Gruppe wie bisher, sonst je Gruppe.
@@ -69,7 +133,6 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
           )
           .join(' · ')
       : `${formatiereChf(erste.elBezuege.wert)} · ` +
-        `Nachlass: ${formatiereChf(erste.nachlass.wert)} · ` +
         `EL-Rückerstattung durch Erben: ${formatiereChf(erste.rueckerstattung.wert)}`);
   vergleich.title = erste.elBezuege.quelle
     ? `${erste.elBezuege.quelle} (Stand ${erste.elBezuege.stand})`
@@ -112,7 +175,6 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
     `EL-Bezüge der letzten ${erste.rueckerstattung.jahre ?? 10} Jahre`,
     'elLetzteJahre',
   );
-  zeileFuer('Nachlass', 'nachlass');
   zeileFuer('EL-Rückerstattung durch Erben', 'rueckerstattung', (beteiligung) =>
     `${formatiereChf(beteiligung.rueckerstattung.wert)} — ${beteiligung.rueckerstattung.begruendung ?? ''}`,
   );

@@ -11,7 +11,10 @@ import path from 'node:path';
 
 import { berechneEL } from '../public/src/engines/el.js';
 import { berechneBeteiligung } from '../public/src/engines/beteiligung.js';
-import { rendereAbschnittBeteiligung } from '../public/src/ui/abschnitt-beteiligung.js';
+import {
+  rendereAbschnittBeteiligung,
+  rendereAbschnittNachlass,
+} from '../public/src/ui/abschnitt-beteiligung.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const BUND_JSON = path.join(ROOT, 'public', 'data', 'bund.json');
@@ -238,9 +241,12 @@ function normalisiere(text) {
 function rendereInFakeDom(ergebnis) {
   const dokument = fakeDokument();
   const behaelter = dokument.createElement('section');
-  rendereAbschnittBeteiligung(dokument, behaelter, [
+  const gruppen = [
     { wege: [ergebnis.weg ?? 'erbfall'], beteiligung: ergebnis },
-  ]);
+  ];
+  // Der Nachlass (Kennzahl 1) lebt im eigenen Abschnitt.
+  rendereAbschnittNachlass(dokument, behaelter, gruppen);
+  rendereAbschnittBeteiligung(dokument, behaelter, gruppen);
   return normalisiere(sammleTexte(behaelter).join(' · '));
 }
 
@@ -550,11 +556,55 @@ test('T7.9: Erbfall E9 — Haus ab Eintrittsjahr voll im Reinvermögen → EL 0 
     `kumulierte EL-Bezüge fehlen im Ergebnisabschnitt: ${text}`,
   );
   assert.ok(
-    text.includes('Nachlass: 610 000 CHF'),
+    text.includes('Nachlass · 610 000 CHF'),
     `Nachlass fehlt im Ergebnisabschnitt: ${text}`,
   );
   assert.ok(
     text.includes('EL-Rückerstattung durch Erben: 0 CHF'),
     `Rückerstattung fehlt im Ergebnisabschnitt: ${text}`,
   );
+});
+
+// T7.10 — Nachlass-Abschnitt (Kennzahl 1): Titel, Wert je Gruppe,
+// Berechnungs-Zeile; die Beteiligungstabelle enthält die Nachlass-Zeile nicht.
+test('T7.10: Nachlass-Abschnitt — Titel «1 · Nachlass», Wert je Weg, Berechnung im Abschnitt', () => {
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  const ergebnis = berechneBeteiligung({
+    eingabe: eingabe({ weg: 'erbfall', uebertragungJahr: 2031 }),
+    bundModell: bundFixture(),
+    elVerlauf: elVerlaufFixture(),
+  });
+  rendereAbschnittNachlass(
+    dokument,
+    behaelter,
+    [{ wege: ['erbfall'], beteiligung: ergebnis }],
+    { berechnungen: ['Nachlass-Formel (Test)'] },
+  );
+  const section = behaelter.kinder.find(
+    (kind) => kind.id === 'ergebnis-nachlass',
+  );
+  assert.ok(section, 'Nachlass-Abschnitt fehlt');
+  const titel = section.kinder.find((kind) => kind.tagName === 'h3');
+  assert.equal(titel?.textContent, '1 · Nachlass');
+  const text = normalisiere(sammleTexte(behaelter).join(' · '));
+  assert.ok(
+    text.includes('1 · Nachlass · Position · Erbfall · Nachlass · 610 000 CHF'),
+    `Nachlass-Abschnitt unerwartet: ${text}`,
+  );
+  assert.ok(
+    text.includes('Berechnung: Nachlass-Formel (Test)'),
+    `Berechnungs-Zeile fehlt: ${text}`,
+  );
+  // Die Beteiligungstabelle zeigt den Nachlass nicht mehr (nur der
+  // Rückerstattungs-Grund erwähnt ihn textlich).
+  const beteiligungsText = (() => {
+    const dok = fakeDokument();
+    const beh = dok.createElement('section');
+    rendereAbschnittBeteiligung(dok, beh, [
+      { wege: ['erbfall'], beteiligung: ergebnis },
+    ]);
+    return sammleTexte(beh).join(' · ');
+  })();
+  assert.equal(beteiligungsText.includes('Nachlass · 610 000 CHF'), false);
 });

@@ -7,7 +7,10 @@ import { rendereAbschnittLaufendeKosten } from './ui/abschnitt-laufende-kosten.j
 import { rendereAbschnittTransfer } from './ui/abschnitt-transfer.js';
 import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { rendereAbschnittEl } from './ui/abschnitt-el.js';
-import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
+import {
+  rendereAbschnittBeteiligung,
+  rendereAbschnittNachlass,
+} from './ui/abschnitt-beteiligung.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
 import {
   berechnungenFuerKennzahl,
@@ -139,6 +142,39 @@ async function zeigeErgebnisse(dokument, eingabe) {
       return texte.length > 0 ? [texte.join(' · ')] : [];
     };
 
+    // Beteiligungs-Gruppierung (für die Abschnitte 1 und 7): identische
+    // Wege teilen eine Spalte.
+    const beteiligungWegGruppen = [];
+    for (const weg of WEGE) {
+      const letzte = beteiligungWegGruppen.at(-1);
+      if (
+        letzte &&
+        beteiligungAnzeigeIdentisch(
+          vergleich.wege[letzte.at(-1)],
+          vergleich.wege[weg],
+        )
+      ) {
+        letzte.push(weg);
+      } else {
+        beteiligungWegGruppen.push([weg]);
+      }
+    }
+
+    // Abschnitt 1 (Nachlass) zuerst, dann die folgenden in der Reihenfolge
+    // der Übersichtstabelle.
+    rendereAbschnittNachlass(
+      dokument,
+      behaelter,
+      beteiligungWegGruppen.map((gruppe) => ({
+        wege: gruppe,
+        beteiligung: vergleich.wege[gruppe[0]].beteiligung,
+      })),
+      {
+        ...optionen,
+        berechnungen: berechnungenFuer('nachlass'),
+      },
+    );
+
     // Einmalige Steuern und Abgaben in einer gemeinsamen Tabelle über alle
     // Wege (FR-008–FR-010): Zeile je Position, Spalte je Weg. Kennzahlen 2–3
     // (Hausgegenwert, Einmalige Steuern/Abgaben).
@@ -237,23 +273,8 @@ async function zeigeErgebnisse(dokument, eingabe) {
     }
 
     // Beteiligung des Kindes in EINER Tabelle: Spalten je Weg-Gruppe
-    // (identische Wege teilen eine Spalte). Kennzahlen 1 und 7 (Nachlass
-    // steht als Zeile in dieser Tabelle, Beteiligung ist die Summe).
-    const beteiligungWegGruppen = [];
-    for (const weg of WEGE) {
-      const letzte = beteiligungWegGruppen.at(-1);
-      if (
-        letzte &&
-        beteiligungAnzeigeIdentisch(
-          vergleich.wege[letzte.at(-1)],
-          vergleich.wege[weg],
-        )
-      ) {
-        letzte.push(weg);
-      } else {
-        beteiligungWegGruppen.push([weg]);
-      }
-    }
+    // (identische Wege teilen eine Spalte). Kennzahl 7; der Nachlass (1)
+    // steht im eigenen Abschnitt.
     rendereAbschnittBeteiligung(
       dokument,
       behaelter,
@@ -263,10 +284,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
       })),
       {
         ...optionen,
-        berechnungen: [
-          ...berechnungenFuer('nachlass'),
-          ...berechnungenFuer('beteiligungKind'),
-        ],
+        berechnungen: berechnungenFuer('beteiligungKind'),
       },
     );
   } catch (fehler) {
