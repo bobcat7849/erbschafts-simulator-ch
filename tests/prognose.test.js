@@ -658,11 +658,14 @@ function erwarteteSummenFuerWeg(eingabe, kantonModell, bundModell, weg) {
   const standAmEnde =
     el.reihe.at(-1)?.vermoegensstandEnde?.wert ??
     e.finanz.uebrigesReinvermoegenChf;
+  // D5: nach Verwertung zählt nur der verbleibende Liegenschaftswert.
+  const liegenschaftswertAmEnde = el.reihe.at(-1)?.liegenschaftswertEnde?.wert;
   const beteiligung = berechneBeteiligung({
     eingabe: e,
     bundModell,
     elVerlauf: el,
     vermoegensstandChf: standAmEnde,
+    liegenschaftswertChf: liegenschaftswertAmEnde,
   });
   const einmalig = [
     transfer.erbSchenkungsSteuer,
@@ -825,18 +828,19 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
     }
   }
 
-  // Handgerechnete Kontrollwerte für das BE-Fixture (E10/E11).
+  // Handgerechnete Kontrollwerte für das BE-Fixture (E10/E11/D5).
   // Haus netto 600 000 (Verkehrswert 800 000 − Hypothek 200 000), übriges
-  // Reinvermögen 10 000: Erbfall-Nachlass enthält das Haus (Stand läuft auf 0),
-  // lebzeitige Wege tragen es als Hausgegenwert.
-  assert.equal(erwartet.erbfall.nachlass, 600000);
+  // Reinvermögen 10 000: der Erbfall verbraucht den flüssigen Stand (2 Jahre),
+  // verwertet dann das Haus (D5) und zahlt weiter — Nachlass = Stand 591 820.8
+  // ohne Haus (verwertet); lebzeitige Wege tragen es als Hausgegenwert.
+  assert.ok(Math.abs(erwartet.erbfall.nachlass - 591820.8) < 1e-6);
   assert.ok(Math.abs(erwartet.schenkung.nachlass - 5455.2) < 1e-6);
   assert.equal(erwartet.erbfall.hausgegenwert, 0);
   assert.equal(erwartet.schenkung.hausgegenwert, 600000);
   assert.equal(erwartet.erbfall.laufendeKostenKumuliert, 43300);
   assert.equal(erwartet.erbfall.elBezugKumuliert, 0);
   assert.equal(erwartet.erbfall.einmaligeSteuernAbgaben, 0);
-  assert.ok(Math.abs(erwartet.erbfall.endposition - 556700) < 1e-6);
+  assert.ok(Math.abs(erwartet.erbfall.endposition - 548520.8) < 1e-6);
   assert.ok(Math.abs(erwartet.schenkung.elBezugKumuliert - 13634.4) < 1e-6);
   assert.ok(Math.abs(erwartet.schenkung.endposition - 562155.2) < 1e-6);
   assert.equal(erwartet['gemischte-schenkung'].einmaligeSteuernAbgaben, 10800);

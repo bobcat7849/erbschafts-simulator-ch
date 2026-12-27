@@ -745,8 +745,10 @@ test('T6.13: BE exakt 100 000 — 2028 kein Anspruch (Selbstdefizit 4 544.8), 20
   assert.ok(Math.abs(zeile2029.elAnspruch.wert - 25044.71) < 1e-6);
 });
 
-// T6.14 — Floor 0 mit Kennzeichnung 'vermoegen-aufgebraucht'.
-test('T6.14: Floor — Stand 3 000, Selbstdefizit 4 544.8 → StandEnde 0, Rest 1 544.8, vermoegen-aufgebraucht', () => {
+// T6.14 — D5-Verwertung: flüssiges Vermögen reicht nicht → Haus wird
+// verwertet, der Erlös zahlt die Heimkosten; EL erst nach Unterschreiten
+// der Schwelle.
+test('T6.14: Verwertung — Stand 3 000, Haus 100 000 → Haus verwertet, StandEnde 98 455.2; 2029 EL-Anspruch', () => {
   const ergebnis = berechneEL({
     eingabe: eingabe({
       kanton: 'BE',
@@ -767,20 +769,31 @@ test('T6.14: Floor — Stand 3 000, Selbstdefizit 4 544.8 → StandEnde 0, Rest 
   assert.equal(zeile2028.anspruch.wert, false, 'Haus 100 000 in der Schwelle → kein Anspruch');
   assert.ok(Math.abs(zeile2028.selbstdefizit.wert - 4544.8) < 1e-6);
   assert.equal(zeile2028.vermoegensstandAnfang.wert, 3000);
-  assert.equal(zeile2028.vermoegensstandEnde.wert, 0);
-  assert.ok(Math.abs(zeile2028.restdefizit.wert - 1544.8) < 1e-6);
+  // Verwertung (D5): Haus 100 000 in die Kasse, Selbstdefizit bezahlt.
+  assert.ok(Math.abs(zeile2028.vermoegensstandEnde.wert - 98455.2) < 1e-6);
+  assert.equal(zeile2028.restdefizit.wert, 0);
+  assert.equal(zeile2028.liegenschaftswertEnde.wert, 0);
+  assert.equal(zeile2028.vermoegen.wert, 103000);
   assert.ok(
-    zeile2028.kennzeichnung.some((k) => k.art === 'vermoegen-aufgebraucht'),
-    'Kennzeichnung vermoegen-aufgebraucht fehlt',
+    zeile2028.kennzeichnung.some((k) => k.art === 'liegenschaft-verwertet'),
+    'Kennzeichnung liegenschaft-verwertet fehlt',
   );
+
+  // 2029: Vermögen unter der Schwelle → EL-Anspruch mit Vermögensverzehr.
+  const zeile2029 = zeileFuer(ergebnis, 2029);
+  assert.equal(zeile2029.anspruch.wert, true, 'unter der Schwelle → EL');
+  assert.ok(Math.abs(zeile2029.vermoegensverzehr.wert - 13691.04) < 1e-6);
+  assert.ok(Math.abs(zeile2029.elAnspruch.wert - 24444.71) < 1e-6);
+  assert.equal(zeile2029.hausImVermoegen, false, 'Haus verwertet — zählt nicht mehr');
 });
 
-// T6.14b — Flüssiges Vermögen 0 von Anfang (Nutzerbefund): die Vermögens-
-// Berechnung bleibt korrekt — das Selbstdefizit frisst nur das flüssige
-// Vermögen (Floor 0, D4); Haus und Schenkungs-Anrechnung bleiben unangetastet,
-// das ungedeckte Defizit erscheint als Restdefizit.
-test('T6.14b: flüssiges Vermögen 0 — Vermögen konstant (Haus) bzw. −10 000/Jahr (Anrechnung), Restdefizit ausgewiesen', () => {
-  // Erbfall: Vermögen = Haus netto 600 000, konstant; kein Abfluss.
+// T6.14b — Flüssiges Vermögen 0 von Anfang (Nutzerbefund): das Selbstdefizit
+// frisst zuerst nichts (kein flüssiges Vermögen), dann wird die Liegenschaft
+// verwertet (D5) und zahlt die Heimkosten weiter; bei der Schenkung gibt es
+// keine verwertbare Liegenschaft — die Anrechnung sinkt nur um 10 000/Jahr.
+test('T6.14b: flüssiges Vermögen 0 — Erbfall verwertet das Haus, Schenkung bleibt auf der Anrechnung', () => {
+  // Erbfall: 2028 Verwertung des Hauses 600 000 → flüssiges Vermögen zahlt
+  // die Heimkosten; Vermögen sinkt um das Selbstdefizit je Jahr.
   const erbfall = berechneEL({
     eingabe: eingabe({
       kanton: 'BE',
@@ -796,16 +809,24 @@ test('T6.14b: flüssiges Vermögen 0 — Vermögen konstant (Haus) bzw. −10 00
     bundModell: bundFixture(),
     heimkostenChfJahr: 40704.8,
   });
-  for (const zeile of erbfall.reihe) {
-    assert.equal(zeile.vermoegensstandAnfang.wert, 0);
-    assert.equal(zeile.vermoegensstandEnde.wert, 0);
-    assert.equal(zeile.vermoegen.wert, 600000, `${zeile.jahr}: Haus unangetastet`);
-    assert.ok(zeile.selbstdefizit.wert > 0, `${zeile.jahr}: Selbstdefizit`);
-    assert.equal(
-      zeile.restdefizit.wert,
-      zeile.selbstdefizit.wert,
-      `${zeile.jahr}: nichts abzubuchen → Restdefizit = Selbstdefizit`,
-    );
+  const ersteErbfall = erbfall.reihe[0];
+  assert.equal(ersteErbfall.vermoegensstandAnfang.wert, 0);
+  assert.equal(ersteErbfall.vermoegen.wert, 600000);
+  assert.ok(Math.abs(ersteErbfall.vermoegensstandEnde.wert - 595455.2) < 1e-6);
+  assert.equal(ersteErbfall.restdefizit.wert, 0);
+  assert.equal(ersteErbfall.liegenschaftswertEnde.wert, 0);
+  assert.ok(
+    ersteErbfall.kennzeichnung.some((k) => k.art === 'liegenschaft-verwertet'),
+    'Kennzeichnung liegenschaft-verwertet fehlt',
+  );
+  let erwartet = 595455.2;
+  for (const zeile of erbfall.reihe.slice(1)) {
+    assert.ok(Math.abs(zeile.vermoegensstandAnfang.wert - erwartet) < 1e-6, `${zeile.jahr}`);
+    assert.ok(Math.abs(zeile.vermoegen.wert - erwartet) < 1e-6, `${zeile.jahr}`);
+    assert.equal(zeile.hausImVermoegen, false, `${zeile.jahr}: Haus verwertet`);
+    assert.equal(zeile.restdefizit.wert, 0);
+    erwartet -= zeile.selbstdefizit.wert;
+    assert.ok(Math.abs(zeile.vermoegensstandEnde.wert - erwartet) < 1e-6, `${zeile.jahr}`);
   }
 
   // Schenkung: Vermögen = Anrechnung, sinkt um 10 000/Jahr (Art. 17e ELV),

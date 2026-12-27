@@ -319,7 +319,7 @@ function vorbereiten({
   };
 }
 
-function berechneZeile(kontext, jahr, vermoegensstandChf) {
+function berechneZeile(kontext, jahr, vermoegensstandChf, hausWertChf) {
   const {
     eingabe,
     kantonModell,
@@ -359,6 +359,9 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
     heimkostenChfJahr,
   } = kontext;
   const stand = vermoegensstandChf;
+  // Aktueller Liegenschaftswert (D5-Verwertung trägt ihn ab; ohne Angabe
+  // der Verkehrswert netto).
+  const hausWertEingang = hausWertChf ?? hausNetto;
 
   // Eigentum besteht, bis die Übertragung (Schenkung) bzw. das Erbjahr
   // im Jahresraster wirksam wird (FR-004). Bewohnung endet mit dem
@@ -368,8 +371,12 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
 
   // Art. 9a Abs. 2 ELG: bewohnte eigene Liegenschaft zählt nicht zum
   // Reinvermögen der Schwelle; die Hypothek darauf bleibt ausser Acht
-  // (Art. 2 Abs. 1 ELV). Sonst zählt die Liegenschaft netto (nach Hypothek).
-  const hausInSchwelle = eigentuemer && !bewohnt;
+  // (Art. 2 Abs. 1 ELV). Sonst zählt die Liegenschaft mit ihrem aktuellen
+  // Wert (nach allfälliger Verwertung, D5).
+  const hausInSchwelle = eigentuemer && !bewohnt && hausWertEingang > 0;
+  const hausWert = hausInSchwelle || (eigentuemer && bewohnt)
+    ? hausWertEingang
+    : 0;
   // Art. 17e ELV: volle Anrechnung im Schenkungsjahr und am 1. Januar des
   // Folgejahres; danach jährlich um 10 000 vermindert, bis der Betrag 0 ist.
   const schenkungAbzuege = Math.max(0, jahr - uebertragungJahr - 1);
@@ -378,7 +385,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
       ? Math.max(0, schenkungAnrechnungWert - 10000 * schenkungAbzuege)
       : 0;
   const schwelleVermoegen =
-    stand + (hausInSchwelle ? hausNetto : 0) + schenkungAnrechnung;
+    stand + (hausInSchwelle ? hausWert : 0) + schenkungAnrechnung;
   const anspruchVoraussetzung = schwelleVermoegen < schwelle;
 
   // Art. 11 Abs. 1 lit. c ELG: bewohnte eigene Liegenschaft nur mit dem
@@ -387,9 +394,9 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
   // (Jahresanfang) geht ein.
   let hausVerzehrAnteil = 0;
   if (eigentuemer && bewohnt) {
-    hausVerzehrAnteil = Math.max(0, hausNetto - liegenschaftFreibetrag);
+    hausVerzehrAnteil = Math.max(0, hausWert - liegenschaftFreibetrag);
   } else if (eigentuemer) {
-    hausVerzehrAnteil = hausNetto;
+    hausVerzehrAnteil = hausWert;
   }
   const vermoegenFuerVerzehr = stand + hausVerzehrAnteil;
 
@@ -417,21 +424,42 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
         : 0;
     verlangteAbbuchung = selbstdefizit;
   }
-  // D4: Floor 0 — die Liegenschaft bleibt unangetastet, nur der flüssige
-  // Vermögensstand wird abgebucht; ein Restdefizit wird ausgewiesen.
-  const abbuchung = Math.min(verlangteAbbuchung, stand);
-  const restdefizit = Math.max(0, verlangteAbbuchung - stand);
-  const vermoegensstandEnde = Math.max(0, stand - abbuchung);
+  // D5 (Nutzerentscheidung): reicht das flüssige Vermögen für die ungedeckten
+  // Heimkosten nicht, wird die unbewohnte Liegenschaft verwertet (Verkauf zum
+  // Verkehrswert netto; Sozialhilfe-Praxis verlangt Verwertung) — der Erlös
+  // zahlt die Heimkosten weiter; unterschreitet das Vermögen die Schwelle,
+  // greift EL (mit Vermögensverzehr). Bei der Schenkung gibt es keine
+  // verwertbare Liegenschaft (Haus gehört dem Kind) — das Restdefizit läuft auf.
+  const restNachFluessig = Math.max(0, verlangteAbbuchung - stand);
+  const verwertung =
+    restNachFluessig > 0 && hausInSchwelle && hausWert > 0 ? hausWert : 0;
+  const abbuchung = Math.min(verlangteAbbuchung, stand + verwertung);
+  const restdefizit = Math.max(0, verlangteAbbuchung - stand - verwertung);
+  const vermoegensstandEnde = Math.max(0, stand + verwertung - abbuchung);
+  const liegenschaftswertEnde = eigentuemer
+    ? Math.max(0, hausWert - verwertung)
+    : 0;
   const einnahmenGesamt = renten + verzehr;
 
   const kennzeichnung = [];
+  if (verwertung > 0) {
+    kennzeichnung.push({
+      art: 'liegenschaft-verwertet',
+      text:
+        `Liegenschaft verwertet: Verkauf zum Verkehrswert netto ` +
+        `(CHF ${Math.round(verwertung)}); der Erlös zahlt die Heimkosten ` +
+        '(D5, Nutzerentscheidung; Sozialhilfe-Praxis verlangt Verwertung).',
+      quelle: 'docs/design.md §5 (D5: Verwertung der Liegenschaft)',
+      stand: summenStand,
+    });
+  }
   if (restdefizit > 0) {
     kennzeichnung.push({
       art: 'vermoegen-aufgebraucht',
       text:
         `Vermögen aufgebraucht: Restdefizit CHF ${Math.round(restdefizit)} bleibt ungedeckt ` +
-        '(E10; Liegenschaft unangetastet).',
-      quelle: 'docs/design.md §5 (D4: Floor 0)',
+        '(E10/D5; Liegenschaft verwertet bis zum Erlös, bei der Schenkung keine verwertbare Liegenschaft).',
+      quelle: 'docs/design.md §5 (D4/D5: Floor 0, Verwertung)',
       stand: summenStand,
     });
   }
@@ -649,8 +677,16 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
     ),
     vermoegensstandEnde: wertMitProvenance(
       vermoegensstandEnde,
-      'Vermögensstand Jahresende: Stand Jahresanfang − Abbuchung (E10, D4 Floor 0)',
+      'Vermögensstand Jahresende: Stand Jahresanfang + Verwertungserlös − Abbuchung (E10, D5)',
       summenStand,
+    ),
+    liegenschaftswertEnde: wertMitProvenance(
+      liegenschaftswertEnde,
+      eigentuemer
+        ? 'Liegenschaftswert Jahresende: Verkehrswert netto − Verwertung durch ungedeckte Heimkosten (D5, Nutzerentscheidung)'
+        : 'Keine Liegenschaft des Elternteils (nach Übertragung)',
+      summenStand,
+      { hausAbbuchung: verwertung },
     ),
     selbstdefizit: wertMitProvenance(
       selbstdefizit,
@@ -747,12 +783,14 @@ export function berechneEL({
   const reihe = [];
   let kumuliertEl = 0;
   let stand = uebrigesReinvermoegen;
+  let hausWert = kontext.hausNetto;
 
   // E11: Heim-EL-Reihe nur bis vor das Todesjahr (Länge prognosejahre − 1).
   for (let jahr = heimJahr; jahr < erbfallJahr; jahr += 1) {
-    const zeile = berechneZeile(kontext, jahr, stand);
+    const zeile = berechneZeile(kontext, jahr, stand, hausWert);
     kumuliertEl += zeile.elAnspruch.wert;
     stand = zeile.vermoegensstandEnde.wert;
+    hausWert = zeile.liegenschaftswertEnde.wert;
     reihe.push(zeile);
   }
 

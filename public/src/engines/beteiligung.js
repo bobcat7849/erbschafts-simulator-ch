@@ -88,6 +88,7 @@ export function berechneBeteiligung({
   bundModell,
   elVerlauf,
   vermoegensstandChf,
+  liegenschaftswertChf,
   sozialhilfeRueckgriffChf = 0,
 } = {}) {
   if (!eingabe || typeof eingabe !== 'object') {
@@ -130,8 +131,7 @@ export function berechneBeteiligung({
       );
     }
     vermoegensstand = vermoegensstandChf;
-  }
-  const verkehrswert = istZahl(eingabe.liegenschaft?.verkehrswertChf)
+  }  const verkehrswert = istZahl(eingabe.liegenschaft?.verkehrswertChf)
     ? eingabe.liegenschaft.verkehrswertChf
     : 0;
   const hypothek = istZahl(eingabe.liegenschaft?.hypothekChf)
@@ -194,16 +194,25 @@ export function berechneBeteiligung({
   // Zeilenkopf-Tooltip und Berechnungsblock); Anzeige rundet (C-004).
   // Die Nachlass-Komponenten (Vermögensstand, Haus netto) werden als
   // eigene Ergebniswerte mitgeliefert — der Nachlass-Abschnitt zeigt
-  // die Berechnung je Zeile.
+  // die Berechnung je Zeile. D5: wurde die Liegenschaft verwertet, zählt
+  // nur der verbleibende Wert (Durchreichung liegenschaftswertChf).
   const hausNetto = Math.max(0, verkehrswert - hypothek);
+  const hausImNachlassWert = istZahl(liegenschaftswertChf)
+    ? Math.max(0, liegenschaftswertChf)
+    : hausNetto;
   let nachlassWert;
   let nachlassQuelle;
   if (weg === 'erbfall') {
-    nachlassWert = hausNetto + vermoegensstand;
+    nachlassWert = hausImNachlassWert + vermoegensstand;
     nachlassQuelle =
-      `Nachlass Erbfall: Haus netto ${Math.round(hausNetto)} ` +
-      `(Verkehrswert ${Math.round(verkehrswert)} − Hypothek ` +
-      `${Math.round(hypothek)}) + Vermögensstand ${Math.round(vermoegensstand)} ` +
+      (hausImNachlassWert === hausNetto
+        ? `Nachlass Erbfall: Haus netto ${Math.round(hausNetto)} ` +
+          `(Verkehrswert ${Math.round(verkehrswert)} − Hypothek ` +
+          `${Math.round(hypothek)})`
+        : `Nachlass Erbfall: Liegenschaft nach Verwertung ` +
+          `${Math.round(hausImNachlassWert)} (ursprünglich Haus netto ` +
+          `${Math.round(hausNetto)}; D5)`) +
+      ` + Vermögensstand ${Math.round(vermoegensstand)} ` +
       '(FR-014; E10)';
   } else {
     nachlassWert = vermoegensstand;
@@ -329,9 +338,9 @@ export function berechneBeteiligung({
       stichtag,
     ),
     hausImNachlass: wertMitProvenance(
-      weg === 'erbfall' ? hausNetto : 0,
+      weg === 'erbfall' ? hausImNachlassWert : 0,
       weg === 'erbfall'
-        ? `Haus netto im Nachlass: Verkehrswert ${Math.round(verkehrswert)} − Hypothek ${Math.round(hypothek)} (FR-014; E9)`
+        ? `Haus netto im Nachlass: Verkehrswert ${Math.round(verkehrswert)} − Hypothek ${Math.round(hypothek)}${hausImNachlassWert !== hausNetto ? `, nach Verwertung ${Math.round(hausImNachlassWert)} (D5)` : ''} (FR-014; E9)`
         : 'Kein Haus im Nachlass: bei lebzeitiger Übertragung gehört die Liegenschaft dem Kind (FR-014; E9)',
       stichtag,
     ),

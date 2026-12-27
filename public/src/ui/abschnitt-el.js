@@ -369,7 +369,8 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     liegenschaftBerechnung,
     'Unbewohntes Wohneigentum: der Verkehrswert (Schätzung oder Steuerwert-Verhältnisse) ' +
       'wird angesetzt, die Hypothek abgezogen; im Vermögensverzehr erst über 112 500 ' +
-      '(Art. 11 Abs. 1 lit. c ELG).',
+      '(Art. 11 Abs. 1 lit. c ELG). Reicht das flüssige Vermögen für die ungedeckten ' +
+      'Heimkosten nicht, wird die Liegenschaft verwertet (Sozialhilfe-Praxis verlangt Verwertung) und der Erlös zahlt die Heimkosten weiter.',
   );
   vermoegenZeile(
     'Vermögen (Summe)',

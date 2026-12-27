@@ -193,6 +193,9 @@ export function berechnePrognose({
     elReiheEffektiv.at(-1)?.vermoegensstandEnde?.wert ??
     eingabeEffektiv.finanz?.uebrigesReinvermoegenChf ??
     0;
+  // D5: nach Verwertung zählt nur der verbleibende Liegenschaftswert im Nachlass.
+  const liegenschaftswertAmEnde =
+    elReiheEffektiv.at(-1)?.liegenschaftswertEnde?.wert;
 
   // Beteiligung des Kindes (FR-014) mit dem wirksamen EL-Verlauf.
   const beteiligung = betFn({
@@ -200,6 +203,7 @@ export function berechnePrognose({
     bundModell,
     elVerlauf: { reihe: elReiheEffektiv },
     vermoegensstandChf: standAmEnde,
+    liegenschaftswertChf: liegenschaftswertAmEnde,
   });
 
   const lkReihe = Array.isArray(laufendeKosten.reihe)
