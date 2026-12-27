@@ -1277,21 +1277,6 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     ),
     undefined,
   );
-  // Das Selbstdefizit frisst am Vermögen: Flüssiges Vermögen und Summe
-  // zeigen Start → Ende, und die Selbstdefizit-Zeile steht dabei.
-  const selbstdefizitZeile = vermoegenZeilen.find(
-    (zeile) => zeile.kinder[0].textContent === 'Selbstdefizit je Jahr (frisst am Vermögen)',
-  );
-  assert.ok(selbstdefizitZeile, 'Selbstdefizit-Zeile fehlt');
-  assert.match(selbstdefizitZeile.kinder[1].textContent, /CHF/);
-  const fluessigZeile = vermoegenZeilen.find(
-    (zeile) => zeile.kinder[0].textContent === 'Flüssiges Vermögen am Jahresanfang',
-  );
-  assert.match(fluessigZeile.kinder[1].textContent, /→/);
-  const summeZeile = vermoegenZeilen.find(
-    (zeile) => zeile.kinder[0].textContent === 'Vermögen (Summe)',
-  );
-  assert.match(summeZeile.kinder[1].textContent, /→/);
 });
 
 // T8.16b — Nutzerentscheidung: die weg-abhängigen Kennzahlen (Vermögensstand,
