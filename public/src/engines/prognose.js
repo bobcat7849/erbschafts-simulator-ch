@@ -206,7 +206,6 @@ export function berechnePrognose({
     ? laufendeKosten.reihe
     : [];
   const reihe = [];
-  let kumulierteKosten = einmaligeWert;
   for (let index = 0; index < prognosejahre; index += 1) {
     const jahr = heimJahr + index;
     const lkZeile = lkReihe.find((zeile) => zeile.jahr === jahr) ?? null;
@@ -250,28 +249,6 @@ export function berechnePrognose({
         rueckerstattung: beteiligung.rueckerstattung,
       };
     }
-
-    const tagesNetto =
-      numerisch(lkZeile?.gesamt) +
-      numerisch(heimkosten) -
-      numerisch(elWert);
-    kumulierteKosten += tagesNetto;
-    zeile.jahreskostenNetto = wertMitProvenance(
-      tagesNetto,
-      'Laufende Kosten + Heimkosten − EL-Bezug (FR-011 bis FR-013)',
-      spaetesterStand(
-        [lkZeile?.gesamt?.stand, heimkosten?.stand, elWert?.stand],
-        stichtag,
-      ),
-    );
-    zeile.kumulierteKosten = wertMitProvenance(
-      kumulierteKosten,
-      'Kumulierte Nettokosten (einmalige Steuern/Abgaben + Jahresreihe)',
-      spaetesterStand(
-        [einmaligeSteuernAbgaben.stand, zeile.jahreskostenNetto.stand],
-        stichtag,
-      ),
-    );
     reihe.push(zeile);
   }
 

@@ -12,7 +12,7 @@ import { berechneLaufendeKosten } from '../public/src/engines/laufende-kosten.js
 import { berechnePflegeheim } from '../public/src/engines/pflegeheim.js';
 import { berechneEL } from '../public/src/engines/el.js';
 import { berechneBeteiligung } from '../public/src/engines/beteiligung.js';
-import { rendereSvgZeitreihe, rendereErgebnisse } from '../public/src/ui/ergebnisse.js';
+import { rendereErgebnisse } from '../public/src/ui/ergebnisse.js';
 import { rendereAbschnittEl } from '../public/src/ui/abschnitt-el.js';
 import { elBeteiligungIdentisch } from '../public/src/main.js';
 import { rundeChf } from '../public/src/eingabe.js';
@@ -882,33 +882,6 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
   );
 });
 
-// T8.8 — SVG-Zeitreihe (pure Renderfunktion).
-test('T8.8: SVG-Zeitreihe — 3 Kurven, Jahrespunkte, deutsche Beschriftung, keine Bibliothek', () => {
-  const vergleich = berechneVergleich({
-    eingabe: integrationEingabe(),
-    kantonModell: beIntegrationModell(),
-    bundModell: bundIntegrationModell(),
-  });
-  const svg = rendereSvgZeitreihe(vergleich);
-  const kurven = svg.match(/<polyline\b/g) ?? [];
-  assert.equal(kurven.length, 3, 'genau drei Kurven (je Weg eine)');
-  const punkte = svg.match(/<circle\b/g) ?? [];
-  assert.equal(punkte.length, 3 * 5, 'Jahrespunkte je Weg und Jahr');
-  for (const text of [
-    'Erbfall',
-    'Schenkung',
-    'Gemischte Schenkung',
-    'Jahr',
-    'CHF',
-    'Kumulierte Nettokosten',
-  ]) {
-    assert.ok(svg.includes(text), `Beschriftung «${text}» fehlt`);
-  }
-  assert.doesNotMatch(svg, /https?:\/\//i);
-  assert.ok(svg.startsWith('<svg'));
-  assert.ok(svg.endsWith('</svg>'));
-});
-
 // T8.9 — NFR-001 Antwortzeit.
 test('T8.9: NFR-001 — alle drei Wege inkl. Jahresprognose in unter 2 Sekunden', () => {
   const eingabe = integrationEingabe();
@@ -926,7 +899,7 @@ test('T8.9: NFR-001 — alle drei Wege inkl. Jahresprognose in unter 2 Sekunden'
 });
 
 // T8.10 — C-004 im Render: Anzeige ganze Franken, Engines ungerundet.
-test('T8.10: C-004 — Tabelle/SVG ganzzahlig gerundet, Engine-Werte ungerundet (keine Rundung in der Rechnung)', () => {
+test('T8.10: C-004 — Tabelle ganzzahlig gerundet, Engine-Werte ungerundet (keine Rundung in der Rechnung)', () => {
   const eingabe = integrationEingabe({ hotellerie: 100.5 });
   const vergleich = berechneVergleich({
     eingabe,
@@ -955,21 +928,6 @@ test('T8.10: C-004 — Tabelle/SVG ganzzahlig gerundet, Engine-Werte ungerundet 
     `Tabellenwert nicht auf ganze Franken gerundet: ${normalisiere(texte)}`,
   );
   assert.doesNotMatch(texte, /\d+[.,]\d+ CHF/);
-
-  const svg = rendereSvgZeitreihe(vergleich);
-  const datenWerte = [...svg.matchAll(/data-wert="([^"]+)"/g)].map(
-    (treffer) => treffer[1],
-  );
-  assert.equal(datenWerte.length, 15);
-  for (const wert of datenWerte) {
-    assert.match(wert, /^-?\d+$/, `SVG-Wert nicht ganzzahlig: ${wert}`);
-  }
-  const svgTitel = [...svg.matchAll(/<title>([^<]*)<\/title>/g)]
-    .map((treffer) => treffer[1])
-    .filter((text) => text.includes('CHF'));
-  for (const titel of svgTitel) {
-    assert.doesNotMatch(titel, /\d+[.,]\d+ CHF/);
-  }
 });
 
 // T8.11 — E10/E11: Erbfall mit 100 000 Startvermögen.

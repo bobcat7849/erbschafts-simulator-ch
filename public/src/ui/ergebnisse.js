@@ -1,16 +1,8 @@
 // public/src/ui/ergebnisse.js — Vergleichstabelle über alle drei
-// Übertragungswege und handgerenderte SVG-Zeitreihe (FR-015, C-004,
-// design.md §6). DOM-frei importierbar; die SVG-Funktion ist rein
-// Daten→Markup und ohne Dokument testbar.
+// Übertragungswege (FR-015, C-004, design.md §6). DOM-frei importierbar.
 
 import { rundeChf } from '../eingabe.js';
 import { WEGE, WEG_LABEL } from '../engines/prognose.js';
-
-const FARBEN = {
-  erbfall: '#1f4e79',
-  schenkung: '#2e7d32',
-  'gemischte-schenkung': '#8a5a00',
-};
 
 export function formatiereChf(wert) {
   const gerundet = rundeChf(wert);
@@ -29,139 +21,8 @@ const VERGLEICH_ZEILEN = [
   ['Endposition am Prognosezeitraum', 'endposition'],
 ];
 
-function svgZahl(wert) {
-  return Number.isFinite(wert) ? Math.round(wert * 100) / 100 : 0;
-}
-
 /**
- * Rendert die SVG-Zeitreihe (drei Kurven, Jahrespunkte, deutsche
- * Beschriftung) als String. Keine Bibliothek, keine externen Referenzen.
- *
- * @param {object} vergleich Ergebnis von `berechneVergleich`
- * @param {{ breite?: number, hoehe?: number }} [optionen]
- * @returns {string} SVG-Markup
- */
-export function rendereSvgZeitreihe(vergleich, optionen = {}) {
-  const breite = optionen.breite ?? 640;
-  const hoehe = optionen.hoehe ?? 320;
-  const wege = vergleich?.wege ?? {};
-  const reihen = WEGE.map((weg) => ({
-    weg,
-    label: WEG_LABEL[weg],
-    reihe: wege[weg]?.reihe ?? [],
-  }));
-  const jahre = [];
-  for (const { reihe } of reihen) {
-    for (const zeile of reihe) {
-      if (!jahre.includes(zeile.jahr)) jahre.push(zeile.jahr);
-    }
-  }
-  jahre.sort((a, b) => a - b);
-
-  const links = 64;
-  const rechts = 16;
-  const oben = 24;
-  const unten = 48;
-  const innenBreite = breite - links - rechts;
-  const innenHoehe = hoehe - oben - unten;
-
-  const werte = [];
-  for (const { reihe } of reihen) {
-    for (const zeile of reihe) {
-      const wert = zeile.kumulierteKosten?.wert;
-      if (Number.isFinite(wert)) werte.push(wert);
-    }
-  }
-  let min = werte.length > 0 ? Math.min(...werte) : 0;
-  let max = werte.length > 0 ? Math.max(...werte) : 1;
-  if (min > 0) min = 0;
-  if (min === max) max = min + 1;
-
-  const xVon = (jahr) => {
-    if (jahre.length <= 1) return links + innenBreite / 2;
-    const index = jahre.indexOf(jahr);
-    return links + (index * innenBreite) / (jahre.length - 1);
-  };
-  const yVon = (wert) =>
-    oben + innenHoehe - ((wert - min) / (max - min)) * innenHoehe;
-
-  const teile = [];
-  teile.push(
-    `<svg class="zeitreihe-svg" viewBox="0 0 ${breite} ${hoehe}" role="img" aria-label="Zeitreihe der kumulierten Nettokosten je Übertragungsweg">`,
-  );
-  teile.push(
-    '<title>Jahresprognose: kumulierte Nettokosten je Übertragungsweg</title>',
-  );
-  teile.push(
-    `<line class="achse" x1="${links}" y1="${oben + innenHoehe}" x2="${links + innenBreite}" y2="${oben + innenHoehe}" stroke="#888" stroke-width="1"/>`,
-  );
-  teile.push(
-    `<line class="achse" x1="${links}" y1="${oben}" x2="${links}" y2="${oben + innenHoehe}" stroke="#888" stroke-width="1"/>`,
-  );
-  teile.push(
-    `<text class="achse-label" x="${links}" y="${oben - 8}">Kumulierte Nettokosten (CHF)</text>`,
-  );
-  teile.push(
-    `<text class="achse-label" x="${links + innenBreite}" y="${hoehe - 10}" text-anchor="end">Jahr</text>`,
-  );
-  teile.push(
-    `<text class="achse-wert" x="${links - 6}" y="${oben + 4}" text-anchor="end">${Math.round(max)}</text>`,
-  );
-  teile.push(
-    `<text class="achse-wert" x="${links - 6}" y="${oben + innenHoehe}" text-anchor="end">${Math.round(min)}</text>`,
-  );
-
-  for (const jahr of jahre) {
-    const x = svgZahl(xVon(jahr));
-    teile.push(
-      `<text class="achse-jahr" x="${x}" y="${oben + innenHoehe + 18}" text-anchor="middle">${jahr}</text>`,
-    );
-  }
-
-  for (const { weg, label, reihe } of reihen) {
-    const punkte = [];
-    for (const zeile of reihe) {
-      const wert = zeile.kumulierteKosten?.wert;
-      if (!Number.isFinite(wert)) continue;
-      punkte.push(`${svgZahl(xVon(zeile.jahr))},${svgZahl(yVon(wert))}`);
-    }
-    teile.push(`<g class="kurve" data-weg="${weg}">`);
-    teile.push(
-      `<polyline class="kurve-linie" fill="none" stroke="${FARBEN[weg]}" stroke-width="2" points="${punkte.join(' ')}"/>`,
-    );
-    for (const zeile of reihe) {
-      const wert = zeile.kumulierteKosten?.wert;
-      if (!Number.isFinite(wert)) continue;
-      const x = svgZahl(xVon(zeile.jahr));
-      const y = svgZahl(yVon(wert));
-      const ganz = rundeChf(wert);
-      teile.push(
-        `<circle class="kurve-punkt" cx="${x}" cy="${y}" r="4" fill="${FARBEN[weg]}" data-wert="${ganz}"><title>${label} ${zeile.jahr}: ${formatiereChf(wert)}</title></circle>`,
-      );
-    }
-    teile.push('</g>');
-  }
-
-  const legendeY = hoehe - 12;
-  let legendeX = links;
-  teile.push('<g class="legende">');
-  for (const { weg, label } of reihen) {
-    teile.push(
-      `<rect x="${legendeX}" y="${legendeY - 10}" width="12" height="12" fill="${FARBEN[weg]}"/>`,
-    );
-    teile.push(
-      `<text class="legende-text" x="${legendeX + 16}" y="${legendeY}">${label}</text>`,
-    );
-    legendeX += 148;
-  }
-  teile.push('</g>');
-  teile.push('</svg>');
-  return teile.join('');
-}
-
-/**
- * Rendert die Vergleichstabelle (FR-015) und die SVG-Zeitreihe in den
- * Ergebnisbereich. Alle Werte werden nur für die Anzeige auf ganze Franken
+ * Rendert die Vergleichstabelle (FR-015) in den Ergebnisbereich. Alle Werte werden nur für die Anzeige auf ganze Franken
  * gerundet (C-004); die Engine-Werte bleiben ungerundet.
  */
 export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {}) {
@@ -253,11 +114,6 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
-
-  const zeitreihe = dokument.createElement('div');
-  zeitreihe.className = 'zeitreihe';
-  zeitreihe.innerHTML = rendereSvgZeitreihe(vergleich);
-  abschnitt.append(zeitreihe);
 
   // Berechnung der Kennzahlen als einklappbarer Block oberhalb der
   // «Quelle und Stichtag»-Ausweise (FR-015): je Kennzahl die Zusammensetzung,

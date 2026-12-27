@@ -190,25 +190,6 @@ section {
   text-align: left;
 }
 
-.zeitreihe {
-  margin: 1rem 0;
-  overflow-x: auto;
-}
-
-.zeitreihe-svg {
-  width: 100%;
-  max-width: 40rem;
-  height: auto;
-  background: #fff;
-  border: 1px solid var(--farbe-rand);
-}
-
-.zeitreihe-svg text {
-  font-family: system-ui, sans-serif;
-  font-size: 12px;
-  fill: var(--farbe-text);
-}
-
 .vergleich-hinweise {
   font-size: 0.9rem;
 }
