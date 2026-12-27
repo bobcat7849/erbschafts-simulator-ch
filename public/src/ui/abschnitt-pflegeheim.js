@@ -4,7 +4,7 @@
 // Die EL-Jahresreihe lebt in abschnitt-el.js, weil sie je Weg unterschiedlich
 // ist. DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
-import { formatiereChf } from './ergebnisse.js';
+import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
 
 export function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -71,7 +71,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = `Pflegeheimkosten — Pflegestufe ${pflegeheim.pflegestufe}`;
+  titel.textContent = `5 · Pflegeheimkosten — Pflegestufe ${pflegeheim.pflegestufe}`;
   abschnitt.append(titel);
 
   const heimTabelle = dokument.createElement('table');
@@ -120,4 +120,5 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     );
   }
   abschnitt.append(heimTabelle);
+  haengeBerechnungAn(dokument, abschnitt, optionen);
 }

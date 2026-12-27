@@ -9,7 +9,10 @@ import { rendereAbschnittPflegeheim } from './ui/abschnitt-pflegeheim.js';
 import { rendereAbschnittEl } from './ui/abschnitt-el.js';
 import { rendereAbschnittBeteiligung } from './ui/abschnitt-beteiligung.js';
 import { berechneVergleich, WEG_LABEL, WEGE } from './engines/prognose.js';
-import { rendereErgebnisse } from './ui/ergebnisse.js';
+import {
+  berechnungenFuerKennzahl,
+  rendereErgebnisse,
+} from './ui/ergebnisse.js';
 
 function formWert(form, name) {
   const element = form?.elements?.namedItem?.(name) ?? form?.elements?.[name];
@@ -128,14 +131,62 @@ async function zeigeErgebnisse(dokument, eingabe) {
     });
     rendereErgebnisse(dokument, behaelter, vergleich, optionen);
 
+    // Die Abschnitte folgen der Reihenfolge der Übersichtstabelle und
+    // tragen deren Kennzahl-Nummern im Titel; die Berechnung der Kennzahl
+    // steht im jeweiligen Abschnitt (Nutzerentscheidung).
+    const berechnungenFuer = (schluessel) => {
+      const texte = berechnungenFuerKennzahl(vergleich, schluessel);
+      return texte.length > 0 ? [texte.join(' · ')] : [];
+    };
+
     // Einmalige Steuern und Abgaben in einer gemeinsamen Tabelle über alle
-    // Wege (FR-008–FR-010): Zeile je Position, Spalte je Weg.
+    // Wege (FR-008–FR-010): Zeile je Position, Spalte je Weg. Kennzahlen 2–3
+    // (Hausgegenwert, Einmalige Steuern/Abgaben).
     rendereAbschnittTransfer(
       dokument,
       behaelter,
       WEGE.map((weg) => vergleich.wege[weg].transfer),
+      {
+        ...optionen,
+        berechnungen: [
+          ...berechnungenFuer('hausgegenwert'),
+          ...berechnungenFuer('einmaligeSteuernAbgaben'),
+        ],
+      },
+    );
+
+    // Weg-unabhängige Abschnitte einmal statt dreifach: die Pflegeheim-
+    // Engine kennt den Übertragungsweg nicht, die laufenden Kosten
+    // unterscheiden sich je Weg nur in der Eigentümer-Zuordnung
+    // (FR-011, FR-012). Kennzahlen 4–5.
+    rendereAbschnittLaufendeKosten(
+      dokument,
+      behaelter,
+      WEGE.map((weg) => ({
+        weg,
+        ergebnis: vergleich.wege[weg].laufendeKosten,
+      })),
       optionen,
     );
+    // Die Pflegeheim-Engine kennt den Weg nicht — bei Erbfall vor Heimeintritt
+    // hat nur dieser Weg kein Ergebnis; dann nehmen wir das eines anderen Wegs
+    // (die Werte sind wegen der weg-unabhängigen Engine identisch).
+    const pflegeheimIrgendeinWeg = WEGE.map(
+      (weg) => vergleich.wege[weg]?.pflegeheim,
+    ).find(Boolean);
+    if (pflegeheimIrgendeinWeg) {
+      rendereAbschnittPflegeheim(
+        dokument,
+        behaelter,
+        pflegeheimIrgendeinWeg,
+        {
+          ...optionen,
+          berechnungen: berechnungenFuer('heimkostenKumuliert'),
+        },
+      );
+    } else {
+      dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();
+    }
 
     // EL und Beteiligung des Kindes, beide als EINE Tabelle: Zeilen bzw.
     // Positionen in den Zeilen, Weg-Unterscheidung in Spalten je Weg-Gruppe
@@ -152,6 +203,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
         elWegGruppen.push([weg]);
       }
     }
+    // Kennzahl 6 (EL-Bezug kumuliert).
     rendereAbschnittEl(
       dokument,
       behaelter,
@@ -164,6 +216,7 @@ async function zeigeErgebnisse(dokument, eingabe) {
         pflegestufe:
           vergleich.wege[WEGE[0]].pflegeheim?.pflegestufe ??
           eingabe.annahmen?.pflegestufe,
+        berechnungen: berechnungenFuer('elBezugKumuliert'),
       },
     );
 
@@ -184,7 +237,8 @@ async function zeigeErgebnisse(dokument, eingabe) {
     }
 
     // Beteiligung des Kindes in EINER Tabelle: Spalten je Weg-Gruppe
-    // (identische Wege teilen eine Spalte).
+    // (identische Wege teilen eine Spalte). Kennzahlen 1 und 7 (Nachlass
+    // steht als Zeile in dieser Tabelle, Beteiligung ist die Summe).
     const beteiligungWegGruppen = [];
     for (const weg of WEGE) {
       const letzte = beteiligungWegGruppen.at(-1);
@@ -207,38 +261,14 @@ async function zeigeErgebnisse(dokument, eingabe) {
         wege: gruppe,
         beteiligung: vergleich.wege[gruppe[0]].beteiligung,
       })),
-      optionen,
+      {
+        ...optionen,
+        berechnungen: [
+          ...berechnungenFuer('nachlass'),
+          ...berechnungenFuer('beteiligungKind'),
+        ],
+      },
     );
-
-    // Weg-unabhängige Abschnitte einmal statt dreifach und am Ende der
-    // Seite: die Pflegeheim-Engine kennt den Übertragungsweg nicht, die
-    // laufenden Kosten unterscheiden sich je Weg nur in der
-    // Eigentümer-Zuordnung (FR-011, FR-012).
-    rendereAbschnittLaufendeKosten(
-      dokument,
-      behaelter,
-      WEGE.map((weg) => ({
-        weg,
-        ergebnis: vergleich.wege[weg].laufendeKosten,
-      })),
-      optionen,
-    );
-    // Die Pflegeheim-Engine kennt den Weg nicht — bei Erbfall vor Heimeintritt
-    // hat nur dieser Weg kein Ergebnis; dann nehmen wir das eines anderen Wegs
-    // (die Werte sind wegen der weg-unabhängigen Engine identisch).
-    const pflegeheimIrgendeinWeg = WEGE.map(
-      (weg) => vergleich.wege[weg]?.pflegeheim,
-    ).find(Boolean);
-    if (pflegeheimIrgendeinWeg) {
-      rendereAbschnittPflegeheim(
-        dokument,
-        behaelter,
-        pflegeheimIrgendeinWeg,
-        optionen,
-      );
-    } else {
-      dokument.getElementById?.('ergebnis-pflegeheim')?.remove?.();
-    }
   } catch (fehler) {
     const meldung = dokument.createElement('p');
     meldung.className = 'meldung-titel';

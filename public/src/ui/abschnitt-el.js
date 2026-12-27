@@ -4,7 +4,7 @@
 // Spalten je Weg-Gruppe, weg-gleiche Kennzahlen gemeinsam (FR-013; C-004
 // Anzeige ganze Franken). DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
-import { formatiereChf } from './ergebnisse.js';
+import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 import { WEG_LABEL } from '../engines/prognose.js';
 import { setzeZelle, wertZelle } from './abschnitt-pflegeheim.js';
@@ -48,7 +48,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
 
   const titel = dokument.createElement('h3');
   titel.textContent =
-    'Ergänzungsleistungen je Jahr' +
+    '6 · Ergänzungsleistungen je Jahr' +
     (optionen.pflegestufe !== undefined && optionen.pflegestufe !== null
       ? ` — Pflegestufe ${optionen.pflegestufe}`
       : '');
@@ -239,6 +239,8 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       .map((gruppe) => `${gruppeLabel(gruppe)} ${formatiereChf(gruppe.el.kumuliert.wert)}`)
       .join(' · ');
   abschnitt.append(summe);
+
+  haengeBerechnungAn(dokument, abschnitt, optionen);
 
   for (const gruppe of elGruppen) {
     if (Array.isArray(gruppe.el.hinweise) && gruppe.el.hinweise.length > 0) {

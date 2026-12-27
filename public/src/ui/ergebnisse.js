@@ -11,18 +11,57 @@ export function formatiereChf(wert) {
 }
 
 const VERGLEICH_ZEILEN = [
-  ['Nachlass', 'nachlass'],
-  ['Hausgegenwert bei lebzeitiger Übertragung', 'hausgegenwert'],
-  ['Einmalige Steuern/Abgaben', 'einmaligeSteuernAbgaben'],
-  ['Laufende Kosten Liegenschaft', 'laufendeKostenKumuliert'],
-  ['Heimkosten kumuliert', 'heimkostenKumuliert'],
-  ['EL-Bezug kumuliert', 'elBezugKumuliert'],
-  ['Beteiligung des Kindes', 'beteiligungKind'],
-  ['Endposition am Prognosezeitraum', 'endposition'],
+  ['1 · Nachlass', 'nachlass'],
+  ['2 · Hausgegenwert bei lebzeitiger Übertragung', 'hausgegenwert'],
+  ['3 · Einmalige Steuern/Abgaben', 'einmaligeSteuernAbgaben'],
+  ['4 · Laufende Kosten Liegenschaft', 'laufendeKostenKumuliert'],
+  ['5 · Heimkosten kumuliert', 'heimkostenKumuliert'],
+  ['6 · EL-Bezug kumuliert', 'elBezugKumuliert'],
+  ['7 · Beteiligung des Kindes', 'beteiligungKind'],
+  ['8 · Endposition am Prognosezeitraum', 'endposition'],
 ];
 
 /**
- * Rendert die Vergleichstabelle (FR-015) in den Ergebnisbereich. Alle Werte werden nur für die Anzeige auf ganze Franken
+ * Formeln einer Kennzahl, eindeutig über alle Wege (z. B. Nachlass: Erbfall
+ * enthält das Haus, lebzeitige Wege nicht).
+ * @param {object} vergleich Ergebnis von `berechneVergleich`
+ * @param {string} schluessel Kennzahl-Schlüssel der Vergleichstabelle
+ * @returns {string[]} Formel-Texte (dedupliziert, in Weg-Reihenfolge)
+ */
+export function berechnungenFuerKennzahl(vergleich, schluessel) {
+  const texte = [];
+  for (const weg of WEGE) {
+    const formel = vergleich.wege?.[weg]?.summen?.[schluessel]?.quelle;
+    if (
+      typeof formel === 'string' &&
+      formel.trim() !== '' &&
+      !texte.includes(formel)
+    ) {
+      texte.push(formel);
+    }
+  }
+  return texte;
+}
+
+/**
+ * Hängt die Berechnungs-Zeile eines Abschnitts an (Nutzerentscheidung: die
+ * Berechnung einer Kennzahl steht im Abschnitt, der sie berechnet).
+ * @param {object} dokument Dokument-Objekt
+ * @param {object} abschnitt Ziel-Abschnitt
+ * @param {{ berechnungen?: string[] }} [optionen] Berechnungs-Texte je Kennzahl
+ */
+export function haengeBerechnungAn(dokument, abschnitt, optionen = {}) {
+  const texte = optionen.berechnungen ?? [];
+  if (texte.length === 0) return;
+  const zeile = dokument.createElement('p');
+  zeile.className = 'abschnitt-berechnung';
+  zeile.textContent = `Berechnung: ${texte.join(' · ')}`;
+  abschnitt.append(zeile);
+}
+
+/**
+ * Rendert die Übersichtstabelle (FR-015) in den
+ * Ergebnisbereich. Alle Werte werden nur für die Anzeige auf ganze Franken
  * gerundet (C-004); die Engine-Werte bleiben ungerundet.
  */
 export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {}) {
@@ -42,7 +81,7 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = 'Vergleich der Übertragungswege';
+  titel.textContent = 'Übersichtstabelle';
   abschnitt.append(titel);
 
   const zeitraum = dokument.createElement('p');
@@ -72,22 +111,12 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   tabelle.append(kopf);
 
   const koerper = dokument.createElement('tbody');
-  // Formeln je Kennzahl, eindeutig über alle Wege (z. B. Nachlass: Erbfall
-  // enthält das Haus, lebzeitige Wege nicht) — als Tooltip am Zeilenkopf und
-  // im einklappbaren Berechnungsblock.
+  // Formeln je Kennzahl — als Tooltip am Zeilenkopf; die ausführliche
+  // Berechnung steht im jeweiligen Abschnitt (Nutzerentscheidung), die
+  // Endposition-Formel sichtbar unter der Tabelle.
   const formelTexte = {};
   for (const [label, schluessel] of VERGLEICH_ZEILEN) {
-    const texte = [];
-    for (const weg of WEGE) {
-      const formel = vergleich.wege?.[weg]?.summen?.[schluessel]?.quelle;
-      if (
-        typeof formel === 'string' &&
-        formel.trim() !== '' &&
-        !texte.includes(formel)
-      ) {
-        texte.push(formel);
-      }
-    }
+    const texte = berechnungenFuerKennzahl(vergleich, schluessel);
     if (texte.length > 0) formelTexte[schluessel] = texte;
   }
   for (const [label, schluessel] of VERGLEICH_ZEILEN) {
@@ -115,30 +144,17 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   tabelle.append(koerper);
   abschnitt.append(tabelle);
 
-  // Berechnung der Kennzahlen als einklappbarer Block oberhalb der
-  // «Quelle und Stichtag»-Ausweise (FR-015): je Kennzahl die Zusammensetzung,
-  // je Weg, wenn die Formel je Weg abweicht.
-  const berechnungsZeilen = [];
-  for (const [label, schluessel] of VERGLEICH_ZEILEN) {
-    const texte = formelTexte[schluessel];
-    if (texte) berechnungsZeilen.push(`${label}: ${texte.join(' · ')}`);
-  }
-  if (berechnungsZeilen.length > 0) {
-    const berechnung = dokument.createElement('details');
-    berechnung.className = 'berechnungs-ausweis';
-    const berechnungSummary = dokument.createElement('summary');
-    berechnungSummary.textContent = 'Berechnung der Kennzahlen';
-    berechnung.append(berechnungSummary);
-    const berechnungsListe = dokument.createElement('ul');
-    for (const zeile of berechnungsZeilen) {
-      const punkt = dokument.createElement('li');
-      punkt.textContent = zeile;
-      berechnungsListe.append(punkt);
-    }
-    berechnung.append(berechnungsListe);
+  // Endposition (8) hat keinen eigenen Abschnitt — ihre Berechnung steht
+  // sichtbar unter der Tabelle; die übrigen Kennzahlen berechnen sich in den
+  // folgenden Abschnitten (Nutzerentscheidung statt einklappbarer Block).
+  if (formelTexte.endposition) {
+    const berechnung = dokument.createElement('p');
+    berechnung.className = 'endposition-berechnung';
+    berechnung.textContent =
+      '8 · Endposition am Prognosezeitraum — Berechnung: ' +
+      formelTexte.endposition.join(' · ');
     abschnitt.append(berechnung);
   }
-
 
   const hinweise = [];
   for (const weg of WEGE) {

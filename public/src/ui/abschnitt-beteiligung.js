@@ -3,7 +3,7 @@
 // importierbar; benötigt ein Dokument-Objekt.
 
 import { WEG_LABEL } from '../engines/prognose.js';
-import { formatiereChf } from './ergebnisse.js';
+import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
 
 function setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen = {}) {
   const zelle = dokument.createElement('td');
@@ -53,7 +53,7 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
   const mehrereGruppen = gruppen.length > 1;
 
   const titel = dokument.createElement('h3');
-  titel.textContent = 'Beteiligung des Kindes';
+  titel.textContent = '1, 7 · Beteiligung des Kindes';
   abschnitt.append(titel);
 
   // Kumuliert-Zeile: bei einer Gruppe wie bisher, sonst je Gruppe.
@@ -162,4 +162,5 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
       abschnitt.append(liste);
     }
   }
+  haengeBerechnungAn(dokument, abschnitt, optionen);
 }

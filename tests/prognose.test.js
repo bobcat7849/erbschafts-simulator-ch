@@ -793,14 +793,14 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
   });
 
   const labels = {
-    nachlass: 'Nachlass',
-    hausgegenwert: 'Hausgegenwert bei lebzeitiger Übertragung',
-    einmaligeSteuernAbgaben: 'Einmalige Steuern/Abgaben',
-    laufendeKostenKumuliert: 'Laufende Kosten Liegenschaft',
-    heimkostenKumuliert: 'Heimkosten kumuliert',
-    elBezugKumuliert: 'EL-Bezug kumuliert',
-    beteiligungKind: 'Beteiligung des Kindes',
-    endposition: 'Endposition am Prognosezeitraum',
+    nachlass: '1 · Nachlass',
+    hausgegenwert: '2 · Hausgegenwert bei lebzeitiger Übertragung',
+    einmaligeSteuernAbgaben: '3 · Einmalige Steuern/Abgaben',
+    laufendeKostenKumuliert: '4 · Laufende Kosten Liegenschaft',
+    heimkostenKumuliert: '5 · Heimkosten kumuliert',
+    elBezugKumuliert: '6 · EL-Bezug kumuliert',
+    beteiligungKind: '7 · Beteiligung des Kindes',
+    endposition: '8 · Endposition am Prognosezeitraum',
   };
 
   const erwartet = {
@@ -865,21 +865,18 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
     });
   }
 
-  // Einklappbarer Berechnungsblock oberhalb der «Quelle und Stichtag»-Ausweise.
-  const berechnung = findeKlasse(behaelter, 'berechnungs-ausweis');
-  assert.ok(berechnung, 'Berechnungs-Ausweis fehlt im Vergleichsabschnitt');
-  const summary = berechnung.kinder.find((kind) => kind.tagName === 'summary');
+  // Kein einklappbarer Berechnungsblock mehr (Nutzerentscheidung): die
+  // Berechnungen stehen in den jeweiligen Abschnitten; nur die Endposition
+  // (8) zeigt ihre Berechnung sichtbar unter der Tabelle.
   assert.equal(
-    summary?.textContent,
-    'Berechnung der Kennzahlen',
-    'Berechnungs-Ausweis trägt die falsche Zusammenfassung',
+    findeKlasse(behaelter, 'berechnungs-ausweis'),
+    null,
+    'Berechnungs-Ausweis ist entfernt',
   );
-  const eintraege = berechnung.kinder.find((kind) => kind.tagName === 'ul');
-  assert.equal(
-    eintraege?.kinder.length,
-    Object.keys(labels).length,
-    'Berechnungs-Ausweis hat nicht je Kennzahl einen Eintrag',
-  );
+  const endpositionBerechnung = findeKlasse(behaelter, 'endposition-berechnung');
+  assert.ok(endpositionBerechnung, 'Endposition-Berechnung fehlt');
+  assert.match(endpositionBerechnung.textContent, /8 · Endposition/);
+  assert.match(endpositionBerechnung.textContent, /Berechnung: /);
 });
 
 // T8.9 — NFR-001 Antwortzeit.

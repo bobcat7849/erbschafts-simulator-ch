@@ -5,7 +5,7 @@
 // benötigt ein Dokument-Objekt.
 
 import { WEG_LABEL } from '../engines/prognose.js';
-import { formatiereChf } from './ergebnisse.js';
+import { formatiereChf, haengeBerechnungAn } from './ergebnisse.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 
 function formatiereProzent(wert) {
@@ -117,7 +117,7 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = 'Einmalige Steuern und Abgaben — alle Übertragungswege';
+  titel.textContent = '2, 3 · Einmalige Steuern und Abgaben — alle Übertragungswege';
   abschnitt.append(titel);
 
   const zeilenJeWeg = transfers.map((transfer) => ({
@@ -197,4 +197,5 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
     }
     abschnitt.append(liste);
   }
+  haengeBerechnungAn(dokument, abschnitt, optionen);
 }
