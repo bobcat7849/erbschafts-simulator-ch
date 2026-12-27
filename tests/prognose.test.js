@@ -1268,11 +1268,12 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
       .kinder[1].textContent,
     /600/,
   );
-  assert.match(
-    vermoegenZeilen
-      .find((zeile) => zeile.kinder[0].textContent === 'Vergleich mit der Schwelle')
-      .kinder[1].textContent,
-    /ab der Schwelle/,
+  // Zeile «Vergleich mit der Schwelle» bewusst entfernt (Nutzerentscheidung).
+  assert.equal(
+    vermoegenZeilen.find(
+      (zeile) => zeile.kinder[0].textContent === 'Vergleich mit der Schwelle',
+    ),
+    undefined,
   );
 });
 
@@ -1377,8 +1378,5 @@ test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung u
     zeileVon('Vermögensschwelle').kinder[3].textContent.trim().length > 0,
     'Vermögensschwelle ohne Quelle',
   );
-  assert.match(
-    zeileVon('Vergleich mit der Schwelle').kinder[2].textContent,
-    /ab der Schwelle/,
-  );
+  assert.equal(zeileVon('Vergleich mit der Schwelle'), undefined);
 });

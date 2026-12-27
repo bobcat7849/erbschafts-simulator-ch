@@ -338,16 +338,6 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     (ersteZeileVon(elGruppen[0])?.vermoegensschwelle?.quelle) ??
       'Art. 9a Abs. 1 ELG',
   );
-  vermoegenZeile(
-    'Vergleich mit der Schwelle',
-    (zeile) => {
-      if (!zeile?.vermoegen) return '—';
-      return zeile.anspruch?.wert
-        ? 'unter der Schwelle — EL-Anspruch möglich'
-        : 'ab der Schwelle — kein EL-Anspruch, die Heimkosten werden selbst bezahlt (Selbstdefizit)';
-    },
-    'Art. 9a Abs. 1 ELG',
-  );
   abschnitt.append(vermoegenTabelle);
   // Kumuliert-Zeile und Hinweise bewusst nicht gerendert (Nutzerentscheidung);
   // die Engine-Felder bleiben erhalten.
