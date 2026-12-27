@@ -181,9 +181,14 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
     pauschale.stand,
   ];
 
+  // Eigentümer-Zuordnung fix über das Fenster (Nutzerentscheidung):
+  // massgebend ist der Eigentümer am Heimeintritt; ein Besitzwechsel
+  // innerhalb des Prognosefensters ändert die Zuordnung nicht.
+  const eigentuemerFix = aktuellerEigentuemer(heimJahr, besitzwechselJahr);
+
   for (let index = 0; index < prognosejahre; index += 1) {
     const jahr = heimJahr + index;
-    const eigentuemer = aktuellerEigentuemer(jahr, besitzwechselJahr);
+    const eigentuemer = eigentuemerFix;
     const eigenmietwertEntfaellt = jahr >= emEnde.jahr;
     const emEigentuemer = wohnrechtVorbehalten
       ? EIGENTUEMER.ELTERNTEIL

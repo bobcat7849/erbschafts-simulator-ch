@@ -170,7 +170,9 @@ test('T5.1: BE Eigentümerwechsel am Übertragungsjahr — 2028 = 12 500, kumuli
   assert.equal(ergebnis.kumuliert.kind.wert, 43300);
   assert.equal(ergebnis.kumuliert.elternteil.wert, 0);
 
-  // Grenze: Wechsel kippt genau im Übertragungsjahr (Reihe 2026–2030).
+  // Eigentümer-Zuordnung fix (Nutzerentscheidung): massgebend ist der
+  // Eigentümer am Heimeintritt — auch wenn die Übertragung mitten im
+  // Fenster liegt, wechselt die Zuordnung nicht.
   const mitWechsel = berechneLaufendeKosten({
     eingabe: eingabe({ kanton: 'BE', heimJahr: 2026, uebertragungJahr: 2027 }),
     kantonModell: beFixture(),
@@ -178,9 +180,15 @@ test('T5.1: BE Eigentümerwechsel am Übertragungsjahr — 2028 = 12 500, kumuli
   });
   assert.equal(zeileFuer(mitWechsel, 2026).eigentuemer, 'elternteil');
   for (const jahr of [2027, 2028, 2029, 2030]) {
-    assert.equal(zeileFuer(mitWechsel, jahr).eigentuemer, 'kind', `${jahr} muss Kind sein`);
+    assert.equal(
+      zeileFuer(mitWechsel, jahr).eigentuemer,
+      'elternteil',
+      `${jahr} bleibt Elternteil (fix)`,
+    );
   }
-  assert.equal(mitWechsel.kumuliert.elternteil.wert, 12500);
+  // Gesamtes Fenster dem Elternteil zugerechnet: 3 × 12 500 + 2 × 7 700.
+  assert.equal(mitWechsel.kumuliert.elternteil.wert, 12500 * 3 + 7700 * 2);
+  assert.equal(mitWechsel.kumuliert.kind.wert, 0);
 });
 
 // T5.2 — Wohnrecht-Variante (E3).
@@ -383,7 +391,9 @@ test('T5.2d: laufende Kosten Liegenschaft — Jahrestabelle auch bei gleichbleib
   ]);
   const eigentuemerText = koerper.kinder[0].kinder[1].textContent;
   assert.match(eigentuemerText, /Elternteil: Erbfall/);
-  assert.match(eigentuemerText, /ab 2041: /);
+  assert.match(eigentuemerText, /Kind: Schenkung, Gemischte Schenkung/);
+  // Fix: kein Wechsel-Zusatz mehr.
+  assert.doesNotMatch(eigentuemerText, /ab 2041/);
   const gesamtText = koerper.kinder
     .find((zeile) => zeile.kinder[0].textContent === 'Gesamt pro Jahr')
     .kinder[1].textContent;
@@ -571,7 +581,8 @@ test('T5.6: Pauschale 6 000 mit Quelle/Annahme; Eigentümer wechselt mit (E6)', 
     bundModell,
   });
   assert.equal(zeileFuer(vorUebertragung, 2026).unterhaltsVersicherung.eigentuemer, 'elternteil');
-  assert.equal(zeileFuer(vorUebertragung, 2027).unterhaltsVersicherung.eigentuemer, 'kind');
+  // Fix: die Zuordnung wechselt nicht mitten im Fenster.
+  assert.equal(zeileFuer(vorUebertragung, 2027).unterhaltsVersicherung.eigentuemer, 'elternteil');
 });
 
 function sammleWertObjekte(knoten, pfad = 'ergebnis', treffer = []) {

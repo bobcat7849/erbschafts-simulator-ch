@@ -140,12 +140,6 @@ export function rendereAbschnittLaufendeKosten(
 
   if (identischJeJahr) {
     const erstes = erste.reihe[0];
-    const wechselIndex = erste.reihe.findIndex(
-      (zeile, index) =>
-        index > 0 &&
-        eigentuemerJeWeg(laufendeErgebnisse, index) !==
-          eigentuemerJeWeg(laufendeErgebnisse, 0),
-    );
     const kopf = dokument.createElement('thead');
     const kopfZeile = dokument.createElement('tr');
     for (const spalte of ['Position', 'Wert (alle Übertragungswege)']) {
@@ -157,13 +151,13 @@ export function rendereAbschnittLaufendeKosten(
     tabelle.append(kopf);
 
     const koerper = dokument.createElement('tbody');
-    const eigentuemerText =
-      eigentuemerJeWeg(laufendeErgebnisse, 0) +
-      (wechselIndex > -1
-        ? ` · ab ${erste.reihe[wechselIndex].jahr}: ` +
-          eigentuemerJeWeg(laufendeErgebnisse, wechselIndex)
-        : '');
-    fuegePositionAn(koerper, 'Eigentümer je Weg', null, eigentuemerText);
+    // Eigentümer-Zuordnung ist fix (massgebend: Eigentümer am Heimeintritt).
+    fuegePositionAn(
+      koerper,
+      'Eigentümer je Weg',
+      null,
+      eigentuemerJeWeg(laufendeErgebnisse, 0),
+    );
     fuegePositionAn(koerper, 'Liegenschaftssteuer', erstes.liegenschaftssteuer);
     fuegePositionAn(koerper, 'Vermögenssteuer-Effekt', erstes.vermoegenssteuerEffekt);
     fuegePositionAn(koerper, 'Eigenmietwert-Effekt', erstes.eigenmietwertEffekt);
