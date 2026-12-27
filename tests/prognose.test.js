@@ -1251,6 +1251,8 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
     'Position',
     'Erbfall',
     'Schenkung, Gemischte Schenkung',
+    'Berechnung',
+    'Gelebte Praxis',
     'Quelle',
   ]);
   const vermoegenZeilen = vermoegenTabelle.kinder.filter(
@@ -1355,25 +1357,33 @@ test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung u
     zeilen.find((zeile) => zeile.kinder[0].textContent === label);
 
   // Schenkungs-Anrechnung nur für die lebzeitige Gruppe (600 000 netto),
-  // Erbfall '—'; Quelle-Spalte nennt die Normen.
+  // Erbfall '—'; Berechnungs-Spalte zeigt die Formel, Praxis-Spalte die
+  // Vollzugspraxis, Quelle-Spalte die Normen.
   const anrechnungsZeile = zeileVon('Schenkungs-Anrechnung');
   assert.equal(anrechnungsZeile.kinder[1].textContent, '—');
   assert.match(anrechnungsZeile.kinder[2].textContent, /600/);
-  assert.match(anrechnungsZeile.kinder[3].textContent, /Art\. 9a Abs\. 3/);
-  assert.match(anrechnungsZeile.kinder[3].textContent, /Art\. 17e ELV/);
+  assert.match(anrechnungsZeile.kinder[3].textContent, /Verkehrswert /);
+  assert.match(anrechnungsZeile.kinder[3].textContent, /Gegenleistung/);
+  assert.match(anrechnungsZeile.kinder[3].textContent, /10 000/);
+  assert.match(anrechnungsZeile.kinder[4].textContent, /Rettungsschenkung/);
+  assert.match(anrechnungsZeile.kinder[5].textContent, /Art\. 9a Abs\. 3/);
+  assert.match(anrechnungsZeile.kinder[5].textContent, /Art\. 17e ELV/);
   assert.match(
     anrechnungsZeile.kinder[0].title,
     /Praxis der Schenkungssteuer/,
   );
 
-  // Wohnrecht-Kapitalwert im Fixture ohne Vorbehalt: '—' je Gruppe.
+  // Wohnrecht-Kapitalwert im Fixture ohne Vorbehalt: '—' je Gruppe und
+  // '—' in der Berechnung; die Praxis-Spalte nennt die Kapitalisierung.
   const wohnrechtZeile = zeileVon('Wohnrecht-Kapitalwert (Modellannahme)');
   assert.equal(wohnrechtZeile.kinder[1].textContent, '—');
   assert.equal(wohnrechtZeile.kinder[2].textContent, '—');
+  assert.equal(wohnrechtZeile.kinder[3].textContent, '—');
+  assert.match(wohnrechtZeile.kinder[4].textContent, /kapitalisiert/);
 
   // Summe und Schwelle stehen als eigene Positionen; die Quelle der
   // Schwelle kommt aus dem Parameter (im Fixture eine Testquelle).
-  assert.match(zeileVon('Vermögen (Summe)').kinder[2].textContent, /1'?210|610|700/);
+  assert.match(zeileVon('Vermögen (Summe)').kinder[5].textContent, /Art\. 9a/);
   assert.ok(
     zeileVon('Vermögensschwelle').kinder[3].textContent.trim().length > 0,
     'Vermögensschwelle ohne Quelle',

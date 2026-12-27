@@ -254,6 +254,14 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   vermoegenQuelleKopf.scope = 'col';
   vermoegenQuelleKopf.textContent = 'Quelle';
   vermoegenKopfZeile.append(vermoegenQuelleKopf);
+  const vermoegenBerechnungKopf = dokument.createElement('th');
+  vermoegenBerechnungKopf.scope = 'col';
+  vermoegenBerechnungKopf.textContent = 'Berechnung';
+  vermoegenKopfZeile.insertBefore(vermoegenBerechnungKopf, vermoegenQuelleKopf);
+  const vermoegenPraxisKopf = dokument.createElement('th');
+  vermoegenPraxisKopf.scope = 'col';
+  vermoegenPraxisKopf.textContent = 'Gelebte Praxis';
+  vermoegenKopfZeile.insertBefore(vermoegenPraxisKopf, vermoegenQuelleKopf);
   vermoegenKopf.append(vermoegenKopfZeile);
   vermoegenTabelle.append(vermoegenKopf);
 
@@ -263,7 +271,51 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   const vermoegenTitel = dokument.createElement('h4');
   vermoegenTitel.textContent = 'Vermögensberechnung bei Heimeintritt';
   abschnitt.append(vermoegenTitel);
-  const vermoegenZeile = (label, wertVon, quelle, tooltip) => {
+  // Bausteine für die Spalte «Berechnung»: die konkreten Zahlen aus der
+  // Schenkungs-Gruppe (Metadaten der Engine-Werte).
+  const schenkungsZeile = elGruppen
+    .map(ersteZeileVon)
+    .find((z) => z?.schenkungAnrechnung?.wert > 0);
+  const wohnZeile = elGruppen
+    .map(ersteZeileVon)
+    .find((z) => z?.wohnrechtKapitalwert?.wert > 0);
+  const anrechnungBerechnung = schenkungsZeile
+    ? (() => {
+        const a = schenkungsZeile.schenkungAnrechnung;
+        const wohn = schenkungsZeile.wohnrechtKapitalwert?.wert ?? 0;
+        return (
+          `Verkehrswert ${f(a.verkehrswert)} − Hypothek ${f(a.hypothek)}` +
+          (wohn > 0 ? ` − Wohnrecht-Kapitalwert ${f(wohn)}` : '') +
+          ` − Gegenleistung ${f(a.gegenleistung)} = ${f(a.schenkungsWert)}` +
+          `; im Jahr ${schenkungsZeile.jahr}: ${f(a.schenkungsWert)} − ` +
+          `${a.abzuege} × 10 000 = ${f(a.wert)}`
+        );
+      })()
+    : '—';
+  const wohnBerechnung = wohnZeile
+    ? (() => {
+        const w = wohnZeile.wohnrechtKapitalwert;
+        return (
+          `Jahresmietwert 3 % × Verkehrswert ${f(w.verkehrswert)} = ` +
+          `${f(w.jahresmietwert)}; Kapitalwert 10 × ${f(w.jahresmietwert)} = ${f(w.wert)}`
+        );
+      })()
+    : '—';
+  const liegenschaftBerechnung =
+    schenkungsZeile || wohnZeile
+      ? (() => {
+          const meta = (schenkungsZeile ?? wohnZeile).schenkungAnrechnung;
+          return `Verkehrswert ${f(meta.verkehrswert)} − Hypothek ${f(meta.hypothek)}`;
+        })()
+      : 'Verkehrswert − Hypothek';
+  const vermoegenZeile = (
+    label,
+    wertVon,
+    quelle,
+    tooltip,
+    berechnung = '—',
+    praxis = '—',
+  ) => {
     const zeile = dokument.createElement('tr');
     const kopf = dokument.createElement('th');
     kopf.scope = 'row';
@@ -275,6 +327,12 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       zelle.textContent = wertVon(ersteZeileVon(gruppe));
       zeile.append(zelle);
     }
+    const berechnungZelle = dokument.createElement('td');
+    berechnungZelle.textContent = berechnung;
+    zeile.append(berechnungZelle);
+    const praxisZelle = dokument.createElement('td');
+    praxisZelle.textContent = praxis;
+    zeile.append(praxisZelle);
     const quelleZelle = dokument.createElement('td');
     quelleZelle.textContent = quelle;
     zeile.append(quelleZelle);
@@ -286,6 +344,8 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     (zeile) => f(zeile?.vermoegensstandAnfang?.wert),
     'Eingabe: übriges Reinvermögen; E10 (Jahresraster)',
     'Was vom eingetragenen Vermögen übrig ist — nach den bisherigen Selbstzahlungen der Heimkosten (E10).',
+    'übriges Reinvermögen − bisherige Selbstzahlungen der Heimkosten',
+    'Die EL-Stellen zählen die ausgewiesenen Konten am ersten Tag des Bezugsmonats (Art. 2 Abs. 2 ELV).',
   );
   vermoegenZeile(
     'Schenkungs-Anrechnung',
@@ -298,6 +358,9 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       'Basis = Haus netto (Verkehrswert − Hypothek) − Wohnrecht-Kapitalwert ' +
       '(Praxis der Schenkungssteuer) − Gegenleistung; im Schenkungsjahr und im ' +
       'Folgejahr voll, danach je Jahr 10 000 weniger (Art. 17e ELV).',
+    anrechnungBerechnung,
+    'EL-Stellen prüfen Grundbuch und notariellen Übertragungsvertrag und ' +
+      'rechnen Rettungsschenkungen konsequent an.',
   );
   vermoegenZeile(
     'Wohnrecht-Kapitalwert (Modellannahme)',
@@ -309,6 +372,10 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     'Das Recht, selbst weiter zu wohnen, ist ein Vermögenswert — wie eine ' +
       'Gratiswohnung: Kapitalwert = 10 × Jahresmietwert, Jahresmietwert = 3 % des ' +
       'Verkehrswerts; das Recht erlischt mit dem Tod.',
+    wohnBerechnung,
+    'Vorbehaltene Rechte werden kapitalisiert (Grundsätze der kantonalen ' +
+      'Steuerbewertung, Art. 17a Abs. 1 ELV); solange der Elternteil selbst ' +
+      'wohnt, wirken sie als Mietwert-Einnahme (Art. 12 ELV), ab Heimeintritt als Vermögen.',
   );
   vermoegenZeile(
     'Liegenschaft netto',
@@ -326,6 +393,9 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     'Art. 9a Abs. 2 ELG (SR 831.30)',
     'Nur solange der Elternteil Eigentümer ist und nicht mehr selbst wohnt: ' +
       'Verkehrswert − Hypothek.',
+    liegenschaftBerechnung,
+    'Unbewohntes Wohneigentum zählt voll netto zur Schwelle; im ' +
+      'Vermögensverzehr erst über 112 500 (Art. 11 Abs. 1 lit. c ELG).',
   );
   vermoegenZeile(
     'Vermögen (Summe)',
