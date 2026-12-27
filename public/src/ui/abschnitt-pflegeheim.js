@@ -95,6 +95,7 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     eigenanteil: 'Bewohner',
     restfinanzierung: 'Kanton/Gemeinde',
     hotellerieBetreuung: 'Bewohner',
+    totalTag: 'Bewohner',
     totalJahr: 'Bewohner',
   };
 
@@ -141,13 +142,13 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     heimTabelle.append(zeile);
   };
 
-  zeileMitZulasten('OKP-Beitrag', 'okpBeitrag', formatiereChfTag);
   zeileMitZulasten(
     'Anerkannte Pflegekosten',
     'anerkanntePflegekosten',
     formatiereChfTag,
     ` (Faktor ${pflegeheim.anerkanntePflegekosten.faktor}${pflegeheim.anerkanntePflegekosten.annahme ? ', Modellannahme' : ''})`,
   );
+  zeileMitZulasten('OKP-Beitrag', 'okpBeitrag', formatiereChfTag);
   zeileMitZulasten(
     'Eigenanteil',
     'eigenanteil',
@@ -161,6 +162,9 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     formatiereChfTag,
     ' (zulasten Bewohner)',
   );
+  if (pflegeheim.totalTag) {
+    zeileMitZulasten('Total Bewohner pro Tag', 'totalTag', formatiereChfTag);
+  }
   if (pflegeheim.totalJahr) {
     zeileMitZulasten(
       'Total pro Jahr',

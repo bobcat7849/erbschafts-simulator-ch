@@ -902,16 +902,26 @@ test('T8.17: Pflegeheim-Abschnitt — Spalten «Stufe 6 (gewählt)» und «Stufe
     'Zulasten',
   ]);
   const okpZeile = tabelle.kinder.find(
-    (kind) => kind.tagName === 'tr',
+    (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('OKP-Beitrag'),
   );
   assert.match(okpZeile.kinder[1].textContent, /57\.60 CHF\/Tag/);
   assert.match(okpZeile.kinder[2].textContent, /115\.20 CHF\/Tag/);
   assert.equal(okpZeile.kinder[3].textContent, 'OKP (Krankenversicherung)');
+  // Anerkannte Pflegekosten zuoberst (Faktor 2 × OKP-Beitrag).
+  const ersteReihe = tabelle.kinder.find((kind) => kind.tagName === 'tr');
+  assert.match(ersteReihe.kinder[0].textContent, /Anerkannte Pflegekosten/);
+  assert.match(ersteReihe.kinder[1].textContent, /115\.20 CHF\/Tag/);
   // Eigenanteil und Hotellerie gehen zulasten des Bewohners.
   const eigenanteilZeile = tabelle.kinder.find(
     (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('Eigenanteil'),
   );
   assert.equal(eigenanteilZeile.kinder[3].textContent, 'Bewohner');
+  const totalTagZeile = tabelle.kinder.find(
+    (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('Total Bewohner pro Tag'),
+  );
+  assert.equal(totalTagZeile.kinder[3].textContent, 'Bewohner');
+  assert.match(totalTagZeile.kinder[1].textContent, /111\.52 CHF\/Tag/);
+  assert.match(totalTagZeile.kinder[2].textContent, /123\.00 CHF\/Tag/);
   const totalZeile = tabelle.kinder.find(
     (kind) => kind.tagName === 'tr' && kind.kinder[0].textContent.startsWith('Total pro Jahr'),
   );

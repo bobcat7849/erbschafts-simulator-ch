@@ -136,9 +136,16 @@ export function berechnePflegeheim({ eingabe, bundModell }) {
       stichtag,
       { zulastenBewohner: true },
     ),
-    // Total pro Jahr zulasten des Bewohners (Eigenanteil + Hotellerie/
-    // Betreuung × 365 Tage); Quelle-Text trägt die Zahlen (C-004: rundet
-    // erst in der Anzeige, hier gerundet auf ganze Franken).
+    // Totale zulasten des Bewohners (Eigenanteil + Hotellerie/
+    // Betreuung); Quelle-Text trägt die Zahlen (C-004: rundet erst in
+    // der Anzeige, hier gerundet auf ganze Franken).
+    totalTag: wertMitProvenance(
+      eigenanteil + hotellerie,
+      `Heimkosten zulasten des Bewohners pro Tag: Eigenanteil ` +
+        `${Math.round(eigenanteil)} + Hotellerie-/Betreuungstaxe ` +
+        `${Math.round(hotellerie)}, Werte gerundet (FR-012)`,
+      spaetesterStand([deckelParam.stand, stichtag]),
+    ),
     totalJahr: wertMitProvenance(
       (eigenanteil + hotellerie) * 365,
       `Heimkosten zulasten des Bewohners pro Jahr: (Eigenanteil ` +
