@@ -633,6 +633,21 @@ test('T7.11: Beteiligungstabelle — Tooltip an jeder Position', () => {
   const positionen = tabelle.kinder
     .filter((kind) => kind.tagName === 'tr')
     .map((zeile) => [zeile.kinder[0].textContent, zeile.kinder[0].title]);
+  // Bemessung-Spalte: letzte Zelle jeder Zeile, für alle Weg-Gruppen gleich.
+  for (const zeile of tabelle.kinder.filter((kind) => kind.tagName === 'tr')) {
+    const bemessung = zeile.kinder.at(-1);
+    assert.equal(bemessung.className, 'bemessung-beteiligung');
+    assert.ok(
+      typeof bemessung.textContent === 'string' &&
+        bemessung.textContent.trim().length > 0,
+      `Position «${zeile.kinder[0].textContent}» ohne Bemessung`,
+    );
+  }
+  assert.match(
+    tabelle.kinder.find((kind) => kind.tagName === 'thead').kinder[0]
+      .kinder.at(-1).textContent,
+    /Bemessung/,
+  );
   assert.equal(positionen.length, 5);
   for (const [label, tooltip] of positionen) {
     assert.ok(

@@ -148,10 +148,14 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
     th.textContent = gruppeLabel(gruppe);
     kopfZeile.append(th);
   }
+  const bemessungKopf = dokument.createElement('th');
+  bemessungKopf.scope = 'col';
+  bemessungKopf.textContent = 'Bemessung';
+  kopfZeile.append(bemessungKopf);
   kopf.append(kopfZeile);
   tabelle.append(kopf);
 
-  const zeileFuer = (label, feld, tooltip) => {
+  const zeileFuer = (label, feld, tooltip, bemessung) => {
     const zeile = dokument.createElement('tr');
     const kopf = dokument.createElement('th');
     kopf.scope = 'row';
@@ -163,6 +167,12 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
     for (const gruppe of gruppen) {
       setzeWertZelle(dokument, zeile, gruppe.beteiligung[feld], undefined, optionen);
     }
+    // Bemessung-Spalte (Nutzerwunsch): wie die Position errechnet wird;
+    // für alle Weg-Gruppen gleich.
+    const bemessungZelle = dokument.createElement('td');
+    bemessungZelle.className = 'bemessung-beteiligung';
+    bemessungZelle.textContent = bemessung ?? '';
+    zeile.append(bemessungZelle);
     tabelle.append(zeile);
   };
 
@@ -170,31 +180,43 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
   // sonst eine knappe Erklärung der Position (wie die Spalten-Tooltips
   // der EL-Tabelle).
   const letzteJahre = erste.rueckerstattung.jahre ?? 10;
+  const rueckFreibetrag = erste.rueckerstattung.freibetrag ?? 40000;
   zeileFuer(
     'Kumulierte EL-Bezüge',
     'elBezuege',
     'Summe der EL-Ansprüche aller Jahre des Prognosezeitraums (FR-013).',
+    'Summe der EL-Ansprüche aller Heimjahre bis vor das Todesjahr (FR-013, E11).',
   );
   zeileFuer(
     `EL-Bezüge der letzten ${letzteJahre} Jahre`,
     'elLetzteJahre',
     `EL-Bezüge in den letzten ${letzteJahre} Jahren vor dem Tod; ` +
       'Bemessungsgrundlage der EL-Rückerstattung (Art. 16a/16b ELG).',
+    `EL-Anspruch der letzten ${letzteJahre} Jahre vor dem Tod; Bemessungsgrundlage der Rückerstattung.`,
   );
   zeileFuer(
     'EL-Rückerstattung durch Erben',
     'rueckerstattung',
     findeTerminologieEintrag('EL-Rückerstattung durch Erben')?.definition,
+    `Bundesrecht (Art. 16a/16b ELG): min(EL der letzten ${letzteJahre} Jahre, ` +
+      `Nachlass − ${new Intl.NumberFormat('de-CH').format(rueckFreibetrag)} Freibetrag) ` +
+      '— die Erben schulden die EL, soweit der Nachlass den Freibetrag übersteigt.',
   );
   zeileFuer(
     'Pflichtteil (½ des gesetzlichen Erbanspruchs)',
     'pflichtteil',
     findeTerminologieEintrag('Pflichtteil')?.definition,
+    '½ des gesetzlichen Erbanspruchs auf den Nachlass am Todestag ' +
+      '(Art. 470/471 ZGB); die lebzeitige Schenkung des Hauses zählt nicht ' +
+      '(Art. 579 ZGB: nur Zuwendungen der letzten 5 Jahre vor dem Tod).',
   );
   zeileFuer(
     'Sozialhilfe-Rückgriff (auf Pflichtteil begrenzt)',
     'sozialhilfeRueckgriff',
     findeTerminologieEintrag('Sozialhilfe-Rückgriff')?.definition,
+    'Kantonal (SKOS-Richtlinien): Rückerstattung bezogener Sozialhilfe aus ' +
+      'dem Nachlass, auf den Pflichtteil begrenzt; geforderter Betrag im ' +
+      'Modell als Annahme (hier 0 = keine Sozialhilfe bezogen).',
   );
 
   abschnitt.append(tabelle);
