@@ -500,6 +500,43 @@ test('T5.5: Eigenmietwert 2028 = 4 800, ab 2029 = 0 mit Kennzeichnung; kumuliert
   assert.equal(kumuliertEm, 4800);
 });
 
+// T5.5b — Kumuliert trägt die Berechnung (FR-011): Komponenten mit Zahlen.
+test('T5.5b: kumuliert.gesamt-Quelle nennt die vier Komponenten mit Zahlen', () => {
+  const ergebnis = berechneLaufendeKosten({
+    eingabe: eingabe({ kanton: 'BE' }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+  });
+  const quelle = ergebnis.kumuliert.gesamt.quelle;
+  assert.match(
+    quelle,
+    /Liegenschaftssteuer \d+ \+ Vermögenssteuer-Effekt \d+ \+ Eigenmietwert-Effekt \d+ \+ Unterhalt\/Versicherung \d+ pro Jahr × 5 Jahre/,
+    `Berechnung erwartet, erhalten: ${quelle}`,
+  );
+  assert.match(quelle, /Werte gerundet/);
+  // Die Zahlen sind die Summen der Reihe je Komponente.
+  const summe = (feld) =>
+    Math.round(ergebnis.reihe.reduce((s, z) => s + z[feld].wert, 0));
+  for (const feld of [
+    'liegenschaftssteuer',
+    'vermoegenssteuerEffekt',
+    'eigenmietwertEffekt',
+    'unterhaltsVersicherung',
+  ]) {
+    assert.ok(
+      quelle.includes(String(summe(feld))),
+      `${feld}: ${summe(feld)} fehlt in «${quelle}»`,
+    );
+  }
+  assert.ok(
+    Math.abs(
+      ergebnis.kumuliert.gesamt.wert -
+        (ergebnis.kumuliert.elternteil.wert + ergebnis.kumuliert.kind.wert),
+    ) < 1e-6,
+    'gesamt = Elternteil + Kind',
+  );
+});
+
 // T5.6 — Unterhalts-/Versicherungspauschale mit Provenance und Eigentümerwechsel.
 test('T5.6: Pauschale 6 000 mit Quelle/Annahme; Eigentümer wechselt mit (E6)', () => {
   const bundModell = bundFixture();

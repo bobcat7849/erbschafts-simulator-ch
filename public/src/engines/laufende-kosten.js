@@ -164,6 +164,15 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
     [EIGENTUEMER.ELTERNTEIL]: 0,
     [EIGENTUEMER.KIND]: 0,
   };
+  // Kumulierte Komponenten für den Berechnungs-Ausweis (FR-011): Reihenfolge
+  // wie im zeile-Komponenten-Array.
+  const komponentenKumuliert = [0, 0, 0, 0];
+  const formatiereKumulat = (kennzahl) =>
+    `Liegenschaftssteuer ${Math.round(komponentenKumuliert[0])} + ` +
+    `Vermögenssteuer-Effekt ${Math.round(komponentenKumuliert[1])} + ` +
+    `Eigenmietwert-Effekt ${Math.round(komponentenKumuliert[2])} + ` +
+    `Unterhalt/Versicherung ${Math.round(komponentenKumuliert[3])} ` +
+    `pro Jahr × ${prognosejahre} Jahre (FR-011, Werte gerundet)`;
   const staende = [
     liegSt.stand,
     vst.stand,
@@ -230,10 +239,11 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
       zeile.unterhaltsVersicherung,
     ];
     let summe = 0;
-    for (const komponente of komponenten) {
+    komponenten.forEach((komponente, index) => {
       summe += komponente.wert;
       kumuliertSummen[komponente.eigentuemer] += komponente.wert;
-    }
+      komponentenKumuliert[index] += komponente.wert;
+    });
     zeile.gesamt = wertMitProvenance(
       summe,
       'Summe der Komponenten (FR-011)',
@@ -245,18 +255,18 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
   const kumuliert = {
     [EIGENTUEMER.ELTERNTEIL]: wertMitProvenance(
       kumuliertSummen[EIGENTUEMER.ELTERNTEIL],
-      'Summe der Jahreswerte je Eigentümer (FR-011)',
+      `Summe der Jahreswerte je Eigentümer: ${formatiereKumulat()}`,
       spaetesterStand(staende),
     ),
     [EIGENTUEMER.KIND]: wertMitProvenance(
       kumuliertSummen[EIGENTUEMER.KIND],
-      'Summe der Jahreswerte je Eigentümer (FR-011)',
+      `Summe der Jahreswerte je Eigentümer: ${formatiereKumulat()}`,
       spaetesterStand(staende),
     ),
     gesamt: wertMitProvenance(
       kumuliertSummen[EIGENTUEMER.ELTERNTEIL] +
         kumuliertSummen[EIGENTUEMER.KIND],
-      'Summe der Jahreswerte (FR-011)',
+      `Summe der Jahreswerte: ${formatiereKumulat()}`,
       spaetesterStand(staende),
     ),
   };
