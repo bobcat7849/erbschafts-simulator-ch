@@ -15,12 +15,11 @@
 //   Liegenschaft zählt voll (netto nach Hypothek). Nach einer Übertragung ist
 //   der Elternteil nicht mehr Eigentümer — die Liegenschaft zählt gar nicht.
 // - Art. 11 Abs. 2 ELG: kantonaler Verzehr im Heim bis höchstens 1/5.
-// - Modellannahme (Nutzerentscheidung): bei lebzeitiger Übertragung mit
-//   vorbehaltenem Wohnrecht zählt das Recht kapitalisiert zum
-//   Reinvermögen der Vermögensschwelle — Kapitalwert = 10 × Jahresmietwert
-//   (Jahresmietwert = 3 % des Verkehrswerts, wie beim Eigenmietwert-Modell);
-//   im Erbfall ohne Wirkung. Ein Niessbrauch ist bewusst abgegrenzt und
-//   nicht Teil des Modells.
+// - Modellannahme (Nutzerentscheidung, auf Praxisbasis): das vorbehaltene
+//   Wohnrecht wird NICHT zum Vermögen angerechnet — es ist unveräusserlich
+//   und nicht verwertbar; solange der Elternteil selbst wohnt, wirkt es als
+//   Mietwert-Einnahme (Art. 12 ELV), im Heim entfällt das. Es wirkt im Modell
+//   nur auf die Zuordnung der laufenden Kosten (Eigenmietwert-Effekt).
 // - Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG,
 //   Art. 17e ELV; Nutzerentscheidung): der verschenkte Netto-Wert
 //   (Verkehrswert − Hypothek − Gegenleistung) zählt zum Reinvermögen der
@@ -149,37 +148,25 @@ function vorbereiten({
   const selbstbewohnt =
     (eingabe.nutzung?.form ?? 'selbstbewohnt') === 'selbstbewohnt';
 
-  // Wohnrecht (Modellannahme, Nutzerentscheidung): bei lebzeitiger
-  // Übertragung mit vorbehaltenem Wohnrecht zählt das Recht kapitalisiert zum
-  // Reinvermögen der Vermögensschwelle (Art. 9a Abs. 1 ELG) — Jahresmietwert
-  // 3 % des Verkehrswerts (wie beim Eigenmietwert-Modell), Kapitalwert
-  // 10 × Jahresmietwert. Im Erbfall ohne Wirkung; ein Niessbrauch ist
-  // bewusst abgegrenzt und nicht Teil des Modells.
-  const wohnrechtVorbehalten =
-    eingabe.weg !== 'erbfall' &&
-    eingabe.nutzung?.wohnrecht === 'wohnrecht';
-  const wohnrechtJahresmietwert = wohnrechtVorbehalten
-    ? verkehrswert * 0.03
-    : 0;
-  const wohnrechtKapitalwert = wohnrechtVorbehalten
-    ? wohnrechtJahresmietwert * 10
-    : 0;
-
   // Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG,
   // Art. 17e ELV; Nutzerentscheidung): bei lebzeitiger Übertragung zählt der
-  // verschenkte Netto-Wert (Verkehrswert − Hypothek − Gegenleistung, gekürzt
-  // um den Kapitalwert des vorbehaltenen Wohnrechts — Praxis der
-  // Schenkungssteuer) zum Reinvermögen der Schwelle, als wäre nie verzichtet
-  // worden — ab dem 1. Januar des Folgejahres jährlich um 10 000 vermindert
-  // (Art. 17e ELV), ohne zeitliches Limit. Das Wohnrecht selbst zählt
-  // zusätzlich als Vermögenswert. Im Erbfall keine Schenkung.
+  // verschenkte Netto-Wert (Verkehrswert − Hypothek − Gegenleistung) zum
+  // Reinvermögen der Schwelle, als wäre nie verzichtet worden — ab dem
+  // 1. Januar des Folgejahres jährlich um 10 000 vermindert (Art. 17e ELV),
+  // ohne zeitliches Limit. Im Erbfall keine Schenkung.
+  //
+  // Das vorbehaltene Wohnrecht wird dagegen NICHT zum Vermögen angerechnet
+  // (Nutzerentscheidung auf Praxisbasis): es ist unveräusserlich und nicht
+  // verwertbar; solange der Elternteil selbst wohnt, wirkt es als Mietwert-
+  // Einnahme (Art. 12 ELV), im Heim entfällt das. Es wirkt im Modell nur auf
+  // die Zuordnung der laufenden Kosten (Eigenmietwert-Effekt, laufende-kosten.js).
   const gegenleistung = istZahl(eingabe.uebertragung?.gegenleistungChf)
     ? eingabe.uebertragung.gegenleistungChf
     : 0;
   const schenkungAnrechnungWert =
     eingabe.weg === 'erbfall'
       ? 0
-      : Math.max(0, hausNetto - gegenleistung - wohnrechtKapitalwert);
+      : Math.max(0, hausNetto - gegenleistung);
 
   // Bundesparameter
   const freibetragParam = pruefeParameter(
@@ -300,9 +287,6 @@ function vorbereiten({
     hausNetto,
     hypothek,
     gegenleistung,
-    wohnrechtVorbehalten,
-    wohnrechtJahresmietwert,
-    wohnrechtKapitalwert,
     schenkungAnrechnungWert,
     selbstbewohnt,
     freibetragParam,
@@ -345,8 +329,6 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
     pkRente,
     hausNetto,
     verkehrswert,
-    wohnrechtJahresmietwert,
-    wohnrechtKapitalwert,
     schenkungAnrechnungWert,
     hypothek,
     gegenleistung,
@@ -387,8 +369,6 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
   // Art. 9a Abs. 2 ELG: bewohnte eigene Liegenschaft zählt nicht zum
   // Reinvermögen der Schwelle; die Hypothek darauf bleibt ausser Acht
   // (Art. 2 Abs. 1 ELV). Sonst zählt die Liegenschaft netto (nach Hypothek).
-  // Modellannahme: das vorbehaltene Wohnrecht zählt kapitalisiert
-  // (10 × Jahresmietwert = 10 × 3 % des Verkehrswerts).
   const hausInSchwelle = eigentuemer && !bewohnt;
   // Art. 17e ELV: volle Anrechnung im Schenkungsjahr und am 1. Januar des
   // Folgejahres; danach jährlich um 10 000 vermindert, bis der Betrag 0 ist.
@@ -398,10 +378,7 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
       ? Math.max(0, schenkungAnrechnungWert - 10000 * schenkungAbzuege)
       : 0;
   const schwelleVermoegen =
-    stand +
-    (hausInSchwelle ? hausNetto : 0) +
-    wohnrechtKapitalwert +
-    schenkungAnrechnung;
+    stand + (hausInSchwelle ? hausNetto : 0) + schenkungAnrechnung;
   const anspruchVoraussetzung = schwelleVermoegen < schwelle;
 
   // Art. 11 Abs. 1 lit. c ELG: bewohnte eigene Liegenschaft nur mit dem
@@ -461,17 +438,11 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
 
   let vermoegenQuelle;
   let vermoegenStand;
-  // Nutzeraufklärung der Zusätze zur Schwelle (Wohnrecht, Schenkungs-
-  // Anrechnung); die Liegenschaft wird als Teil der Quelle genannt.
-  const hatZuschlaege = wohnrechtKapitalwert > 0 || schenkungAnrechnung > 0;
+  // Nutzeraufklärung der Zusätze zur Schwelle (Schenkungs-Anrechnung); die
+  // Liegenschaft wird als Teil der Quelle genannt.
+  const hatZuschlaege = schenkungAnrechnung > 0;
   if (hatZuschlaege) {
     const teile = [];
-    if (wohnrechtKapitalwert > 0) {
-      teile.push(
-        `Wohnrecht-Kapitalwert ${Math.round(wohnrechtKapitalwert)} ` +
-          '(Modellannahme: 10 × Jahresmietwert, 3 % des Verkehrswerts)',
-      );
-    }
     if (schenkungAnrechnung > 0) {
       teile.push(
         `Schenkungs-Anrechnung ${Math.round(schenkungAnrechnung)} ` +
@@ -542,26 +513,13 @@ function berechneZeile(kontext, jahr, vermoegensstandChf) {
       vermoegenStand,
       { hausImVermoegen: hausInSchwelle },
     ),
-    wohnrechtKapitalwert: wertMitProvenance(
-      wohnrechtKapitalwert,
-      wohnrechtKapitalwert > 0
-        ? `Modellannahme: Kapitalwert des vorbehaltenen Wohnrechts = 10 × ` +
-          `Jahresmietwert (Jahresmietwert 3 % des ` +
-          `Verkehrswerts CHF ${Math.round(verkehrswert)}); zählt zum ` +
-          'Reinvermögen der Vermögensschwelle (Art. 9a Abs. 1 ELG)'
-        : 'Kein Wohnrecht-Kapitalwert (ohne Vorbehalt oder Erbfall)',
-      wohnrechtKapitalwert > 0 ? summenStand : stichtag,
-      { jahresmietwert: wohnrechtJahresmietwert, verkehrswert },
-    ),
     schenkungAnrechnung: wertMitProvenance(
       schenkungAnrechnung,
       schenkungAnrechnungWert > 0
         ? `Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, ` +
           `Art. 17e ELV): verschenkter Netto-Wert CHF ` +
           `${new Intl.NumberFormat('de-CH').format(Math.round(schenkungAnrechnungWert))} ` +
-          (wohnrechtKapitalwert > 0
-            ? '(Verkehrswert − Hypothek − Gegenleistung, abzüglich Wohnrecht-Kapitalwert nach Praxis der Schenkungssteuer)'
-            : '(Verkehrswert − Hypothek − Gegenleistung)') +
+          '(Verkehrswert − Hypothek − Gegenleistung)' +
           `, im Jahr ${jahr} um ` +
           `${new Intl.NumberFormat('de-CH').format(10000 * schenkungAbzuege)} vermindert`
         : 'Keine Schenkungs-Anrechnung (Erbfall oder kein verschenkter Netto-Wert)',
@@ -814,18 +772,6 @@ export function berechneEL({
       stand: fristStand,
     },
   ];
-  if (kontext.wohnrechtKapitalwert > 0) {
-    hinweise.push({
-      regel: 'wohnrecht-kapitalisierung',
-      text:
-        `Modellannahme: das vorbehaltene Wohnrecht zählt mit ` +
-        `Kapitalwert CHF ${Math.round(kontext.wohnrechtKapitalwert)} ` +
-        '(10 × Jahresmietwert, Jahresmietwert 3 % des Verkehrswerts) zum ' +
-        'Reinvermögen der Vermögensschwelle (Art. 9a Abs. 1 ELG).',
-      quelle: 'docs/design.md §4.3 (Modellannahme Wohnrecht, Nutzerentscheidung)',
-      stand: summenStand,
-    });
-  }
 
   return {
     kanton: kantonModell.kanton,

@@ -299,9 +299,10 @@ test('T6.5a: bewohnt + eigentümlich vor Heimeintritt — Schwelle ohne Haus/Hyp
 });
 
 // T6.5b — Nach lebzeitiger Übertragung (Schenkung): Eigentum weg, Haus zählt
-// gar nicht; das vorbehaltene Wohnrecht wird kapitalisiert (Modellannahme,
-// Nutzerentscheidung) und kippt mit 250 000 den Anspruch.
-test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohnrecht-Kapitalwert 240 000 kippt den Anspruch → EL 0', () => {
+// gar nicht; der verschenkte Netto-Wert wird angerechnet (Art. 11a/17e ELG/
+// ELV) und kippt mit 610 000 den Anspruch. Das vorbehaltene Wohnrecht wird
+// nicht angerechnet (Vollzugspraxis: unveräusserlich, nicht verwertbar).
+test('T6.5b: nach Schenkung zählt das Haus nicht, aber die Schenkungs-Anrechnung 600 000 kippt den Anspruch → EL 0', () => {
   const ergebnis = berechneEL({
     eingabe: {
       ...eingabe({
@@ -323,19 +324,13 @@ test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohn
   assert.equal(zeile2028.hausEigentuemer, false);
   assert.equal(zeile2028.hausBewohnt, false);
   assert.equal(zeile2028.hausImVermoegen, false);
-  // Modellannahme: Kapitalwert = 10 × Jahresmietwert (3 % × 800 000 = 24 000).
-  assert.equal(zeile2028.wohnrechtKapitalwert.wert, 240000);
-  assert.match(zeile2028.wohnrechtKapitalwert.quelle, /Modellannahme/);
-  assert.match(zeile2028.vermoegen.quelle, /Wohnrecht-Kapitalwert/);
-  // Schenkungs-Anrechnung: 800 000 − 200 000 Hypothek − 240 000 Wohnrecht-
-  // Kapitalwert = 360 000.
-  assert.equal(zeile2028.schenkungAnrechnung.wert, 360000);
+  // Schenkungs-Anrechnung: 800 000 − 200 000 Hypothek = 600 000.
+  assert.equal(zeile2028.schenkungAnrechnung.wert, 600000);
   assert.match(zeile2028.vermoegen.quelle, /Schenkungs-Anrechnung/);
-  // 10 000 + 360 000 + 240 000 = 610 000 — exakt wie beim Erbfall (Haus netto).
   assert.equal(zeile2028.vermoegen.wert, 610000);
   assert.equal(zeile2028.anspruch.wert, false);
   assert.equal(zeile2028.elAnspruch.wert, 0);
-  // Ohne Vorbehalt zählt die volle Netto-Schenkung weiter (EL 0).
+  // Das Wohnrecht ändert an der Vermögensbemessung nichts (nicht angerechnet).
   const ohneWohnrecht = berechneEL({
     eingabe: eingabe({
       kanton: 'ZH',
@@ -349,15 +344,13 @@ test('T6.5b: nach Schenkung (mit Wohnrecht) zählt das Haus nicht, aber der Wohn
     kantonModell: zhFixture(),
     bundModell: bundFixture(),
   });
-  assert.equal(ohneWohnrecht.reihe[0].wohnrechtKapitalwert.wert, 0);
-  assert.equal(ohneWohnrecht.reihe[0].schenkungAnrechnung.wert, 600000);
   assert.equal(ohneWohnrecht.reihe[0].vermoegen.wert, 610000);
   assert.equal(ohneWohnrecht.reihe[0].elAnspruch.wert, 0);
 });
 
-// T6.5d — Wohnrecht-Kapitalwert (Modellannahme, Nutzerentscheidung):
-// Erbfall ohne Wirkung; Hinweis im EL-Ergebnis.
-test('T6.5d: Wohnrecht-Kapitalwert im Erbfall ohne Wirkung; Hinweis bei lebzeitiger Übertragung', () => {
+// T6.5d — Das Wohnrecht bleibt ohne Vermögenswirkung (Vollzugspraxis,
+// Nutzerentscheidung); auch im Erbfall.
+test('T6.5d: Wohnrecht ohne Vermögenswirkung — Erbfall und lebzeitige Übertragung identisch', () => {
   const erbfallMitWohnrecht = berechneEL({
     eingabe: {
       ...eingabe({
@@ -374,12 +367,8 @@ test('T6.5d: Wohnrecht-Kapitalwert im Erbfall ohne Wirkung; Hinweis bei lebzeiti
     bundModell: bundFixture(),
   });
   for (const zeile of erbfallMitWohnrecht.reihe) {
-    assert.equal(zeile.wohnrechtKapitalwert.wert, 0);
+    assert.equal(zeile.schenkungAnrechnung.wert, 0);
   }
-  assert.equal(
-    erbfallMitWohnrecht.hinweise.some((h) => h.regel === 'wohnrecht-kapitalisierung'),
-    false,
-  );
 
   const schenkungMitWohnrecht = berechneEL({
     eingabe: {
@@ -397,11 +386,25 @@ test('T6.5d: Wohnrecht-Kapitalwert im Erbfall ohne Wirkung; Hinweis bei lebzeiti
     kantonModell: zhFixture(),
     bundModell: bundFixture(),
   });
-  const hinweis = schenkungMitWohnrecht.hinweise.find(
-    (h) => h.regel === 'wohnrecht-kapitalisierung',
+  const schenkungOhneWohnrecht = berechneEL({
+    eingabe: eingabe({
+      kanton: 'ZH',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      uebrigesReinvermoegenChf: 10000,
+      verkehrswertChf: 800000,
+      hypothekChf: 200000,
+    }),
+    kantonModell: zhFixture(),
+    bundModell: bundFixture(),
+  });
+  // Mit und ohne Wohnrecht identische Vermögensbemessung.
+  assert.equal(
+    schenkungMitWohnrecht.reihe[0].vermoegen.wert,
+    schenkungOhneWohnrecht.reihe[0].vermoegen.wert,
   );
-  assert.ok(hinweis);
-  assert.match(hinweis.text, /240 ?000/);
+  assert.equal(schenkungMitWohnrecht.reihe[0].vermoegen.wert, 610000);
 });
 
 // T6.5c — Heimeintritt-Übergang (Erbfall-Weg ab Eintrittsjahr): Bewohnung endet,

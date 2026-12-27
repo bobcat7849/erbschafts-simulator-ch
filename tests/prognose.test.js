@@ -1370,16 +1370,12 @@ test('T8.16c: EL-Abschnitt — Vermögens-Berechnung mit Schenkungs-Anrechnung u
   assert.match(anrechnungsZeile.kinder[5].textContent, /Art\. 17e ELV/);
   assert.match(
     anrechnungsZeile.kinder[0].title,
-    /Praxis der Schenkungssteuer/,
+    /als hätte der Elternteil es noch/,
   );
 
-  // Wohnrecht-Kapitalwert im Fixture ohne Vorbehalt: '—' je Gruppe und
-  // '—' in der Berechnung; die Praxis-Spalte nennt die Kapitalisierung.
-  const wohnrechtZeile = zeileVon('Wohnrecht-Kapitalwert (Modellannahme)');
-  assert.equal(wohnrechtZeile.kinder[1].textContent, '—');
-  assert.equal(wohnrechtZeile.kinder[2].textContent, '—');
-  assert.equal(wohnrechtZeile.kinder[3].textContent, '—');
-  assert.match(wohnrechtZeile.kinder[4].textContent, /kapitalisiert/);
+  // Wohnrecht-Kapitalwert ist kein Baustein mehr (Vollzugspraxis: nicht
+  // angerechnet) — keine Zeile dazu.
+  assert.equal(zeileVon('Wohnrecht-Kapitalwert (Modellannahme)'), undefined);
 
   // Summe und Schwelle stehen als eigene Positionen; die Quelle der
   // Schwelle kommt aus dem Parameter (im Fixture eine Testquelle).

@@ -65,7 +65,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     'Vermögensstand (Jahresanfang/-ende)':
       findeTerminologieEintrag('Vermögensstand')?.definition,
     'Vermögen':
-      'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand, Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV) und Wohnrecht-Kapitalwert (Modellannahme), plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht.',
+      'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand, Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV), plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht, das vorbehaltene Wohnrecht wird nicht angerechnet.',
     'Tagestaxe': findeTerminologieEintrag('EL-Tageshöchstbetrag')?.definition,
     'Auslagen':
       'Persönliche Auslagen des Bewohners, kantonaler Satz pro Monat × 12 Monate (Art. 10 Abs. 2 ELG).',
@@ -272,42 +272,28 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   vermoegenTitel.textContent = 'Vermögensberechnung bei Heimeintritt';
   abschnitt.append(vermoegenTitel);
   // Bausteine für die Spalte «Berechnung»: die konkreten Zahlen aus der
-  // Schenkungs-Gruppe (Metadaten der Engine-Werte).
+  // Schenkungs-Gruppe (Metadaten der Engine-Werte). Das vorbehaltene
+  // Wohnrecht wird nicht angerechnet und erscheint nicht als Baustein.
   const schenkungsZeile = elGruppen
     .map(ersteZeileVon)
     .find((z) => z?.schenkungAnrechnung?.wert > 0);
-  const wohnZeile = elGruppen
-    .map(ersteZeileVon)
-    .find((z) => z?.wohnrechtKapitalwert?.wert > 0);
   const anrechnungBerechnung = schenkungsZeile
     ? (() => {
         const a = schenkungsZeile.schenkungAnrechnung;
-        const wohn = schenkungsZeile.wohnrechtKapitalwert?.wert ?? 0;
         return (
           `Verkehrswert ${f(a.verkehrswert)} − Hypothek ${f(a.hypothek)}` +
-          (wohn > 0 ? ` − Wohnrecht-Kapitalwert ${f(wohn)}` : '') +
           ` − Gegenleistung ${f(a.gegenleistung)} = ${f(a.schenkungsWert)}` +
           `; im Jahr ${schenkungsZeile.jahr}: ${f(a.schenkungsWert)} − ` +
           `${a.abzuege} × 10 000 = ${f(a.wert)}`
         );
       })()
     : '—';
-  const wohnBerechnung = wohnZeile
+  const liegenschaftBerechnung = schenkungsZeile
     ? (() => {
-        const w = wohnZeile.wohnrechtKapitalwert;
-        return (
-          `Jahresmietwert 3 % × Verkehrswert ${f(w.verkehrswert)} = ` +
-          `${f(w.jahresmietwert)}; Kapitalwert 10 × ${f(w.jahresmietwert)} = ${f(w.wert)}`
-        );
+        const meta = schenkungsZeile.schenkungAnrechnung;
+        return `Verkehrswert ${f(meta.verkehrswert)} − Hypothek ${f(meta.hypothek)}`;
       })()
-    : '—';
-  const liegenschaftBerechnung =
-    schenkungsZeile || wohnZeile
-      ? (() => {
-          const meta = (schenkungsZeile ?? wohnZeile).schenkungAnrechnung;
-          return `Verkehrswert ${f(meta.verkehrswert)} − Hypothek ${f(meta.hypothek)}`;
-        })()
-      : 'Verkehrswert − Hypothek';
+    : 'Verkehrswert − Hypothek';
   const vermoegenZeile = (
     label,
     wertVon,
@@ -355,27 +341,15 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
         : '—',
     'Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG; Abbau je 10 000: Art. 17e ELV',
     'Das verschenkte Haus wird so gerechnet, als hätte der Elternteil es noch: ' +
-      'Basis = Haus netto (Verkehrswert − Hypothek) − Wohnrecht-Kapitalwert ' +
-      '(Praxis der Schenkungssteuer) − Gegenleistung; im Schenkungsjahr und im ' +
-      'Folgejahr voll, danach je Jahr 10 000 weniger (Art. 17e ELV).',
+      'Basis = Haus netto (Verkehrswert − Hypothek) − Gegenleistung; im ' +
+      'Schenkungsjahr und im Folgejahr voll, danach je Jahr 10 000 weniger ' +
+      '(Art. 17e ELV).',
     anrechnungBerechnung,
     'EL-Stellen prüfen Grundbuch und notariellen Übertragungsvertrag und ' +
-      'rechnen Rettungsschenkungen konsequent an.',
-  );
-  vermoegenZeile(
-    'Wohnrecht-Kapitalwert (Modellannahme)',
-    (zeile) =>
-      zeile?.wohnrechtKapitalwert?.wert > 0
-        ? f(zeile.wohnrechtKapitalwert.wert)
-        : '—',
-    'Modellannahme (Nutzerentscheidung); Art. 9a Abs. 1 ELG',
-    'Das Recht, selbst weiter zu wohnen, ist ein Vermögenswert — wie eine ' +
-      'Gratiswohnung: Kapitalwert = 10 × Jahresmietwert, Jahresmietwert = 3 % des ' +
-      'Verkehrswerts; das Recht erlischt mit dem Tod.',
-    wohnBerechnung,
-    'Vorbehaltene Rechte werden kapitalisiert (Grundsätze der kantonalen ' +
-      'Steuerbewertung, Art. 17a Abs. 1 ELV); solange der Elternteil selbst ' +
-      'wohnt, wirken sie als Mietwert-Einnahme (Art. 12 ELV), ab Heimeintritt als Vermögen.',
+      'rechnen Rettungsschenkungen konsequent an. Das vorbehaltene Wohnrecht ' +
+      'wird dagegen nicht angerechnet: unveräusserlich und nicht verwertbar; ' +
+      'solange der Elternteil selbst wohnt, wirkt es als Mietwert-Einnahme ' +
+      '(Art. 12 ELV), im Heim entfällt das.',
   );
   vermoegenZeile(
     'Liegenschaft netto',
@@ -385,8 +359,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
         0,
         zeile.vermoegen.wert -
           (zeile.vermoegensstandAnfang?.wert ?? 0) -
-          (zeile.schenkungAnrechnung?.wert ?? 0) -
-          (zeile.wohnrechtKapitalwert?.wert ?? 0),
+          (zeile.schenkungAnrechnung?.wert ?? 0),
       );
       return f(hausAnteil);
     },
@@ -394,8 +367,9 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     'Nur solange der Elternteil Eigentümer ist und nicht mehr selbst wohnt: ' +
       'Verkehrswert − Hypothek.',
     liegenschaftBerechnung,
-    'Unbewohntes Wohneigentum zählt voll netto zur Schwelle; im ' +
-      'Vermögensverzehr erst über 112 500 (Art. 11 Abs. 1 lit. c ELG).',
+    'Unbewohntes Wohneigentum: der Verkehrswert (Schätzung oder Steuerwert-Verhältnisse) ' +
+      'wird angesetzt, die Hypothek abgezogen; im Vermögensverzehr erst über 112 500 ' +
+      '(Art. 11 Abs. 1 lit. c ELG).',
   );
   vermoegenZeile(
     'Vermögen (Summe)',

@@ -277,7 +277,7 @@ export const TERMINOLOGIE = Object.freeze([
     begriff: 'Wohnrecht',
     anker: 'wohnrecht',
     definition:
-      'Recht des Elternteils, nach der lebzeitigen Übertragung selbst weiter im Haus zu wohnen (Art. 776 ff. ZGB); strikt persönlich gebunden, nicht übertragbar, nicht vererbbar, erlischt mit dem Tod. Im Modell kapitalisiert (Modellannahme: 10 × Jahresmietwert, 3 % des Verkehrswerts) und im Reinvermögen der Vermögensschwelle (Art. 9a Abs. 1 ELG); beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt. Abgegrenzt vom Niessbrauch.',
+      'Recht des Elternteils, nach der lebzeitigen Übertragung selbst weiter im Haus zu wohnen (Art. 776 ff. ZGB); strikt persönlich gebunden, nicht übertragbar, nicht vererbbar, erlischt mit dem Tod. In der EL-Vermögensbemessung wird es nicht angerechnet (Vollzugspraxis: unveräusserlich und nicht verwertbar; solange selbst bewohnt wirkt es als Mietwert-Einnahme, Art. 12 ELV); im Modell wirkt es auf die Zuordnung der laufenden Kosten; beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt. Abgegrenzt vom Niessbrauch.',
   },
   {
     begriff: 'Niessbrauch',
