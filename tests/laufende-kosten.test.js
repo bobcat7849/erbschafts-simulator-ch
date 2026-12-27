@@ -327,10 +327,10 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
   assert.match(summen.textContent, /Gemischte Schenkung/);
 });
 
-// T5.2d — Einzeilige Anzeige (datengetrieben): gleiche Werte in allen Jahren
-// (heimJahr 2037 → Eigenmietwert-Effekt 0 in der ganzen Reihe) → eine Zeile
-// mit Eigentümer-Wechsel-Ausweis statt Jahrestabelle.
-test('T5.2d: laufende Kosten je Jahr gleich → eine Zeile statt Tabelle', () => {
+// T5.2d — Abschnitt in Tabellenform (Nutzerentscheidung): auch bei in allen
+// Jahren gleichen Werten rendert die Jahrestabelle; die Summen-Zeile trägt
+// die kumulierte Berechnung.
+test('T5.2d: laufende Kosten Liegenschaft — Jahrestabelle auch bei gleichbleibenden Werten', () => {
   const dokument = lkFakeDokument();
   const behaelter = dokument.createElement('section');
   const ergebnisse = [
@@ -365,30 +365,20 @@ test('T5.2d: laufende Kosten je Jahr gleich → eine Zeile statt Tabelle', () =>
   rendereAbschnittLaufendeKosten(dokument, behaelter, ergebnisse);
 
   const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-laufende-kosten');
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  assert.ok(tabelle, 'Jahrestabelle erwartet');
+  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
   assert.equal(
-    section.kinder.some((kind) => kind.tagName === 'table'),
-    false,
-    'keine Jahrestabelle erwartet',
+    koerper.kinder.length,
+    ergebnisse[0].ergebnis.reihe.length,
+    'Zeile je Jahr',
   );
-  const zeile = section.kinder.find(
-    (kind) => kind.className === 'laufende-kosten-einzeilig',
-  );
-  assert.ok(zeile, 'Einzeiler erwartet');
-  assert.match(zeile.textContent, /pro Jahr/);
-  // Erbfall wechselt am Erbjahr 2041 (Heim 2037 + 5 − 1) zum Kind.
-  assert.match(zeile.textContent, /ab 2041: /);
-  // Quelle-Tooltip bleibt an der Zeile (FR-017).
-  assert.ok(zeile.title.includes('Summe der Komponenten'), 'Quelle-Tooltip');
-
-  // Berechnung je Jahr sichtbar im Abschnitt (FR-011).
-  const berechnung = section.kinder.find(
-    (kind) => kind.className === 'laufende-kosten-berechnung',
-  );
-  assert.ok(berechnung, 'Berechnungs-Zeile erwartet');
-  assert.match(
-    berechnung.textContent,
-    /Berechnung je Jahr: Liegenschaftssteuer .+ \+ Vermögenssteuer-Effekt .+ \+ Eigenmietwert-Effekt .+ \+ Unterhalt\/Versicherung .+ = .+/,
-  );
+  // Erbfall wechselt am Erbjahr 2041 (Heim 2037 + 5 − 1) zum Kind — die
+  // Eigentümer-Spalte zeigt den Wechsel in der Zeile 2041.
+  const ersteZeile = koerper.kinder[0];
+  assert.match(ersteZeile.kinder[1].textContent, /Elternteil: Erbfall/);
+  const letzteZeile = koerper.kinder.at(-1);
+  assert.match(letzteZeile.kinder[1].textContent, /Kind$/, 'Erbfall: Kind ab 2041');
 
   // Kumulierte Berechnung in der Summen-Zeile.
   const summen = section.kinder.find(
