@@ -144,18 +144,6 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
   tabelle.append(koerper);
   abschnitt.append(tabelle);
 
-  // Endposition (8) hat keinen eigenen Abschnitt — ihre Berechnung steht
-  // sichtbar unter der Tabelle; die übrigen Kennzahlen berechnen sich in den
-  // folgenden Abschnitten (Nutzerentscheidung statt einklappbarer Block).
-  if (formelTexte.endposition) {
-    const berechnung = dokument.createElement('p');
-    berechnung.className = 'endposition-berechnung';
-    berechnung.textContent =
-      '8 · Endposition am Prognosezeitraum — Berechnung: ' +
-      formelTexte.endposition.join(' · ');
-    abschnitt.append(berechnung);
-  }
-
   const hinweise = [];
   for (const weg of WEGE) {
     for (const hinweis of vergleich.wege?.[weg]?.hinweise ?? []) {

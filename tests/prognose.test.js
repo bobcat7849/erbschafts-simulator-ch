@@ -866,17 +866,12 @@ test('T8.7: Vergleichstabelle BE — alle Zeilen je Weg identisch mit den Summen
   }
 
   // Kein einklappbarer Berechnungsblock mehr (Nutzerentscheidung): die
-  // Berechnungen stehen in den jeweiligen Abschnitten; nur die Endposition
-  // (8) zeigt ihre Berechnung sichtbar unter der Tabelle.
+  // Berechnungen stehen in den jeweiligen Abschnitten.
   assert.equal(
     findeKlasse(behaelter, 'berechnungs-ausweis'),
     null,
     'Berechnungs-Ausweis ist entfernt',
   );
-  const endpositionBerechnung = findeKlasse(behaelter, 'endposition-berechnung');
-  assert.ok(endpositionBerechnung, 'Endposition-Berechnung fehlt');
-  assert.match(endpositionBerechnung.textContent, /8 · Endposition/);
-  assert.match(endpositionBerechnung.textContent, /Berechnung: /);
 });
 
 // T8.9 — NFR-001 Antwortzeit.
