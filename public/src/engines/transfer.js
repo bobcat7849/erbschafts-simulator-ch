@@ -15,6 +15,7 @@
 import {
   istZahl,
   pruefeParameter,
+  verlangeText,
   verlangeZahl,
   wertMitProvenance,
 } from '../parameter.js';
@@ -59,6 +60,14 @@ export function berechneTransfer(eingabe, kantonModell) {
 
   const weg = eingabe.weg;
   const liegenschaft = eingabe.liegenschaft ?? {};
+  const stichtag = verlangeText(kantonModell.stichtag, 'kantonModell.stichtag');
+  const verkehrswertChf = istZahl(liegenschaft.verkehrswertChf)
+    ? liegenschaft.verkehrswertChf
+    : 0;
+  const hypothekChf = istZahl(liegenschaft.hypothekChf)
+    ? liegenschaft.hypothekChf
+    : 0;
+  const hausNetto = Math.max(0, verkehrswertChf - hypothekChf);
   const gegenleistung = verlangeZahl(
     eingabe.uebertragung?.gegenleistungChf ?? 0,
     'uebertragung.gegenleistungChf',
@@ -322,6 +331,26 @@ export function berechneTransfer(eingabe, kantonModell) {
   return {
     kanton: kantonModell.kanton,
     weg,
+    // Liegenschaft-Basis der Berechnung (Kennzahlen 2–3): Verkehrswert,
+    // Hypothek und der Hausgegenwert bei lebzeitiger Übertragung.
+    verkehrswert: wertMitProvenance(
+      verkehrswertChf,
+      'Eingabe: Verkehrswert der Liegenschaft im Zeitpunkt der Übertragung (FR-016)',
+      stichtag,
+    ),
+    hypothek: wertMitProvenance(
+      hypothekChf,
+      'Eingabe: allfällige Hypothek auf der Liegenschaft (FR-016)',
+      stichtag,
+    ),
+    hausgegenwert: wertMitProvenance(
+      weg === 'erbfall' ? 0 : hausNetto,
+      weg === 'erbfall'
+        ? 'Hausgegenwert 0: im Erbfall liegt das Haus im Nachlass (FR-015)'
+        : `Hausgegenwert bei lebzeitiger Übertragung: Verkehrswert ` +
+          `${Math.round(verkehrswertChf)} − Hypothek ${Math.round(hypothekChf)} (FR-015)`,
+      stichtag,
+    ),
     erbSchenkungsSteuer,
     steuerbareZuwendung,
     gemischteSchenkung,

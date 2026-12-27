@@ -25,6 +25,21 @@ function wertText(wert) {
 export function baueTransferZeilen(ergebnis) {
   const zeilen = [
     {
+      label: 'Verkehrswert',
+      text: wertText(ergebnis.verkehrswert.wert),
+      provenance: ergebnis.verkehrswert,
+    },
+    {
+      label: 'Hypothek',
+      text: wertText(ergebnis.hypothek.wert),
+      provenance: ergebnis.hypothek,
+    },
+    {
+      label: 'Hausgegenwert bei lebzeitiger Übertragung',
+      text: wertText(ergebnis.hausgegenwert.wert),
+      provenance: ergebnis.hausgegenwert,
+    },
+    {
       label: 'Erb-/Schenkungssteuer',
       text: `${wertText(ergebnis.erbSchenkungsSteuer.wert)}` +
         (ergebnis.erbSchenkungsSteuer.befreit ? ' (befreit)' : ''),
