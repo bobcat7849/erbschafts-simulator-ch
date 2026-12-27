@@ -204,39 +204,7 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, option
   );
 
   abschnitt.append(tabelle);
-
-  for (const gruppe of gruppen) {
-    const begruendung = gruppe.beteiligung.rueckerstattung.begruendung ??
-      gruppe.beteiligung.sozialhilfeRueckgriff.hinweis ?? '';
-    if (begruendung === '') continue;
-    const begruendungP = dokument.createElement('p');
-    begruendungP.className = 'begruendung-beteiligung';
-    begruendungP.textContent = mehrereGruppen
-      ? `${gruppeLabel(gruppe)}: ${begruendung}`
-      : begruendung;
-    abschnitt.append(begruendungP);
-  }
-
-  for (const gruppe of gruppen) {
-    if (
-      Array.isArray(gruppe.beteiligung.hinweise) &&
-      gruppe.beteiligung.hinweise.length > 0
-    ) {
-      const liste = dokument.createElement('ul');
-      for (const hinweis of gruppe.beteiligung.hinweise) {
-        const punkt = dokument.createElement('li');
-        punkt.textContent = mehrereGruppen
-          ? `${gruppeLabel(gruppe)}: ${hinweis.text}`
-          : hinweis.text;
-        if (hinweis.quelle) {
-          punkt.title = hinweis.stand
-            ? `${hinweis.quelle} (Stand ${hinweis.stand})`
-            : hinweis.quelle;
-        }
-        liste.append(punkt);
-      }
-      abschnitt.append(liste);
-    }
-  }
+  // Begründungs- und Hinweis-Texte bewusst nicht gerendert (Nutzerentscheidung);
+  // die Engine-Felder (begruendung, hinweise) bleiben erhalten.
   haengeBerechnungAn(dokument, abschnitt, optionen);
 }
