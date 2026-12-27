@@ -1181,11 +1181,11 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
       'Renten',
       'Vermögensverzehr',
       'Vermögensstand (Jahresanfang/-ende) — Erbfall',
-      'Vermögen — Erbfall',
+      'Vermögen EL — Erbfall',
       'EL-Anspruch — Erbfall',
       'Selbstdefizit — Erbfall',
       'Vermögensstand (Jahresanfang/-ende) — Schenkung, Gemischte Schenkung',
-      'Vermögen — Schenkung, Gemischte Schenkung',
+      'Vermögen EL — Schenkung, Gemischte Schenkung',
       'EL-Anspruch — Schenkung, Gemischte Schenkung',
       'Selbstdefizit — Schenkung, Gemischte Schenkung',
     ],
@@ -1195,7 +1195,7 @@ test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten'
   // Weg-abhängige Kennzahlen: Spalte je Weg-Gruppe.
   for (const metrik of [
     'Vermögensstand (Jahresanfang/-ende)',
-    'Vermögen',
+    'Vermögen EL',
     'EL-Anspruch',
     'Selbstdefizit',
   ]) {
@@ -1309,7 +1309,7 @@ test('T8.16b: EL-Tabelle — Weg-Spalten auch bei identischen Werten', () => {
   const kopfTexte = kopf.kinder[0].kinder.map((zelle) => zelle.textContent);
   for (const metrik of [
     'Vermögensstand (Jahresanfang/-ende)',
-    'Vermögen',
+    'Vermögen EL',
     'EL-Anspruch',
     'Selbstdefizit',
   ]) {

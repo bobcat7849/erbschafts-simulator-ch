@@ -64,7 +64,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       'Kalenderjahr des Prognosezeitraums (Heimeintrittsjahr bis Erbjahr, E11).',
     'Vermögensstand (Jahresanfang/-ende)':
       findeTerminologieEintrag('Vermögensstand')?.definition,
-    'Vermögen':
+    'Vermögen EL':
       'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand, Schenkungs-Anrechnung (Art. 9a Abs. 3 i.V.m. Art. 11a Abs. 2 ELG, Art. 17e ELV), plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht, das vorbehaltene Wohnrecht wird nicht angerechnet.',
     'Tagestaxe': findeTerminologieEintrag('EL-Tageshöchstbetrag')?.definition,
     'Auslagen':
@@ -108,7 +108,7 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
         );
       },
     },
-    { spalte: 'Vermögen', feld: 'vermoegen', wegAbhaengig: true },
+    { spalte: 'Vermögen EL', feld: 'vermoegen', wegAbhaengig: true },
     { spalte: 'Tagestaxe', feld: 'tagestaxeJahr' },
     { spalte: 'Auslagen', feld: 'persoenlicheAuslagen' },
     { spalte: 'KVG-Prämie', feld: 'kvgPraemie' },
