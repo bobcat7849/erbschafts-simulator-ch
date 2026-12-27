@@ -34,7 +34,7 @@ const STANDARD_PFLEGESTUFE = 6;
 const STANDARD_HOTELLERIE_BETREUUNG_CHF_TAG = 100;
 
 export const KANTONE = ['BE', 'ZH'];
-export const WOHNRECHT_VARIANTEN = ['keins', 'wohnrecht-oder-niessbrauch'];
+export const WOHNRECHT_VARIANTEN = ['keins', 'wohnrecht'];
 export const BEMESSUNGSSATZ_MODI = ['kanton', 'eigener-satz'];
 
 // Kaufmännische Rundung auf ganze Franken, nur für die Anzeige (C-004).
@@ -208,7 +208,7 @@ export function validiereEingabe(roh = {}) {
   if (!WOHNRECHT_VARIANTEN.includes(eingabe.nutzung.wohnrecht)) {
     melde(
       'nutzung.wohnrecht',
-      'Wohnrecht muss «keins» oder «wohnrecht-oder-niessbrauch» sein.',
+      'Wohnrecht muss «keins» oder «wohnrecht» sein.',
     );
   }
 

@@ -157,7 +157,7 @@ export function berechneLaufendeKosten({ eingabe, kantonModell, bundModell }) {
 
   const wohnrechtVorbehalten =
     (eingabe.weg === 'schenkung' || eingabe.weg === 'gemischte-schenkung') &&
-    eingabe.nutzung?.wohnrecht === 'wohnrecht-oder-niessbrauch';
+    eingabe.nutzung?.wohnrecht === 'wohnrecht';
 
   const reihe = [];
   const kumuliertSummen = {

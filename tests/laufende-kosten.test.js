@@ -197,7 +197,7 @@ test('T5.2: Wohnrecht lässt den Eigenmietwert-Effekt beim Elternteil, übrige P
     eingabe: eingabe({
       kanton: 'BE',
       weg: 'schenkung',
-      wohnrecht: 'wohnrecht-oder-niessbrauch',
+      wohnrecht: 'wohnrecht',
     }),
     kantonModell: beFixture(),
     bundModell: bundFixture(),
@@ -274,7 +274,7 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
       eingabe: eingabe({
         weg: 'erbfall',
         heimJahr: 2027,
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),
@@ -283,7 +283,7 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
       eingabe: eingabe({
         weg: 'schenkung',
         heimJahr: 2027,
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),
@@ -292,7 +292,7 @@ test('T5.2c: gemeinsame Laufende-Kosten-Tabelle — Eigentümer je Weg', () => {
       eingabe: eingabe({
         weg: 'gemischte-schenkung',
         heimJahr: 2027,
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),
@@ -345,7 +345,7 @@ test('T5.2d: laufende Kosten Liegenschaft — Jahrestabelle auch bei gleichbleib
       eingabe: eingabe({
         weg: 'erbfall',
         heimJahr: 2037,
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),
@@ -354,7 +354,7 @@ test('T5.2d: laufende Kosten Liegenschaft — Jahrestabelle auch bei gleichbleib
       eingabe: eingabe({
         weg: 'schenkung',
         heimJahr: 2037,
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),
@@ -363,7 +363,7 @@ test('T5.2d: laufende Kosten Liegenschaft — Jahrestabelle auch bei gleichbleib
       eingabe: eingabe({
         weg: 'gemischte-schenkung',
         heimJahr: 2037,
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),
@@ -616,7 +616,7 @@ test('T5.7: jeder Ergebniswert trägt nicht-leere quelle und stand', () => {
       eingabe: eingabe({
         kanton: 'BE',
         weg: 'schenkung',
-        wohnrecht: 'wohnrecht-oder-niessbrauch',
+        wohnrecht: 'wohnrecht',
       }),
       kantonModell: beFixture(),
       bundModell: bundFixture(),

@@ -201,11 +201,11 @@ test('T2.4: kein Weg-Dropdown, Gegenleistung und Wohnrecht bleiben sichtbar und 
     ...fixture(),
     weg: undefined,
     uebertragung: { jahr: 2027, gegenleistungChf: 600000 },
-    nutzung: { form: 'selbstbewohnt', wohnrecht: 'wohnrecht-oder-niessbrauch' },
+    nutzung: { form: 'selbstbewohnt', wohnrecht: 'wohnrecht' },
   });
   assert.equal(ergebnis.gueltig, true);
   assert.equal(ergebnis.eingabe.uebertragung.gegenleistungChf, 600000);
-  assert.equal(ergebnis.eingabe.nutzung.wohnrecht, 'wohnrecht-oder-niessbrauch');
+  assert.equal(ergebnis.eingabe.nutzung.wohnrecht, 'wohnrecht');
 
   const html = await readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
   assert.doesNotMatch(html, /<select[^>]*id="weg"|name="weg"/);
@@ -236,7 +236,8 @@ test('T2.5: index.html enthaelt alle beschrifteten FR-001-007/016-Felder', async
     /AHV\/IV-Rente/,
     /Pensionskassenrente/,
     /Übriges Reinvermögen/,
-    /Wohnrecht\/Niessbrauch/,
+    /Wohnrecht bei lebzeitiger Übertragung/,
+    /Mit vorbehaltenem Wohnrecht/,
     /Pflegestufe \(1–12\)/,
     /value="1"/,
     /value="12"/,

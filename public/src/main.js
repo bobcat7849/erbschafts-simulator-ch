@@ -46,9 +46,8 @@ export function sammleRohEingabe(form) {
     },
     nutzung: {
       wohnrecht:
-        formWert(form, 'wohnrecht') ===
-        'Mit vorbehaltenem Wohnrecht oder Niessbrauch'
-          ? 'wohnrecht-oder-niessbrauch'
+        formWert(form, 'wohnrecht') === 'Mit vorbehaltenem Wohnrecht'
+          ? 'wohnrecht'
           : 'keins',
     },
     annahmen: {

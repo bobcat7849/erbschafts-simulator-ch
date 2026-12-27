@@ -274,11 +274,16 @@ export const TERMINOLOGIE = Object.freeze([
       'Zeitraum ab Pflegeheim-Eintritt, über den laufende Kosten, EL-Bezug und Beteiligungen summiert werden (einstellbar; E4); das Erbjahr (Todesjahr) ist das Ende des Prognosezeitraums (Heimeintrittsjahr + Prognosejahre − 1, E11).',
   },
   {
-    begriff: 'Wohnrecht/Niessbrauch',
-    anker: 'wohnrecht-niessbrauch-des-elternteils',
-    varianten: ['Wohnrecht/Niessbrauch des Elternteils'],
+    begriff: 'Wohnrecht',
+    anker: 'wohnrecht',
     definition:
-      'Bei lebzeitiger Übertragung vorbehaltenes Recht des Elternteils, selbst weiter im Haus zu wohnen (Wohnrecht, Art. 776 ff. ZGB) bzw. das Haus umfassend zu nutzen und die Erträge zu ziehen (Niessbrauch, Art. 745 ff. ZGB); wirkt im Modell auf die Zuordnung des Eigenmietwert-Effekts (E3, E6) und ist beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt.',
+      'Recht des Elternteils, nach der lebzeitigen Übertragung selbst weiter im Haus zu wohnen (Art. 776 ff. ZGB); strikt persönlich gebunden, nicht übertragbar, nicht vererbbar, erlischt mit dem Tod. Im Modell kapitalisiert (Modellannahme: 10 × Jahresmietwert, 3 % des Verkehrswerts) und im Reinvermögen der Vermögensschwelle (Art. 9a Abs. 1 ELG); beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt. Abgegrenzt vom Niessbrauch.',
+  },
+  {
+    begriff: 'Niessbrauch',
+    anker: 'niessbrauch',
+    definition:
+      'Umfassendes Nutzungsrecht am Haus: der Niessbraucher darf das Haus nutzen, vermieten und die Erträge ziehen (Art. 745 ff. ZGB); nicht übertragbar, erlischt mit dem Tod des Berechtigten (höchstens 100 Jahre). In der Praxis kommt er zum Zug, wenn das Elternteil die Erträge behalten will; im Modell bewusst nicht enthalten (nur das Wohnrecht ist gemodelt). Abgegrenzt vom Wohnrecht, das nur das Selbstwohnen umfasst.',
   },
 ]);
 
