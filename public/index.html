@@ -57,13 +57,18 @@
             <input id="uebertragungJahr" name="uebertragungJahr" type="number" step="1" inputmode="numeric" value="2027">
           </div>
           <div class="feld">
+            <label for="heimEintrittJahr">Jahr des Pflegeheim-Eintritts</label>
+            <input id="heimEintrittJahr" name="heimEintrittJahr" type="number" step="1" inputmode="numeric" value="2037">
+          </div>
+          <div class="feld">
+            <label for="prognosejahre">Prognosejahre</label>
+            <input id="prognosejahre" name="prognosejahre" type="number" min="1" step="1" inputmode="numeric" value="10">
+            <p class="feldhilfe">Standard: 10 Jahre ab Pflegeheim-Eintritt (<a href="glossar.html#prognosezeitraum">Prognosezeitraum</a>).</p>
+          </div>
+          <div class="feld">
             <label for="erbfallJahr">Erbjahr (Todesjahr, abgeleitet)</label>
             <input id="erbfallJahr" type="text" value="2046" readonly aria-readonly="true">
             <p class="feldhilfe">Ergibt sich aus Heimeintrittsjahr + Prognosejahre (E11).</p>
-          </div>
-          <div class="feld">
-            <label for="heimEintrittJahr">Jahr des Pflegeheim-Eintritts</label>
-            <input id="heimEintrittJahr" name="heimEintrittJahr" type="number" step="1" inputmode="numeric" value="2037">
           </div>
         </fieldset>
 
@@ -131,11 +136,6 @@
             <label for="hotellerieBetreuungChfTag">Hotellerie-/Betreuungstaxe (CHF pro Tag)</label>
             <input id="hotellerieBetreuungChfTag" name="hotellerieBetreuungChfTag" type="number" min="1" step="0.01" inputmode="decimal" value="100">
             <p class="feldhilfe"><a href="glossar.html#hotellerietaxe">Hotellerietaxe</a> und <a href="glossar.html#betreuungstaxe">Betreuungstaxe</a> zulasten des Bewohners.</p>
-          </div>
-          <div class="feld">
-            <label for="prognosejahre">Prognosejahre</label>
-            <input id="prognosejahre" name="prognosejahre" type="number" min="1" step="1" inputmode="numeric" value="10">
-            <p class="feldhilfe">Standard: 10 Jahre ab Pflegeheim-Eintritt (<a href="glossar.html#prognosezeitraum">Prognosezeitraum</a>).</p>
           </div>
           <div class="feld">
             <label for="bemessungssatzModus">Bemessungssatz</label>
