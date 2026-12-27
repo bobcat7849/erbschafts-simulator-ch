@@ -13,6 +13,7 @@ import { berechnePflegeheim } from '../public/src/engines/pflegeheim.js';
 import { berechneEL } from '../public/src/engines/el.js';
 import { berechneBeteiligung } from '../public/src/engines/beteiligung.js';
 import { rendereSvgZeitreihe, rendereErgebnisse } from '../public/src/ui/ergebnisse.js';
+import { rendereAbschnittEl } from '../public/src/ui/abschnitt-el.js';
 import { elBeteiligungIdentisch } from '../public/src/main.js';
 import { rundeChf } from '../public/src/eingabe.js';
 
@@ -1129,4 +1130,94 @@ test('T8.15: EL/Beteiligung-Anzeige — lebzeitige Wege identisch, Erbfall unter
     false,
     'Erbfall (Haus im Vermögensstand) darf die lebzeitige Tabelle nicht teilen',
   );
+});
+
+// T8.16 — EL-Einzeltabelle mit Weg-Spalten: Zeile je Jahr, weg-abhängige
+// Kennzahlen als Spalten je Weg-Gruppe, weg-gleiche Kennzahlen gemeinsam.
+test('T8.16: EL-Tabelle — Zeile je Jahr, Kennzahlen je Weg-Gruppe als Spalten', () => {
+  const vergleich = berechneVergleich({
+    eingabe: integrationEingabe(),
+    kantonModell: beIntegrationModell(),
+    bundModell: bundIntegrationModell(),
+  });
+  const elGruppen = [
+    { wege: ['erbfall'], el: vergleich.wege.erbfall.el },
+    {
+      wege: ['schenkung', 'gemischte-schenkung'],
+      el: vergleich.wege.schenkung.el,
+    },
+  ];
+  const dokument = fakeDokument();
+  const behaelter = dokument.createElement('section');
+  rendereAbschnittEl(dokument, behaelter, elGruppen, {});
+
+  const section = behaelter.kinder.find((kind) => kind.id === 'ergebnis-el');
+  assert.ok(section, 'EL-Abschnitt fehlt');
+  const tabelle = section.kinder.find((kind) => kind.tagName === 'table');
+  const kopf = tabelle.kinder.find((kind) => kind.tagName === 'thead');
+  const koerper = tabelle.kinder.find((kind) => kind.tagName === 'tbody');
+  const kopfTexte = kopf.kinder[0].kinder.map((zelle) => zelle.textContent);
+  assert.deepEqual(
+    kopfTexte,
+    [
+      'Jahr',
+      'Vermögensstand (Jahresanfang/-ende) — Erbfall',
+      'Vermögensstand (Jahresanfang/-ende) — Schenkung, Gemischte Schenkung',
+      'Vermögen — Erbfall',
+      'Vermögen — Schenkung, Gemischte Schenkung',
+      'Tagestaxe',
+      'Auslagen',
+      'KVG-Prämie',
+      'Ausgaben',
+      'Renten',
+      'Vermögensverzehr',
+      'EL-Anspruch — Erbfall',
+      'EL-Anspruch — Schenkung, Gemischte Schenkung',
+      'Selbstdefizit — Erbfall',
+      'Selbstdefizit — Schenkung, Gemischte Schenkung',
+    ],
+    `Spaltenplan: ${JSON.stringify(kopfTexte)}`,
+  );
+
+  // Weg-abhängige Kennzahlen: Spalte je Weg-Gruppe.
+  for (const metrik of [
+    'Vermögensstand (Jahresanfang/-ende)',
+    'Vermögen',
+    'EL-Anspruch',
+    'Selbstdefizit',
+  ]) {
+    assert.ok(
+      kopfTexte.includes(`${metrik} — Erbfall`),
+      `Spalte «${metrik} — Erbfall» fehlt`,
+    );
+    assert.ok(
+      kopfTexte.includes(`${metrik} — Schenkung, Gemischte Schenkung`),
+      `Spalte «${metrik} — Schenkung, Gemischte Schenkung» fehlt`,
+    );
+  }
+  // Weg-gleiche Kennzahlen: eine gemeinsame Spalte (im 10 000-Fixture
+  // verzehrt kein Weg — der Verzehr ist weg-gleich 0).
+  for (const metrik of [
+    'Tagestaxe',
+    'Ausgaben',
+    'Renten',
+    'Vermögensverzehr',
+  ]) {
+    assert.equal(
+      kopfTexte.filter((text) => text === metrik).length,
+      1,
+      `«${metrik}» als gemeinsame Spalte`,
+    );
+    assert.equal(
+      kopfTexte.some((text) => text.startsWith(`${metrik} —`)),
+      false,
+      `«${metrik}» darf keine Weg-Spalten haben`,
+    );
+  }
+
+  // Eine Zeile je Jahr (keine Weg-Zeilen mehr): Reihenlänge = Jahre.
+  const jahreAnzahl = elGruppen[0].el.reihe.length;
+  assert.equal(koerper.kinder.length, jahreAnzahl);
+  const jahrSpalte = koerper.kinder.map((zeile) => zeile.kinder[0].textContent);
+  assert.deepEqual(jahrSpalte, ['2028', '2029', '2030', '2031']);
 });

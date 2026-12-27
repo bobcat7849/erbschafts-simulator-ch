@@ -38,9 +38,17 @@
       <h2>Eigenmietwert</h2>
       <p>Steuerbarer fiktiver Mietwert selbstbewohnten Wohneigentums; steuerbar bis 31.12.2028, schweizweit abgeschafft per 1.1.2029.</p>
     </article>
+    <article class="glossar-eintrag" id="el-freibetrag-vermoegen">
+      <h2>EL-Freibetrag (Vermögen)</h2>
+      <p>Bei der Verzehr-Basis ausser Acht gelassener Betrag des flüssigen Vermögens: CHF 30 000 für Einzelpersonen, CHF 50 000 für Ehepaare (Art. 11 Abs. 1 lit. c ELG, SR 831.30); erst das übersteigende Vermögen verzehrt.</p>
+    </article>
     <article class="glossar-eintrag" id="el-rueckerstattung-durch-erben">
       <h2>EL-Rückerstattung durch Erben</h2>
       <p>Nach dem Tod der EL-beziehenden Person schulden die Erben die EL der letzten 10 Jahre, soweit der Nachlass CHF 40 000 übersteigt (Art. 16a/16b ELG, seit 1.1.2021; bei Ehepaaren erst beim Zweitverstorbenen).</p>
+    </article>
+    <article class="glossar-eintrag" id="el-tageshoechstbetrag">
+      <h2>EL-Tageshöchstbetrag</h2>
+      <p>Kantonal fester Höchstansatz je Pflegestufe für die im EL-Anspruch anerkannten Pflegekosten (BSV-Mitteilungen Nr. 497, 2025; BE Stufe 6: CHF 203.55/Tag); anerkannt wird die tatsächliche Heim-Tagestaxe, höchstens dieser Betrag (Art. 10 Abs. 2 ELG, SR 831.30).</p>
     </article>
     <article class="glossar-eintrag" id="erbfall">
       <h2>Erbfall</h2>
@@ -82,9 +90,17 @@
       <h2>Hotellerietaxe</h2>
       <p>Kosten für Wohnen und Verpflegung im Heim, voll zulasten des Bewohners.</p>
     </article>
+    <article class="glossar-eintrag" id="kvg-praemie">
+      <h2>KVG-Prämie</h2>
+      <p>Grundversicherungs-Prämie nach KVG; im Modell als anerkannte Ausgabe mit dem Bundes-Default gerechnet (bund.json <code>kvgPraemieDefault</code>; Modellannahme, FR-013).</p>
+    </article>
     <article class="glossar-eintrag" id="kantonsmodell">
       <h2>Kantonsmodell</h2>
       <p>Versionierter Parametersatz je Kanton (Steuersätze und Befreiungen, Bemessung der gemischten Schenkung, EL-Parameter) mit Quelle und Stichtag.</p>
+    </article>
+    <article class="glossar-eintrag" id="liegenschafts-freibetrag-im-verzehr">
+      <h2>Liegenschafts-Freibetrag im Verzehr</h2>
+      <p>CHF 112 500: von der selbstbewohnten Liegenschaft zählt im Vermögensverzehr nur der CHF 112 500 übersteigende Netto-Wert (Art. 11 Abs. 1 lit. c ELG, SR 831.30, Stichtag 1.1.2026).</p>
     </article>
     <article class="glossar-eintrag" id="liegenschaftssteuer">
       <h2>Liegenschaftssteuer</h2>
@@ -105,6 +121,10 @@
     <article class="glossar-eintrag" id="pflegestufe">
       <h2>Pflegestufe</h2>
       <p>Stufe 1–12, abgeleitet aus dem täglich ermittelten Pflegebedarf in Minuten.</p>
+    </article>
+    <article class="glossar-eintrag" id="persoenliche-auslagen">
+      <h2>Persönliche Auslagen</h2>
+      <p>Kantonaler Pauschalbetrag für persönliche Auslagen des Bewohners; im EL-Anspruch als anerkannte Ausgabe mit dem kantonalen Satz pro Monat × 12 gerechnet (Art. 10 Abs. 2 ELG, SR 831.30; Modellannahme).</p>
     </article>
     <article class="glossar-eintrag" id="pflichtteil">
       <h2>Pflichtteil</h2>
@@ -178,6 +198,12 @@
       <h2>Wohnrecht/Niessbrauch des Elternteils</h2>
       <p>Bei lebzeitiger Übertragung vorbehaltenes Recht des Elternteils, selbst weiter im Haus zu wohnen (Wohnrecht, Art. 776 ff. ZGB) bzw. das Haus umfassend zu nutzen und die Erträge zu ziehen (Niessbrauch, Art. 745 ff. ZGB); wirkt im Modell auf die Zuordnung des Eigenmietwert-Effekts (E3, E6) und ist beim Erbfall ohne Wirkung — der Erblasser kann für sich kein Wohnrecht vorbehalten, weil er mit dem Eigentumsübergang wegfällt.</p>
     </article>
+    <section class="glossar-quellen" id="quellen-und-stichtage">
+      <h2>Quellen und Stichtage</h2>
+      <p>Rechtsgrundlagen, verwendete Parameter und Stichtage der Modelle: die Bundes- und Kantonsparameter mit Quelle und Stand; dieselben Angaben tragen die Werte im Ergebnis als Tooltips.</p>
+      <div id="quellen-inhalt"></div>
+    </section>
   </main>
+  <script src="glossar.js"></script>
 </body>
 </html>

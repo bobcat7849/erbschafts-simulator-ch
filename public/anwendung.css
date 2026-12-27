@@ -221,18 +221,29 @@ section {
   margin: 0.35rem 0;
 }
 
-.quellen-ausweis {
-  margin-top: 0.25rem;
-  font-size: 0.75rem;
-  color: #555;
+.glossar-quellen {
+  margin-top: 1.5rem;
 }
 
-.quellen-ausweis summary {
-  cursor: pointer;
+.glossar-quellen h2 {
+  font-size: 1.1rem;
 }
 
-.quellen-ausweis p {
-  margin: 0.15rem 0;
+.quellen-modell h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.25rem;
+}
+
+.quellen-modell ul {
+  margin: 0.25rem 0 0.75rem 1.25rem;
+  padding: 0;
+  font-size: 0.8rem;
+  color: #444;
+}
+
+.quellen-fehler {
+  color: #b00;
+  font-size: 0.8rem;
 }
 
 .berechnungs-ausweis {

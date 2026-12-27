@@ -6,7 +6,6 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
-import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 
 function formatiereProzent(wert) {
@@ -84,9 +83,6 @@ function setzeZelle(dokument, zeile, text, provenance, optionen) {
     zelle.title = provenance.stand
       ? `${provenance.quelle} (Stand ${provenance.stand})`
       : provenance.quelle;
-  }
-  if (provenance) {
-    ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
   }
   zeile.append(zelle);
 }
@@ -178,7 +174,6 @@ export function rendereAbschnittTransfer(dokument, behaelter, transfers, optione
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
-  dedupliziereAusweise(dokument, tabelle);
 
   // Hinweise unter der Tabelle: GGSt-Hinweise sind für alle Wege gleich —
   // einmal statt dreifach; der gemischte-Schenkungs-Hinweis (verneint:

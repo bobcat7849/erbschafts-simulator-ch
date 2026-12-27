@@ -4,13 +4,8 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
-import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
-function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride, optionen = {}) {
-  const zeile = dokument.createElement('tr');
-  const kopf = dokument.createElement('th');
-  kopf.scope = 'row';
-  kopf.textContent = label;
+function setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen = {}) {
   const zelle = dokument.createElement('td');
   zelle.textContent =
     textOverride ?? formatiereChf(wertObjekt?.wert);
@@ -19,20 +14,26 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, textOverride, optionen
       ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
       : wertObjekt.quelle;
   }
-  ergaenzeQuellenAusweis(dokument, zelle, wertObjekt, optionen);
-  zeile.append(kopf, zelle);
-  tabelle.append(zeile);
+  zeile.append(zelle);
 }
 
 /**
  * Rendert die Beteiligung des Kindes (EL-Bezüge, Nachlass, EL-Rückerstattung,
- * Pflichtteil, Sozialhilfe-Rückgriff und Hinweis-Bausteine) in den
- * Ergebnisbereich.
+ * Pflichtteil, Sozialhilfe-Rückgriff und Hinweis-Bausteine) in EINER Tabelle:
+ * Zeile je Position, Spalte je Weg-Gruppe. `gruppen` ist ein Array
+ * `{ wege, beteiligung }`.
  */
-export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis, optionen = {}) {
-  if (!dokument || !behaelter || !ergebnis) return;
+export function rendereAbschnittBeteiligung(dokument, behaelter, gruppen, optionen = {}) {
+  if (
+    !dokument ||
+    !behaelter ||
+    !Array.isArray(gruppen) ||
+    gruppen.length === 0
+  ) {
+    return;
+  }
 
-  const abschnittId = `ergebnis-beteiligung${optionen.abschnittIdSuffix ?? ''}`;
+  const abschnittId = 'ergebnis-beteiligung';
   let abschnitt = dokument.getElementById?.(abschnittId);
   if (!abschnitt) {
     abschnitt = dokument.createElement('section');
@@ -46,95 +47,119 @@ export function rendereAbschnittBeteiligung(dokument, behaelter, ergebnis, optio
   }
   abschnitt.replaceChildren();
 
+  const gruppeLabel = (gruppe) =>
+    gruppe.wege.map((weg) => WEG_LABEL[weg] ?? weg).join(', ');
+  const erste = gruppen[0].beteiligung;
+  const mehrereGruppen = gruppen.length > 1;
+
   const titel = dokument.createElement('h3');
-  titel.textContent =
-    'Beteiligung des Kindes — ' +
-    (optionen.wegLabel ?? WEG_LABEL[ergebnis.weg] ?? ergebnis.weg);
+  titel.textContent = 'Beteiligung des Kindes';
   abschnitt.append(titel);
 
+  // Kumuliert-Zeile: bei einer Gruppe wie bisher, sonst je Gruppe.
   const vergleich = dokument.createElement('p');
   vergleich.className = 'summe-beteiligung';
   vergleich.textContent =
-    `EL-Bezüge kumuliert: ${formatiereChf(ergebnis.elBezuege.wert)} · ` +
-    `Nachlass: ${formatiereChf(ergebnis.nachlass.wert)} · ` +
-    `EL-Rückerstattung durch Erben: ${formatiereChf(ergebnis.rueckerstattung.wert)}`;
-  vergleich.title = ergebnis.elBezuege.quelle
-    ? `${ergebnis.elBezuege.quelle} (Stand ${ergebnis.elBezuege.stand})`
+    'EL-Bezüge kumuliert: ' +
+    (mehrereGruppen
+      ? gruppen
+          .map(
+            (gruppe) =>
+              `${gruppeLabel(gruppe)} ${formatiereChf(gruppe.beteiligung.elBezuege.wert)}`,
+          )
+          .join(' · ')
+      : `${formatiereChf(erste.elBezuege.wert)} · ` +
+        `Nachlass: ${formatiereChf(erste.nachlass.wert)} · ` +
+        `EL-Rückerstattung durch Erben: ${formatiereChf(erste.rueckerstattung.wert)}`);
+  vergleich.title = erste.elBezuege.quelle
+    ? `${erste.elBezuege.quelle} (Stand ${erste.elBezuege.stand})`
     : '';
   abschnitt.append(vergleich);
-  for (const wertObjekt of [
-    ergebnis.elBezuege,
-    ergebnis.nachlass,
-    ergebnis.rueckerstattung,
-  ]) {
-    ergaenzeQuellenAusweis(dokument, abschnitt, wertObjekt, optionen);
-  }
 
   const tabelle = dokument.createElement('table');
   tabelle.className = 'tabelle-beteiligung';
+  const kopf = dokument.createElement('thead');
+  const kopfZeile = dokument.createElement('tr');
+  const positionKopf = dokument.createElement('th');
+  positionKopf.scope = 'col';
+  positionKopf.textContent = 'Position';
+  kopfZeile.append(positionKopf);
+  for (const gruppe of gruppen) {
+    const th = dokument.createElement('th');
+    th.scope = 'col';
+    th.textContent = gruppeLabel(gruppe);
+    kopfZeile.append(th);
+  }
+  kopf.append(kopfZeile);
+  tabelle.append(kopf);
 
-  setzeZeile(dokument, tabelle, 'Kumulierte EL-Bezüge', ergebnis.elBezuege, undefined, optionen);
-  setzeZeile(
-    dokument,
-    tabelle,
-    `EL-Bezüge der letzten ${ergebnis.rueckerstattung.jahre ?? 10} Jahre`,
-    ergebnis.elLetzteJahre,
-    undefined,
-    optionen,
+  const zeileFuer = (label, feld, textFunktion) => {
+    const zeile = dokument.createElement('tr');
+    const kopf = dokument.createElement('th');
+    kopf.scope = 'row';
+    kopf.textContent = label;
+    zeile.append(kopf);
+    for (const gruppe of gruppen) {
+      const wertObjekt = gruppe.beteiligung[feld];
+      const textOverride = textFunktion ? textFunktion(gruppe.beteiligung) : undefined;
+      setzeWertZelle(dokument, zeile, wertObjekt, textOverride, optionen);
+    }
+    tabelle.append(zeile);
+  };
+
+  zeileFuer('Kumulierte EL-Bezüge', 'elBezuege');
+  zeileFuer(
+    `EL-Bezüge der letzten ${erste.rueckerstattung.jahre ?? 10} Jahre`,
+    'elLetzteJahre',
   );
-  setzeZeile(dokument, tabelle, 'Nachlass', ergebnis.nachlass, undefined, optionen);
-  setzeZeile(
-    dokument,
-    tabelle,
-    'EL-Rückerstattung durch Erben',
-    ergebnis.rueckerstattung,
-    `${formatiereChf(ergebnis.rueckerstattung.wert)} — ${ergebnis.rueckerstattung.begruendung ?? ''}`,
-    optionen,
+  zeileFuer('Nachlass', 'nachlass');
+  zeileFuer('EL-Rückerstattung durch Erben', 'rueckerstattung', (beteiligung) =>
+    `${formatiereChf(beteiligung.rueckerstattung.wert)} — ${beteiligung.rueckerstattung.begruendung ?? ''}`,
   );
-  setzeZeile(
-    dokument,
-    tabelle,
-    'Pflichtteil (½ des gesetzlichen Erbanspruchs)',
-    ergebnis.pflichtteil,
-    undefined,
-    optionen,
-  );
-  setzeZeile(
-    dokument,
-    tabelle,
+  zeileFuer('Pflichtteil (½ des gesetzlichen Erbanspruchs)', 'pflichtteil');
+  zeileFuer(
     'Sozialhilfe-Rückgriff (auf Pflichtteil begrenzt)',
-    ergebnis.sozialhilfeRueckgriff,
-    `${formatiereChf(ergebnis.sozialhilfeRueckgriff.wert)}` +
-      (ergebnis.sozialhilfeRueckgriff.begrenzt
-        ? ` (gefordert ${formatiereChf(ergebnis.sozialhilfeRueckgriff.gefordert)}, begrenzt auf den Pflichtteil)`
+    'sozialhilfeRueckgriff',
+    (beteiligung) =>
+      `${formatiereChf(beteiligung.sozialhilfeRueckgriff.wert)}` +
+      (beteiligung.sozialhilfeRueckgriff.begrenzt
+        ? ` (gefordert ${formatiereChf(beteiligung.sozialhilfeRueckgriff.gefordert)}, begrenzt auf den Pflichtteil)`
         : ''),
-    optionen,
   );
 
   abschnitt.append(tabelle);
-  dedupliziereAusweise(dokument, tabelle);
 
-  const begruendung = dokument.createElement('p');
-  begruendung.className = 'begruendung-beteiligung';
-  begruendung.textContent =
-    ergebnis.rueckerstattung.begruendung ?? ergebnis.sozialhilfeRueckgriff.hinweis ?? '';
-  abschnitt.append(begruendung);
+  for (const gruppe of gruppen) {
+    const begruendung = gruppe.beteiligung.rueckerstattung.begruendung ??
+      gruppe.beteiligung.sozialhilfeRueckgriff.hinweis ?? '';
+    if (begruendung === '') continue;
+    const begruendungP = dokument.createElement('p');
+    begruendungP.className = 'begruendung-beteiligung';
+    begruendungP.textContent = mehrereGruppen
+      ? `${gruppeLabel(gruppe)}: ${begruendung}`
+      : begruendung;
+    abschnitt.append(begruendungP);
+  }
 
-  if (Array.isArray(ergebnis.hinweise) && ergebnis.hinweise.length > 0) {
-    const ueberschrift = dokument.createElement('p');
-    ueberschrift.textContent = 'Hinweise:';
-    abschnitt.append(ueberschrift);
-    const liste = dokument.createElement('ul');
-    for (const hinweis of ergebnis.hinweise) {
-      const punkt = dokument.createElement('li');
-      punkt.textContent = hinweis.text;
-      if (hinweis.quelle) {
-        punkt.title = hinweis.stand
-          ? `${hinweis.quelle} (Stand ${hinweis.stand})`
-          : hinweis.quelle;
+  for (const gruppe of gruppen) {
+    if (
+      Array.isArray(gruppe.beteiligung.hinweise) &&
+      gruppe.beteiligung.hinweise.length > 0
+    ) {
+      const liste = dokument.createElement('ul');
+      for (const hinweis of gruppe.beteiligung.hinweise) {
+        const punkt = dokument.createElement('li');
+        punkt.textContent = mehrereGruppen
+          ? `${gruppeLabel(gruppe)}: ${hinweis.text}`
+          : hinweis.text;
+        if (hinweis.quelle) {
+          punkt.title = hinweis.stand
+            ? `${hinweis.quelle} (Stand ${hinweis.stand})`
+            : hinweis.quelle;
+        }
+        liste.append(punkt);
       }
-      liste.append(punkt);
+      abschnitt.append(liste);
     }
-    abschnitt.append(liste);
   }
 }

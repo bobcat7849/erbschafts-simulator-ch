@@ -5,7 +5,6 @@
 // ist. DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
 import { formatiereChf } from './ergebnisse.js';
-import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 export function formatiereChfTag(wert) {
   if (!Number.isFinite(wert)) return '—';
@@ -22,9 +21,6 @@ export function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
     zelle.title = provenance.stand
       ? `${provenance.quelle} (Stand ${provenance.stand})`
       : provenance.quelle;
-  }
-  if (provenance) {
-    ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
   }
   zeile.append(zelle);
 }
@@ -45,7 +41,6 @@ function setzeZeile(dokument, tabelle, label, wertObjekt, formatiere, optionen =
       ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
       : wertObjekt.quelle;
   }
-  ergaenzeQuellenAusweis(dokument, zelle, wertObjekt, optionen);
   zeile.append(kopf, zelle);
   tabelle.append(zeile);
 }
@@ -125,5 +120,4 @@ export function rendereAbschnittPflegeheim(dokument, behaelter, pflegeheim, opti
     );
   }
   abschnitt.append(heimTabelle);
-  dedupliziereAusweise(dokument, heimTabelle);
 }

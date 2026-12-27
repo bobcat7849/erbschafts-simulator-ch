@@ -5,7 +5,6 @@
 
 import { rundeChf } from '../eingabe.js';
 import { WEGE, WEG_LABEL } from '../engines/prognose.js';
-import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 const FARBEN = {
   erbfall: '#1f4e79',
@@ -248,14 +247,12 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
           ? `${wertObjekt.quelle} (Stand ${wertObjekt.stand})`
           : wertObjekt.quelle;
       }
-      ergaenzeQuellenAusweis(dokument, zelle, wertObjekt, optionen);
       zeile.append(zelle);
     }
     koerper.append(zeile);
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
-  dedupliziereAusweise(dokument, tabelle);
 
   const zeitreihe = dokument.createElement('div');
   zeitreihe.className = 'zeitreihe';
@@ -286,12 +283,6 @@ export function rendereErgebnisse(dokument, behaelter, vergleich, optionen = {})
     abschnitt.append(berechnung);
   }
 
-  for (const weg of WEGE) {
-    const kumulierte = vergleich.wege?.[weg]?.reihe?.[0]?.kumulierteKosten;
-    if (kumulierte) {
-      ergaenzeQuellenAusweis(dokument, abschnitt, kumulierte, optionen);
-    }
-  }
 
   const hinweise = [];
   for (const weg of WEGE) {

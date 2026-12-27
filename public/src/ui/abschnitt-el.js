@@ -1,18 +1,19 @@
 // public/src/ui/abschnitt-el.js — Ergebnis-Abschnitt Ergänzungsleistungen:
-// EINE Tabelle über alle Übertragungswege, Zeilen je Jahr × Weg-Gruppe
-// (identische Wege teilen eine Zeile) (FR-013; C-004 Anzeige ganze Franken).
-// DOM-frei importierbar; benötigt ein Dokument-Objekt.
+// EINE Tabelle über alle Übertragungswege, Zeile je Jahr; weg-abhängige
+// Kennzahlen (Vermögensstand, Vermögen, Verzehr, EL, Selbstdefizit) als
+// Spalten je Weg-Gruppe, weg-gleiche Kennzahlen gemeinsam (FR-013; C-004
+// Anzeige ganze Franken). DOM-frei importierbar; benötigt ein Dokument-Objekt.
 
 import { formatiereChf } from './ergebnisse.js';
-import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 import { findeTerminologieEintrag } from './terminologie.js';
 import { WEG_LABEL } from '../engines/prognose.js';
 import { setzeZelle, wertZelle } from './abschnitt-pflegeheim.js';
 
 /**
- * Rendert die EL-Jahresreihe aller Weg-Gruppen in EINER Tabelle: Zeilen
- * je Jahr × Weg-Gruppe (identische Wege teilen eine Zeile), Spalten wie
- * zuvor. `elGruppen` ist ein Array `{ wege, el }`.
+ * Rendert die EL-Jahresreihe aller Weg-Gruppen in EINER Tabelle: Zeile je
+ * Jahr; weg-abhängige Kennzahlen als Spalten je Weg-Gruppe, weg-gleiche
+ * Kennzahlen in einer gemeinsamen Spalte. `elGruppen` ist ein Array
+ * `{ wege, el }`.
  * @param {object} dokument Dokument-Objekt
  * @param {object} behaelter Ergebnisbereich
  * @param {Array} elGruppen Weg-Gruppen mit EL-Ergebnis je Gruppe
@@ -60,14 +61,13 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
   // Tooltip je Spaltenkopf: Glossar-Definition, wo ein Begriff existiert,
   // sonst eine knappe Erklärung der Spaltenbedeutung.
   const spaltenTooltips = {
-    'Weg': 'Übertragungsweg bzw. Gruppe von Wegen mit identischem EL-Verlauf.',
     'Jahr':
       'Kalenderjahr des Prognosezeitraums (Heimeintrittsjahr bis Erbjahr, E11).',
     'Vermögensstand (Jahresanfang/-ende)':
       findeTerminologieEintrag('Vermögensstand')?.definition,
     'Vermögen':
       'Massgebendes Vermögen der Vermögensschwelle (Art. 9a ELG): Vermögensstand plus Liegenschaft netto nach Hypothek, solange der Elternteil Eigentümer ist; eine bewohnte Liegenschaft bleibt ganz ausser Acht.',
-    'Tagestaxe': findeTerminologieEintrag('Tagestaxe')?.definition,
+    'Tagestaxe': findeTerminologieEintrag('EL-Tageshöchstbetrag')?.definition,
     'Auslagen':
       'Persönliche Auslagen des Bewohners, kantonaler Satz pro Monat × 12 Monate (Art. 10 Abs. 2 ELG).',
     'KVG-Prämie':
@@ -82,18 +82,89 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       'EL-Anspruch des Jahres: anerkannte Ausgaben abzüglich anrechenbarer Einnahmen (Renten und Vermögensverzehr); nur mit Vermögen unter der Schwelle (Art. 9a und 10 ELG).',
     'Selbstdefizit': findeTerminologieEintrag('Selbstdefizit')?.definition,
   };
-  const spalten = mehrereGruppen
-    ? ['Weg', 'Jahr', 'Vermögensstand (Jahresanfang/-ende)', 'Vermögen', 'Tagestaxe', 'Auslagen', 'KVG-Prämie', 'Ausgaben', 'Renten', 'Vermögensverzehr', 'EL-Anspruch', 'Selbstdefizit']
-    : ['Jahr', 'Vermögensstand (Jahresanfang/-ende)', 'Vermögen', 'Tagestaxe', 'Auslagen', 'KVG-Prämie', 'Ausgaben', 'Renten', 'Vermögensverzehr', 'EL-Anspruch', 'Selbstdefizit'];
-  for (const spalte of spalten) {
-    const th = dokument.createElement('th');
-    th.textContent = spalte;
-    const tooltip = spaltenTooltips[spalte];
-    if (tooltip) th.title = tooltip;
-    kopfZeile.append(th);
+
+  // Weg-abhängige Kennzahlen erhalten Spalten je Weg-Gruppe, weg-gleiche
+  // Kennzahlen eine gemeinsame Spalte. Die Aufteilung wird je Kennzahl aus
+  // den Werten abgeleitet, nicht fest verdrahtet.
+  const METRIKEN = [
+    {
+      spalte: 'Vermögensstand (Jahresanfang/-ende)',
+      identitaet: (zeile) =>
+        JSON.stringify([
+          zeile.vermoegensstandAnfang?.wert,
+          zeile.vermoegensstandAnfang?.quelle,
+          zeile.vermoegensstandEnde?.wert,
+          zeile.vermoegensstandEnde?.quelle,
+        ]),
+      render: (dokument2, tr, zeile) => {
+        setzeZelle(
+          dokument2,
+          tr,
+          formatiereStand(zeile),
+          zeile.vermoegensstandEnde ?? zeile.vermoegensstandAnfang,
+          optionen,
+        );
+      },
+    },
+    { spalte: 'Vermögen', feld: 'vermoegen' },
+    { spalte: 'Tagestaxe', feld: 'tagestaxeJahr' },
+    { spalte: 'Auslagen', feld: 'persoenlicheAuslagen' },
+    { spalte: 'KVG-Prämie', feld: 'kvgPraemie' },
+    { spalte: 'Ausgaben', feld: 'ausgaben' },
+    { spalte: 'Renten', feld: 'renten' },
+    { spalte: 'Vermögensverzehr', feld: 'vermoegensverzehr' },
+    { spalte: 'EL-Anspruch', feld: 'elAnspruch' },
+    { spalte: 'Selbstdefizit', feld: 'selbstdefizit' },
+  ];
+  // Identität je Kennzahl: Wert UND Quelle (Rechtsgrundlage) müssen
+  // übereinstimmen — sonst zeigen Weg-Spalten die falsche Rechtsgrundlage.
+  const identitaetVon = (metrik, zeile) => {
+    const wertObjekt = zeile[metrik.feld];
+    return JSON.stringify([
+      wertObjekt?.wert ?? null,
+      wertObjekt?.quelle ?? null,
+    ]);
+  };
+
+  // Zeilen des Zeitraums (E11: alle Gruppen teilen das Jahresraster).
+  const jahre = [
+    ...new Set(
+      elGruppen.flatMap((gruppe) =>
+        gruppe.el.reihe.map((zeile) => zeile.jahr),
+      ),
+    ),
+  ].sort((a, b) => a - b);
+  const zeileFuer = (gruppe, jahr) =>
+    gruppe.el.reihe.find((r) => r.jahr === jahr) ?? null;
+
+  for (const metrik of METRIKEN) {
+    metrik.gemeinsam =
+      elGruppen.length === 1 ||
+      jahre.every((jahr) => {
+        const identitaet = elGruppen.map((gruppe) => {
+          const zeile = zeileFuer(gruppe, jahr);
+          return zeile
+            ? metrik.identitaet
+              ? metrik.identitaet(zeile)
+              : identitaetVon(metrik, zeile)
+            : null;
+        });
+        return identitaet.every((wert) => wert === identitaet[0]);
+      });
   }
-  kopf.append(kopfZeile);
-  elTabelle.append(kopf);
+
+  // Spaltenplan: 'Jahr' plus je Kennzahl eine gemeinsame Spalte oder
+  // Spalten je Weg-Gruppe.
+  const spaltenPlan = [{ art: 'jahr' }];
+  for (const metrik of METRIKEN) {
+    if (metrik.gemeinsam) {
+      spaltenPlan.push({ art: 'metrik', metrik, gruppeIndex: 0 });
+    } else {
+      elGruppen.forEach((gruppe, gruppeIndex) => {
+        spaltenPlan.push({ art: 'metrik', metrik, gruppeIndex });
+      });
+    }
+  }
 
   const koerper = dokument.createElement('tbody');
   const formatiereStand = (zeile) => {
@@ -104,51 +175,58 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
     const endeText = ende ? formatiereChf(ende.wert) : '—';
     return `${anfangText} → ${endeText}`;
   };
-  // Zeilen je Jahr × Weg-Gruppe; identische Wege teilen eine Zeile.
-  const jahre = [
-    ...new Set(
-      elGruppen.flatMap((gruppe) =>
-        gruppe.el.reihe.map((zeile) => zeile.jahr),
-      ),
-    ),
-  ].sort((a, b) => a - b);
+  const zelleFuerMetrik = (dokument2, tr, zeile, metrik) => {
+    if (metrik.render) {
+      metrik.render(dokument2, tr, zeile);
+    } else if (
+      metrik.feld === 'selbstdefizit' &&
+      !(zeile.selbstdefizit && Number.isFinite(zeile.selbstdefizit.wert))
+    ) {
+      setzeZelle(dokument2, tr, '—');
+    } else {
+      wertZelle(dokument2, tr, zeile[metrik.feld], formatiereChf, optionen);
+    }
+  };
+
+  for (const spalte of spaltenPlan) {
+    const th = dokument.createElement('th');
+    if (spalte.art === 'jahr') {
+      th.textContent = 'Jahr';
+      const tooltip = spaltenTooltips['Jahr'];
+      if (tooltip) th.title = tooltip;
+    } else {
+      const metrik = spalte.metrik;
+      th.textContent = metrik.gemeinsam
+        ? metrik.spalte
+        : `${metrik.spalte} — ${gruppeLabel(elGruppen[spalte.gruppeIndex])}`;
+      const tooltip = spaltenTooltips[metrik.spalte];
+      if (tooltip) th.title = tooltip;
+    }
+    kopfZeile.append(th);
+  }
+  kopf.append(kopfZeile);
+  elTabelle.append(kopf);
+
   for (const jahr of jahre) {
-    for (const gruppe of elGruppen) {
-      const zeile = gruppe.el.reihe.find((r) => r.jahr === jahr);
-      if (!zeile) continue;
-      const tr = dokument.createElement('tr');
-      if (mehrereGruppen) {
-        setzeZelle(dokument, tr, gruppeLabel(gruppe));
+    const tr = dokument.createElement('tr');
+    for (const spalte of spaltenPlan) {
+      if (spalte.art === 'jahr') {
+        setzeZelle(dokument, tr, String(jahr));
+        continue;
       }
-      setzeZelle(dokument, tr, String(zeile.jahr));
-      setzeZelle(
-        dokument,
-        tr,
-        formatiereStand(zeile),
-        zeile.vermoegensstandEnde ?? zeile.vermoegensstandAnfang,
-        optionen,
-      );
-      wertZelle(dokument, tr, zeile.vermoegen, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.tagestaxeJahr, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.persoenlicheAuslagen, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.kvgPraemie, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.ausgaben, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.renten, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.vermoegensverzehr, formatiereChf, optionen);
-      wertZelle(dokument, tr, zeile.elAnspruch, formatiereChf, optionen);
-      if (zeile.selbstdefizit && Number.isFinite(zeile.selbstdefizit.wert)) {
-        wertZelle(dokument, tr, zeile.selbstdefizit, formatiereChf, optionen);
+      const zeile = zeileFuer(elGruppen[spalte.gruppeIndex], jahr);
+      if (zeile) {
+        zelleFuerMetrik(dokument, tr, zeile, spalte.metrik);
       } else {
         setzeZelle(dokument, tr, '—');
       }
-      koerper.append(tr);
     }
+    koerper.append(tr);
   }
   elTabelle.append(koerper);
   abschnitt.append(elTabelle);
-  dedupliziereAusweise(dokument, elTabelle);
 
-  // Kumulierter EL-Bezug je Weg-Gruppe, mit Quelle-Ausweis.
+  // Kumulierter EL-Bezug je Weg-Gruppe.
   const summe = dokument.createElement('p');
   summe.className = 'summe-el';
   summe.textContent =
@@ -157,9 +235,6 @@ export function rendereAbschnittEl(dokument, behaelter, elGruppen, optionen = {}
       .map((gruppe) => `${gruppeLabel(gruppe)} ${formatiereChf(gruppe.el.kumuliert.wert)}`)
       .join(' · ');
   abschnitt.append(summe);
-  for (const gruppe of elGruppen) {
-    ergaenzeQuellenAusweis(dokument, abschnitt, gruppe.el.kumuliert, optionen);
-  }
 
   for (const gruppe of elGruppen) {
     if (Array.isArray(gruppe.el.hinweise) && gruppe.el.hinweise.length > 0) {

@@ -137,10 +137,9 @@ async function zeigeErgebnisse(dokument, eingabe) {
       optionen,
     );
 
-    // EL und Beteiligung des Kindes. EL: eine Tabelle über alle Weg-Gruppen
-    // (identische Wege teilen eine Zeile). Beteiligung je Gruppe: Erbfall
-    // einzeln; Schenkung und gemischte Schenkung teilen sich die Tabelle,
-    // solange die Ergebnisse identisch sind, sonst je Weg.
+    // EL und Beteiligung des Kindes, beide als EINE Tabelle: Zeilen bzw.
+    // Positionen in den Zeilen, Weg-Unterscheidung in Spalten je Weg-Gruppe
+    // (identische Wege teilen eine Spalte/Zeile, sonst Weg-Spalten).
     const elWegGruppen = [];
     for (const weg of WEGE) {
       const letzte = elWegGruppen.at(-1);
@@ -170,47 +169,46 @@ async function zeigeErgebnisse(dokument, eingabe) {
 
     // Keine veralteten Sections aus einem vorherigen Render mit anderer
     // Gruppierung: Sections leben als fixe ids weiter und werden sonst
-    // nie entfernt. (EL nutzt jetzt nur noch die fixe id `ergebnis-el`.)
+    // nie entfernt. (EL und Beteiligung nutzen jetzt die fixen ids
+    // `ergebnis-el` / `ergebnis-beteiligung`.)
     for (const id of [
       'ergebnis-el-erbfall',
       'ergebnis-el-schenkung',
       'ergebnis-el-gemischte-schenkung',
+      'ergebnis-beteiligung-erbfall',
+      'ergebnis-beteiligung-schenkung',
+      'ergebnis-beteiligung-gemischte-schenkung',
+      'ergebnis-beteiligung-lebzeitig',
     ]) {
       dokument.getElementById?.(id)?.remove?.();
     }
 
-    const beteiligungGemeinsam = elBeteiligungIdentisch(
-      vergleich.wege.schenkung,
-      vergleich.wege['gemischte-schenkung'],
+    // Beteiligung des Kindes in EINER Tabelle: Spalten je Weg-Gruppe
+    // (identische Wege teilen eine Spalte).
+    const beteiligungWegGruppen = [];
+    for (const weg of WEGE) {
+      const letzte = beteiligungWegGruppen.at(-1);
+      if (
+        letzte &&
+        beteiligungAnzeigeIdentisch(
+          vergleich.wege[letzte.at(-1)],
+          vergleich.wege[weg],
+        )
+      ) {
+        letzte.push(weg);
+      } else {
+        beteiligungWegGruppen.push([weg]);
+      }
+    }
+    rendereAbschnittBeteiligung(
+      dokument,
+      behaelter,
+      beteiligungWegGruppen.map((gruppe) => ({
+        wege: gruppe,
+        beteiligung: vergleich.wege[gruppe[0]].beteiligung,
+      })),
+      optionen,
     );
-    for (const id of beteiligungGemeinsam
-      ? [
-          'ergebnis-beteiligung-schenkung',
-          'ergebnis-beteiligung-gemischte-schenkung',
-        ]
-      : ['ergebnis-beteiligung-lebzeitig']) {
-      dokument.getElementById?.(id)?.remove?.();
-    }
-    const beteiligungsGruppen = beteiligungGemeinsam
-      ? [['erbfall'], ['schenkung', 'gemischte-schenkung']]
-      : [['erbfall'], ['schenkung'], ['gemischte-schenkung']];
-    for (const gruppe of beteiligungsGruppen) {
-      const gemeinsam = gruppe.length > 1;
-      const weg = gruppe[0];
-      const ergebnis = vergleich.wege[weg];
-      rendereAbschnittBeteiligung(
-        dokument,
-        behaelter,
-        ergebnis.beteiligung,
-        {
-          ...optionen,
-          abschnittIdSuffix: gemeinsam ? '-lebzeitig' : `-${weg}`,
-          wegLabel: gemeinsam
-            ? 'Schenkung und gemischte Schenkung'
-            : WEG_LABEL[weg],
-        },
-      );
-    }
 
     // Weg-unabhängige Abschnitte einmal statt dreifach und am Ende der
     // Seite: die Pflegeheim-Engine kennt den Übertragungsweg nicht, die

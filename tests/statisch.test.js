@@ -194,3 +194,16 @@ test('T1.9: index.html lädt /feedback.js genau einmal direkt vor </body>', asyn
     /<script src="\/feedback\.js" data-bob-page="Erbschafts-Simulator Schweiz" defer><\/script>\s*<\/body>/,
   );
 });
+
+// T1.10 — Quellen und Stichtage im Glossar (FR-017): Sektion + Loader.
+test('T1.10: glossar.html zeigt die Sektion «Quellen und Stichtage» und lädt glossar.js', async () => {
+  const glossar = await readFile(path.join(PUBLIC, 'glossar.html'), 'utf8');
+  assert.match(glossar, /id="quellen-und-stichtage"/);
+  assert.match(glossar, /<h2>Quellen und Stichtage<\/h2>/);
+  assert.match(glossar, /id="quellen-inhalt"/);
+  assert.match(glossar, /<script src="glossar\.js"><\/script>/);
+  const glossarJs = await readFile(path.join(PUBLIC, 'glossar.js'), 'utf8');
+  assert.match(glossarJs, /data\/bund\.json/);
+  assert.match(glossarJs, /data\/kantone\/be\.json/);
+  assert.match(glossarJs, /data\/kantone\/zh\.json/);
+});

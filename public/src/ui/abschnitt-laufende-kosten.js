@@ -5,7 +5,6 @@
 
 import { WEG_LABEL } from '../engines/prognose.js';
 import { formatiereChf } from './ergebnisse.js';
-import { dedupliziereAusweise, ergaenzeQuellenAusweis } from './quellen.js';
 
 const EIGENTUEMER_LABEL = {
   elternteil: 'Elternteil',
@@ -19,9 +18,6 @@ function setzeZelle(dokument, zeile, text, provenance, optionen = {}) {
     zelle.title = provenance.stand
       ? `${provenance.quelle} (Stand ${provenance.stand})`
       : provenance.quelle;
-  }
-  if (provenance) {
-    ergaenzeQuellenAusweis(dokument, zelle, provenance, optionen);
   }
   zeile.append(zelle);
 }
@@ -136,7 +132,6 @@ export function rendereAbschnittLaufendeKosten(
   }
   tabelle.append(koerper);
   abschnitt.append(tabelle);
-  dedupliziereAusweise(dokument, tabelle);
 
   const summen = dokument.createElement('p');
   summen.className = 'summe-laufende-kosten';
@@ -154,5 +149,4 @@ export function rendereAbschnittLaufendeKosten(
       .join(' · ') +
     ` · Gesamt ${formatiereChf(erste.kumuliert.gesamt.wert)}`;
   abschnitt.append(summen);
-  ergaenzeQuellenAusweis(dokument, abschnitt, erste.kumuliert.gesamt, optionen);
 }

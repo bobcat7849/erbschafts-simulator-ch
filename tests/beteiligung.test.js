@@ -238,7 +238,9 @@ function normalisiere(text) {
 function rendereInFakeDom(ergebnis) {
   const dokument = fakeDokument();
   const behaelter = dokument.createElement('section');
-  rendereAbschnittBeteiligung(dokument, behaelter, ergebnis);
+  rendereAbschnittBeteiligung(dokument, behaelter, [
+    { wege: [ergebnis.weg ?? 'erbfall'], beteiligung: ergebnis },
+  ]);
   return normalisiere(sammleTexte(behaelter).join(' · '));
 }
 

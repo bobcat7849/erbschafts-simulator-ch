@@ -135,6 +135,36 @@ export const TERMINOLOGIE = Object.freeze([
     definition: 'Stufe 1–12, abgeleitet aus dem täglich ermittelten Pflegebedarf in Minuten.',
   },
   {
+    begriff: 'Persönliche Auslagen',
+    anker: 'persoenliche-auslagen',
+    definition:
+      'Kantonaler Pauschalbetrag für persönliche Auslagen des Bewohners; im EL-Anspruch als anerkannte Ausgabe mit dem kantonalen Satz pro Monat × 12 gerechnet (Art. 10 Abs. 2 ELG, SR 831.30; Modellannahme).',
+  },
+  {
+    begriff: 'EL-Freibetrag (Vermögen)',
+    anker: 'el-freibetrag-vermoegen',
+    definition:
+      'Bei der Verzehr-Basis ausser Acht gelassener Betrag des flüssigen Vermögens: CHF 30 000 für Einzelpersonen, CHF 50 000 für Ehepaare (Art. 11 Abs. 1 lit. c ELG, SR 831.30); erst das übersteigende Vermögen verzehrt.',
+  },
+  {
+    begriff: 'EL-Tageshöchstbetrag',
+    anker: 'el-tageshoechstbetrag',
+    definition:
+      'Kantonal fester Höchstansatz je Pflegestufe für die im EL-Anspruch anerkannten Pflegekosten (BSV-Mitteilungen Nr. 497, 2025; BE Stufe 6: CHF 203.55/Tag); anerkannt wird die tatsächliche Heim-Tagestaxe, höchstens dieser Betrag (Art. 10 Abs. 2 ELG, SR 831.30).',
+  },
+  {
+    begriff: 'KVG-Prämie',
+    anker: 'kvg-praemie',
+    definition:
+      'Grundversicherungs-Prämie nach KVG; im Modell als anerkannte Ausgabe mit dem Bundes-Default gerechnet (bund.json kvgPraemieDefault; Modellannahme, FR-013).',
+  },
+  {
+    begriff: 'Liegenschafts-Freibetrag im Verzehr',
+    anker: 'liegenschafts-freibetrag-im-verzehr',
+    definition:
+      'CHF 112 500: von der selbstbewohnten Liegenschaft zählt im Vermögensverzehr nur der CHF 112 500 übersteigende Netto-Wert (Art. 11 Abs. 1 lit. c ELG, SR 831.30, Stichtag 1.1.2026).',
+  },
+  {
     begriff: 'Eigenanteil Pflege',
     anker: 'eigenanteil-pflege',
     definition:
