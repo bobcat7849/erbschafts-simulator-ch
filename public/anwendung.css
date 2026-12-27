@@ -118,7 +118,8 @@ section {
   background: #fff;
 }
 
-.feld input[readonly] {
+.feld input[readonly],
+.feld select[disabled] {
   background: #efeee9;
 }
 
