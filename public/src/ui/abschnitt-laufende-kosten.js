@@ -84,7 +84,7 @@ export function rendereAbschnittLaufendeKosten(
   abschnitt.replaceChildren();
 
   const titel = dokument.createElement('h3');
-  titel.textContent = 'Laufende Kosten Liegenschaft — alle Übertragungswege';
+  titel.textContent = 'Laufende Kosten Liegenschaft (ab Heimeintritt)';
   abschnitt.append(titel);
 
   const erste = laufendeErgebnisse[0].ergebnis;
