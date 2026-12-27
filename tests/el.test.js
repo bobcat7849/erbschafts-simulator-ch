@@ -774,3 +774,65 @@ test('T6.14: Floor — Stand 3 000, Selbstdefizit 4 544.8 → StandEnde 0, Rest 
     'Kennzeichnung vermoegen-aufgebraucht fehlt',
   );
 });
+
+// T6.14b — Flüssiges Vermögen 0 von Anfang (Nutzerbefund): die Vermögens-
+// Berechnung bleibt korrekt — das Selbstdefizit frisst nur das flüssige
+// Vermögen (Floor 0, D4); Haus und Schenkungs-Anrechnung bleiben unangetastet,
+// das ungedeckte Defizit erscheint als Restdefizit.
+test('T6.14b: flüssiges Vermögen 0 — Vermögen konstant (Haus) bzw. −10 000/Jahr (Anrechnung), Restdefizit ausgewiesen', () => {
+  // Erbfall: Vermögen = Haus netto 600 000, konstant; kein Abfluss.
+  const erbfall = berechneEL({
+    eingabe: eingabe({
+      kanton: 'BE',
+      weg: 'erbfall',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      prognosejahre: 5,
+      uebrigesReinvermoegenChf: 0,
+      verkehrswertChf: 800000,
+      hypothekChf: 200000,
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+    heimkostenChfJahr: 40704.8,
+  });
+  for (const zeile of erbfall.reihe) {
+    assert.equal(zeile.vermoegensstandAnfang.wert, 0);
+    assert.equal(zeile.vermoegensstandEnde.wert, 0);
+    assert.equal(zeile.vermoegen.wert, 600000, `${zeile.jahr}: Haus unangetastet`);
+    assert.ok(zeile.selbstdefizit.wert > 0, `${zeile.jahr}: Selbstdefizit`);
+    assert.equal(
+      zeile.restdefizit.wert,
+      zeile.selbstdefizit.wert,
+      `${zeile.jahr}: nichts abzubuchen → Restdefizit = Selbstdefizit`,
+    );
+  }
+
+  // Schenkung: Vermögen = Anrechnung, sinkt um 10 000/Jahr (Art. 17e ELV),
+  // nicht durch das Selbstdefizit.
+  const schenkung = berechneEL({
+    eingabe: eingabe({
+      kanton: 'BE',
+      weg: 'schenkung',
+      uebertragungJahr: 2027,
+      heimJahr: 2028,
+      prognosejahre: 5,
+      uebrigesReinvermoegenChf: 0,
+      verkehrswertChf: 800000,
+      hypothekChf: 200000,
+    }),
+    kantonModell: beFixture(),
+    bundModell: bundFixture(),
+    heimkostenChfJahr: 40704.8,
+  });
+  const anrechnungen = schenkung.reihe.map((zeile) => zeile.schenkungAnrechnung.wert);
+  assert.equal(anrechnungen[0], 600000);
+  for (let index = 1; index < anrechnungen.length; index += 1) {
+    assert.equal(anrechnungen[index], anrechnungen[index - 1] - 10000);
+  }
+  for (const zeile of schenkung.reihe) {
+    assert.equal(zeile.vermoegensstandAnfang.wert, 0);
+    assert.equal(zeile.vermoegen.wert, zeile.schenkungAnrechnung.wert);
+    assert.equal(zeile.restdefizit.wert, zeile.selbstdefizit.wert);
+  }
+});
